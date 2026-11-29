@@ -329,8 +329,8 @@ const ABILITIES = {
   herna: { name: 'Herna', icon: '🎲', text: 'Vsaď 2Z: padne-li 5 nebo 6, vyhraješ 5Z.', dice: true,
     classLock: p => isMole(p) ? 'Ke kostkám Chadimpetra nepustí – posledně je očichal a snědl, protože voněly jako hrášek.' : null,
     req: p => p.gold < 2 ? 'Potřebuješ 2 zlaťáky na sázku.' : null,
-    dieLabel: p => isCheat(p) ? 'Sázka 2Z – potřebuješ 5 nebo 6 · 🃏 podvádíš: +1 k hodu' : 'Sázka 2Z – potřebuješ 5 nebo 6',
-    resolve: (p, l, o, r) => { if (isCheat(p)) return cheatDice(p, r); p.gold -= 2; if (r >= 5) { p.gold += 5; return { log: `vyhrál v herně (hod ${r}, +3Z čistého)`, html: `🎲 Hod: <span class="dice">${r}</span> Výhra! <b>+5 zlaťáků</b> (sázka 2Z).` }; }
+    dieLabel: p => (isCheat(p) ? 'Sázka 2Z – potřebuješ 5 nebo 6 · 🃏 podvádíš: +1 k hodu' : 'Sázka 2Z – potřebuješ 5 nebo 6') + (diceMul() > 1 ? ' · 🍀 Šťastná kostka: výhra ×2' : ''),
+    resolve: (p, l, o, r) => { if (isCheat(p)) return cheatDice(p, r); p.gold -= 2; if (r >= 5) { const W = 5 * diceMul(); p.gold += W; return { log: `vyhrál v herně (hod ${r}, +${W - 2}Z čistého${diceMul() > 1 ? ', Šťastná kostka ×2' : ''})`, html: `🎲 Hod: <span class="dice">${r}</span> Výhra! <b>+${W} zlaťáků</b> (sázka 2Z).${diceMul() > 1 ? LUCKY_TXT : ''}` }; }
       return { log: `prohrál v herně (hod ${r}, −2Z)`, html: `🎲 Hod: <span class="dice">${r}</span> Kostky tě nemají rády. <b>−2 zlaťáky</b>.` }; } },
   vestkyne: { name: 'Věštkyně', icon: '🔮', text: 'Nahlédni na příští NPC kartu (1Z), nebo ji odlož pod balíček (2Z).',
     options: [{ id: 'look', label: 'Nahlédnout 1Z' }, { id: 'change', label: 'Změnit osud 2Z' }],
@@ -398,9 +398,12 @@ const fatigueBadge = p => { if (!isShell(p)) return ''; const n = fatigueLeft(p)
   return ` · <span class="pc-fat${n <= 1 ? ' warn' : ''}" title="Únava: každé ${FATIGUE_EVERY}. kolo bez jídla v krčmě −${FATIGUE_HP} ❤️">🐌😴 Únava ${n <= 1 ? 'příští kolo!' : `za ${n} kola`}</span>`; };
 const isCheat = p => !!p && CHEAT_HEROES.has(p.hero);
 const CHEAT_WIN = 6, CHEAT_PUNCH = 2;
-function cheatDice(p, r) { const t = Math.min(6, r) + 1; p.gold -= 2;
-  if (t >= 5) { p.gold += CHEAT_WIN; const o = p.hp; p.hp = Math.max(1, p.hp - CHEAT_PUNCH);
-    return { log: `vyhrál v herně podváděním (hod ${r}+1, +${CHEAT_WIN}Z) a dostal přes hubu (−${o - p.hp} ❤️)`, html: `🎲 Hod: <span class="dice">${r}</span> + 1 🃏 (kostka z rukávu) = <b>${t}</b> Výhra! <b>+${CHEAT_WIN} zlaťáků</b>.<br>👊 …a pak si toho ostatní hráči všimli. <b>Dostal jsi přes hubu: −${o - p.hp} ❤️</b> (životy ${o} → ${p.hp}).<br><i>„Tohle je útok na šlechtu! Matka se o tom dozví!“</i>` }; }
+// ADDITIONS 23: Šťastná kostka – toto kolo je každá výhra v herně dvojnásobná
+const diceMul = () => { const f = eventFx('lucky_dice'); return f ? (f.x || 2) : 1; };
+const LUCKY_TXT = ' <span class="ev-lucky">🍀 Šťastná kostka: výhra ×2!</span>';
+function cheatDice(p, r) { const t = Math.min(6, r) + 1; p.gold -= 2; const W = CHEAT_WIN * diceMul();
+  if (t >= 5) { p.gold += W; const o = p.hp; p.hp = Math.max(1, p.hp - CHEAT_PUNCH);
+    return { log: `vyhrál v herně podváděním (hod ${r}+1, +${W}Z${diceMul() > 1 ? ', Šťastná kostka ×2' : ''}) a dostal přes hubu (−${o - p.hp} ❤️)`, html: `🎲 Hod: <span class="dice">${r}</span> + 1 🃏 (kostka z rukávu) = <b>${t}</b> Výhra! <b>+${W} zlaťáků</b>${diceMul() > 1 ? LUCKY_TXT : ''}.<br>👊 …a pak si toho ostatní hráči všimli. <b>Dostal jsi přes hubu: −${o - p.hp} ❤️</b> (životy ${o} → ${p.hp}).<br><i>„Tohle je útok na šlechtu! Matka se o tom dozví!“</i>` }; }
   return { log: `prohrál v herně i s podváděním (hod ${r}+1, −2Z)`, html: `🎲 Hod: <span class="dice">${r}</span> + 1 🃏 = <b>${t}</b> Ani kostka z rukávu nepomohla. <b>−2 zlaťáky</b>.<br><i>„To je spiknutí. Ty kostky mě nenávidí.“</i>` }; }
 const VILLAGE_POOL = ['krcma', 'prace', 'trziste', 'zpoved', 'alchymista', 'kovarna', 'lecitel', 'svatyne', 'herna', 'cech'];
 const CITY_SPECIAL = ['mount', 'zbrojmistr', 'spolecensky', 'arena', 'knihovna', 'mucirna', 'cech', 'cerny_trh', 'vestkyne'];
@@ -943,6 +946,23 @@ function bossRespawnTick() {
   if (out.length) setTimeout(() => toast(`👹↻ Vrátil${out.length > 1 ? 'i' : ''} se: ${out.map(b => b.name).join(', ')}`), 700);
   return out;
 }
+// ADDITIONS 22: Čas na lov – 3 bossové navíc (stupeň I, II, III) na náhodných horských lokacích; zůstávají na mapě podle běžných pravidel (nejsou vázaní na hráče)
+function huntSpawn(tiers) {
+  S.bosses = S.bosses || {}; const out = [];
+  const occ = () => new Set([...activeBosses().map(bossLoc), ...pendingRespawns().map(respawnLoc)]);
+  tiers.forEach(t => {
+    const st = id => S.bosses[id];
+    let cand = CB.bosses.filter(b => b.tier === t && !st(b.id));                          // nejlépe bossové, kteří ještě ve hře nebyli
+    if (!cand.length) cand = CB.bosses.filter(b => b.tier === t && st(b.id) && !st(b.id).active && st(b.id).back == null); // jinak kdokoli, kdo není na mapě
+    if (!cand.length) return;
+    const O = occ(), mt = shuffle(PLACES.filter(x => x.type === 'mountain' && !O.has(x.id)));
+    const wild = shuffle(PLACES.filter(x => !isSettlement(x) && x.type !== 'water' && !O.has(x.id)));
+    const L = mt[0] || wild[0]; if (!L) return;
+    const b = pick(cand); S.bosses[b.id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc: L.id, for: null, since: S.round, hunt: true }; out.push(b);
+    addLog(`🏹 Čas na lov: v horách (${L.name}) se objevil boss ${b.name} (${TIER_NAME[b.tier]}, ${focusName(b)}).`, true); });
+  if (S.event) S.event.hunt = out.map(b => b.id);
+  return out;
+}
 function bossRoundStart() {
   bossRespawnTick();
   if (S.round < BOSS_START_ROUND) return [];
@@ -1427,7 +1447,11 @@ const canSwim = p => !!p && SWIM_HEROES.has(p.hero);
 function shipOf(p) { const i = S.players.indexOf(p), s = S.ships && S.ships[i]; return s && s.round === S.round && SHIPS[s.id] ? s.id : null; }
 // v16 Chadimpetro – Podzemní chodby: jedním pochodem až o 2 lokace po souši (prostřední lokaci podkope – žádná akce ani setkání). Nikdy na moře.
 function tunnelVia(p, to) { if (!isMole(p) || !LADJ[p.loc] || LADJ[p.loc].has(to)) return null; return [...LADJ[p.loc]].find(m => LADJ[m].has(to) && m !== to) || null; }
-function moveKind(p, to) {
+// ADDITIONS 24: Královský výběrčí – toto kolo stojí každý vstup do MĚSTA (i průchod) 4 zlaté; s méně než 4 zlatými se do města nedostaneš
+const cityTax = () => { const f = eventFx('city_tax'); return f ? (f.v || 4) : 0; };
+const taxWhy = (p, to) => { const t = cityTax(); return t && BY_ID[to] && BY_ID[to].type === 'city' && to !== p.loc && p.gold < t ? `👑 Královský výběrčí: vstup do města ${BY_ID[to].name} stojí ${t} 🪙 – máš jen ${p.gold} 🪙, stráž tě nepustí dovnitř ani skrz.` : null; };
+function moveKind(p, to) { return taxWhy(p, to) ? null : moveKindRaw(p, to); }
+function moveKindRaw(p, to) {
   if (!BY_ID[to] || to === p.loc) return null;
   if (isMole(p)) return LADJ[p.loc] && LADJ[p.loc].has(to) ? 'land' : tunnelVia(p, to) && !OFFSHORE.has(to) ? 'tunnel' : null;
   if (LADJ[p.loc].has(to)) return 'land';
@@ -1443,6 +1467,7 @@ const isFlyer = p => !!p && FLY_HEROES.has(p.hero);
 function flyWhy(p, to) {
   if (!isFlyer(p)) return 'Teleportovat se umí jen Anchelus Papa.';
   if (to && to === p.loc) return 'Tady už stojíš.';
+  if (to && taxWhy(p, to)) return taxWhy(p, to);
   if (S.flown) return 'Teleport už v tomto kole použil – létání ho v této dimenzi vyčerpává.';
   if (S.steps >= MAXST()) return 'Pochody pro tento tah jsou vyčerpané.';
   if (S.dayStay || S.hitched) return 'V tomto tahu už se nehýbe.';
@@ -1499,6 +1524,7 @@ function drainSoul(qi) {
 const MOLE_WATER = 'Chadimpetro do vody ani na loď nevleze – jakmile nemá půdu pod nohama, ztrácí hlavu.';
 function seaWhy(p, to) {
   if (moveKind(p, to)) return null;
+  if (taxWhy(p, to) && moveKindRaw(p, to)) return taxWhy(p, to);
   if (isMole(p)) return (SEA.has(p.loc + '|' + to) || OFFSHORE.has(to)) ? MOLE_WATER : null;
   if (SEA.has(p.loc + '|' + to) || (isCoast(to) && isCoast(p.loc) && !(MAINLAND.has(to) && MAINLAND.has(p.loc)))) return p.gold >= shipPrice(p) ? `⛵ Na moře se dostaneš jen lodí – klikni na žeton lodi (${shipCostTxt(p)}, platí celé kolo).` : 'Nouzový stop už jsi v tomto tahu využil.';
   return null;
@@ -1551,6 +1577,9 @@ function drawEvent() {
   S.event = { id, round: S.round };
   const e = EVENT_BY_ID[id], has = t => (e.fx || []).some(f => f.t === t);
   addLog(`🃏 Karta osudu – kolo ${S.round}: ${e.name}.`, true);
+  if (has('hunt')) huntSpawn((e.fx.find(f => f.t === 'hunt').tiers) || [1, 2, 3]); // ADDITIONS 22: Čas na lov
+  if (has('gold_all')) { const v = (e.fx.find(f => f.t === 'gold_all').v) || 3; S.players.forEach(p => { p.gold += v; }); S.event.gold = v; // ADDITIONS 19: Krásný to den!
+    addLog(`☀️ Krásný to den! Každý hráč dostává ${v} 🪙 (${S.players.map(p => p.name).join(', ')}).`); }
   if (has('lucky_lowest')) { const sc = S.players.map(scoreOf), m = Math.min(...sc); S.event.lucky = sc.map((v, i) => v === m ? i : -1).filter(i => i >= 0);
     addLog(`🍀 Štěstí přeje poraženým: ${S.event.lucky.map(i => S.players[i].name).join(', ')} – +1 pochod a +1 akce lokace.`); }
   if (has('confession')) { S.event.sinners = S.players.map((p, i) => (p.karma || 0) < 0 ? i : -1).filter(i => i >= 0); S.event.confessed = [];
@@ -1581,6 +1610,7 @@ function visitEvent(p, loc) {
   if (!curEvent()) return '';
   const ev = S.event, i = pidx(p), town = loc.type === 'city', settl = isSettlement(loc), out = []; let f;
   const hurt = (n, why) => { const b = p.hp; p.hp = Math.max(1, p.hp - n); out.push(`${why}: životy ${b} → <b>${p.hp}</b>`); addLog(`${why}: ${p.name} (${loc.name}) ${b} → ${p.hp} ❤️.`); };
+  if (town && (f = eventFx('city_tax'))) { const t = f.v || 4; p.gold = Math.max(0, p.gold - t); out.push(`👑 Královský výběrčí: zaplatil jsi daň <b>${t} 🪙</b> (zbývá ${p.gold} 🪙)`); addLog(`👑 Královský výběrčí: ${p.name} zaplatil při vstupu do města ${loc.name} daň ${t} 🪙 (zbývá ${p.gold}).`); }
   if (town && (f = eventFx('city_plague'))) hurt(f.v || 2, '☠️ Černá smrt');
   if (settl && (f = eventFx('cha_toll')) && chaHigh(p)) hurt(f.v || 2, '🩸 Krvavé účty');
   if (settl && (f = eventFx('cha_feast')) && chaHigh(p) && !evArr('feast').includes(i)) { ev.feast.push(i); p.gold += f.v || 5;
@@ -1593,6 +1623,11 @@ function visitEvent(p, loc) {
     const b = p.hp, bq = q.hp; p.hp = MAX_HP; q.hp = Math.max(1, q.hp - 2); const g = givePotion(q);
     out.push(`🍻 Radovánky s hrdinou ${q.name}: tvoje životy ${b} → <b>${p.hp}</b>; ${q.name} ${bq} → ${q.hp} ❤️ a ${g}`);
     addLog(`🍻 Radovánky (${loc.name}): ${p.name} a ${q.name} prohýřili noc v krčmě – ${p.name} plné životy, ${q.name} ${bq} → ${q.hp} ❤️ a ${g}.`); });
+  if (settl && (f = eventFx('karma_jail')) && (p.karma || 0) <= (f.v || -3) && p === cur() && !evArr('jailed').includes(i)) { // ADDITIONS 20: Žalář
+    if (S.canUse) { ev.jailed.push(i); S.acted = true; S.usedN = (S.usedN || 0) + 1; S.canUse = false; S.lock = 'jail';
+      out.push(`⛓️ <b>Žalář</b>: stráž tě poznala (karma ${p.karma}) – jednu akci lokace strávíš ve vězení${usesLeft() ? '' : ' a tady už nic nevyhodnotíš'}.`);
+      addLog(`⛓️ Žalář: ${p.name} (karma ${p.karma}) skončil po vstupu do lokace ${loc.name} ve vězení – přišel o jednu akci lokace.`); }
+    else out.push(`⛓️ <b>Žalář</b>: stráž tě hlídá (karma ${p.karma}) – akci lokace tu stejně nemáš.`); }
   if (town && eventFx('neutral_guard') && sideOf(p) === 'neutral' && !evArr('guard').includes(i)) { S.evq = { k: 'guard', pi: i, loc: loc.id }; out.push('🛡️ Podezření: stráž tě zastavila u brány!'); }
   return out.join('<br>');
 }
@@ -1651,6 +1686,11 @@ function eventWhoHTML(e) {
   const has = t => (e.fx || []).some(f => f.t === t), row = (ok, a, b, p, x) => `<div class="${ok ? 'ok' : 'no'}">${ok ? a : b} · <b>${p.name}</b>${x ? ` <small>(${x})</small>` : ''}</div>`;
   let r = [];
   if (has('free_ship_karma')) r = me.map(p => { const k = p.karma || 0; return row(karmaFits(p), '⛵ zdarma', '✖ platí', p, `${SIDE_LABEL[sideOf(p)]}, karma ${k > 0 ? '+' + k : k}`); });
+  if (has('forest_lure')) r = me.map(p => row(forestSafe(p.loc), '🏘️ teď v bezpečí sídla', '🌲 v divočině: −5 ❤️, předmět nebo 4 🪙', p, `${BY_ID[p.loc] ? BY_ID[p.loc].name : ''}, ${p.hp} ❤️`));
+  if (has('city_tax')) r = me.map(p => row(p.gold >= cityTax(), `👑 do města za ${cityTax()} 🪙`, '🚫 do měst nesmí', p, `má ${p.gold} 🪙`));
+  if (has('hunt')) r = (evS().hunt || []).map(id => { const b = BOSS_BY_ID[id], l = bossLoc(b); return `<div class="ok">🏹 ${b.name} · <b>${TIER_NAME[b.tier]}</b> <small>(${l ? BY_ID[l].name : 'poražen'})</small></div>`; });
+  if (has('karma_jail')) r = me.map(p => row((p.karma || 0) > -3, '✔ netýká se', '⛓️ ve městě/vesnici 1 akce ve vězení', p, `karma ${p.karma || 0}`));
+  if (has('gold_all')) r = me.map(p => row(true, `☀️ +${(e.fx.find(f => f.t === 'gold_all').v) || 3} 🪙`, '', p, `má ${p.gold} 🪙`));
   if (has('lucky_lowest')) r = me.map(p => row(luckyFor(p), '🍀 +1 pochod, +1 akce', '— bez bonusu', p, `${p.gp || 0} GB`));
   if (has('cha_toll')) r = me.map(p => row(!chaHigh(p), '🛡️ v bezpečí', '🩸 −2 ❤️ za návštěvu', p, `Charisma ${stat(p, 'cha')}`));
   if (has('cha_feast')) r = me.map(p => row(chaHigh(p), '🎉 +5 🪙', '— bez odměny', p, `Charisma ${stat(p, 'cha')}`));
@@ -1675,7 +1715,7 @@ function openEvent(flipped) {
     <div class="ev-card${flipped ? ' flipped' : ''}${(e.ar || 1) > 1.1 ? ' wide' : ''}" id="ev-card" style="--ar:${e.ar || 1}"><div class="ev-inner">
       <div class="ev-face ev-front"><img src="${e.image}" alt="${e.name}"><div class="ev-tap">👆 Klepni a otoč kartu</div></div>
       <div class="ev-face ev-back"><div class="ev-type">${e.type || 'Událost'}</div><h2 class="ev-name">${e.name}</h2>
-        <blockquote class="ev-quote">„${e.quote}“</blockquote>
+        <blockquote class="ev-quote">${/^[„"]/.test(e.quote) ? e.quote : `„${e.quote}“`}</blockquote>
         <div class="ev-eff"><b>Efekt:</b> ${effectHTML(e)}</div>
         ${eventWhoHTML(e)}
         <button class="btn btn-gold ev-read" id="ev-read">✔ Přečteno</button></div></div></div>`;
@@ -2016,8 +2056,22 @@ function stay() {
   else if (S.steps >= MAXST() && !S.canUse) { toast('Pochody vyčerpány – na tahu je další hráč.'); setTimeout(endTurn, 900); }
   else toast('Zůstal jsi na místě. Schopnost lokace už tu nevyužiješ.');
 }
+// ADDITIONS 21: Lesní svody – konec tahu mimo město/vesnici (přístav se počítá jako sídlo): −5 ❤️ (min 1) a náhodně 1 kompatibilní předmět, nebo 4 zlaté (plné sloty → 4 zlaté)
+const forestSafe = id => isSettlement(BY_ID[id]) || PORTS.has(id);
+function forestNight(p) {
+  const f = eventFx('forest_lure'); if (!f || !p || S.over || isJailed(p) || forestSafe(p.loc)) return null;
+  const i = pidx(p); if (evArr('forest').includes(i)) return null; S.event.forest.push(i);
+  const b = p.hp; p.hp = Math.max(1, p.hp - (f.v || 5)); let got = null;
+  if (Math.random() < 0.5) { const pool = freeItems(['basic', 'mid']).filter(it => !canWear(p, it) && ((p.equip.length < EQUIP_MAX && !equipConflict(p, it)) || p.bag.length < BAG_MAX));
+    if (pool.length) { const it = pick(pool); giveItem(p, it.id); got = `předmět „${it.name}“`; } }
+  if (!got) { p.gold += f.gold || 4; got = `${f.gold || 4} 🪙`; }
+  const loc = BY_ID[p.loc] ? BY_ID[p.loc].name : p.loc;
+  const msg = `🌲 Lesní svody: ${p.name} končí tah v divočině (${loc}) – ${b} → ${p.hp} ❤️, ale v opuštěném povozu našel ${got}.`;
+  addLog(msg, true); setTimeout(() => toast(msg), 30); return msg;
+}
 function passTurn() {
   closePanel(true);
+  forestNight(cur());
   collectCoal(cur()); // v16: Chadimpetro – pytel uhlí za každé kolo (na konci jeho tahu)
   courtCheck(cur()); // Čas na dvoření – konec tahu v krčmě?
   S.cur++;
@@ -2269,9 +2323,13 @@ function eventBanner(loc) {
   if (loc.type === 'city' && eventFx('city_dark')) b.push('⚔️ <b>Stíny války – město nefunguje</b> (jen krčma; boss tu zůstává)');
   if (loc.type === 'village' && eventFx('village_rubble')) b.push('🔥 <b>Popel a trosky</b> – vesnice vypleněna, jde jen Prohledávání sutin');
   if (loc.type === 'city' && eventFx('city_thieves')) b.push('🗡️ <b>Zloději v ulicích</b> – před akcí lokace hodíš kostkou (1–3 −2 🪙 a −1 ❤️, 4–6 +4 🪙)');
+  if (loc.type === 'city' && eventFx('city_tax')) b.push(`👑 <b>Královský výběrčí</b> – každý vstup do města stojí ${cityTax()} 🪙 (bez nich tě nepustí dovnitř ani skrz)`);
   if (loc.type === 'city' && eventFx('city_plague')) b.push('☠️ <b>Černá smrt</b> – každá návštěva města −2 ❤️');
   if (isSettlement(loc) && eventFx('cha_toll')) b.push('🩸 <b>Krvavé účty</b> – postavy s Charismou ≥ 3 tu ztratí 2 ❤️');
   if (isSettlement(loc) && eventFx('cha_feast')) b.push('🎉 <b>Slavnost</b> – postavy s Charismou ≥ 3 dostanou při příchodu 5 🪙 (1× za kolo)');
+  if (!forestSafe(loc.id) && eventFx('forest_lure')) b.push('🌲 <b>Lesní svody</b> – kdo tu skončí tah, ztratí 5 ❤️ (min 1) a najde předmět pro svou třídu, nebo 4 🪙');
+  if (isSettlement(loc) && eventFx('karma_jail')) b.push('⛓️ <b>Žalář</b> – postavy s karmou −3 a horší tu po vstupu stráví 1 akci lokace ve vězení (1× za kolo)');
+  if (eventFx('lucky_dice') && (S.abilities[loc.id] || []).includes('herna')) b.push('🍀 <b>Šťastná kostka</b> – v herně je toto kolo každá výhra dvojnásobná');
   if (loc.type === 'city' && eventFx('neutral_guard')) b.push('🛡️ <b>Podezření</b> – neutrální postavy zastaví stráž (clo 3 🪙, nebo boj)');
   if (loc.type === 'city' && eventFx('tavern_party')) b.push('🍻 <b>Radovánky</b> – kdo sem přijde za jiným hrdinou, stráví s ním noc v krčmě');
   if (eventFx('confession') && (S.abilities[loc.id] || []).includes('zpoved')) b.push('⛪ <b>Zpytování svědomí</b> – tady je zpovědnice');
@@ -2316,6 +2374,7 @@ function renderPanel() {
       if (S.dayStay) stEl.innerHTML = `☀️ <b>Přečkáváš den</b> – můžeš tu využít ještě <b>${S.dayLeft}</b> ${S.dayLeft === 1 ? 'schopnost' : 'různé schopnosti'} lokace${(S.dayDone || []).length ? ' (jinou než předtím)' : ''}.`; }
     else if (S.lock === 'start' && isDayFor(p)) { stEl.className = 'panel-status day'; stEl.innerHTML = `${DAY_NOTE}.<br><small>„☀️ Přečkat den tady“ = vzdáš se pochodů a využiješ tu 2 různé schopnosti. Pochod nebo plavba stojí 1 ❤️ (jednou za kolo).</small>`; }
     else if (S.lock === 'mount') { stEl.className = 'panel-status lock'; stEl.innerHTML = `🐾 Sem jsi dojel krokem navíc na mountovi (${mountName(cur())}) – <b>obě akce lokací (${MOUNT_USES}/${MOUNT_USES}) jsi v tomto kole už využil</b>.`; }
+    else if (S.lock === 'jail') { stEl.className = 'panel-status lock'; stEl.innerHTML = '⛓️ Žalář: jednu akci lokace jsi strávil ve vězení – tady už nic nevyhodnotíš. Pokračuj v pochodu.'; }
     else if (S.lock === 'cap') { stEl.className = 'panel-status lock'; stEl.innerHTML = `Limit akcí lokací pro toto kolo je vyčerpán (${usesCap()}/${usesCap()}).`; }
     else if (S.lock === 'hitch') { stEl.className = 'panel-status lock'; stEl.innerHTML = '🛶 Nouzový stop = zdržení. Akci lokace jsi v tomto tahu už využil, tady ji použít nelze.'; }
     else if (S.lock === 'start') { stEl.className = 'panel-status lock'; stEl.innerHTML = 'Tah začínáš tady – schopnost lokace použiješ až po pochodu na další lokaci.'; }
@@ -2575,7 +2634,8 @@ function aiLeader(p) { let L = null; S.players.forEach(q => { if (q !== p && (!L
 const SEA_ADJ = {}; PLACES.forEach(x => SEA_ADJ[x.id] = []); window.GS_SEA.forEach(([a, b]) => { SEA_ADJ[a].push(b); SEA_ADJ[b].push(a); });
 const COASTS = PLACES.map(x => x.id).filter(isCoast);
 function aiCanShip(p) { return !isMole(p) && Object.keys(SHIPS).some(id => shipAllowed(p, id)) && p.gold >= shipPrice(p); }
-function aiNeigh(p, id) {
+function aiNeigh(p, id) { const nt = cityTax() && p.gold < cityTax(); const o0 = aiNeighRaw(p, id); return nt ? o0.filter(t => BY_ID[t].type !== 'city' || t === p.loc) : o0; }
+function aiNeighRaw(p, id) {
   if (isMole(p)) { const o = new Set(LADJ[id]); LADJ[id].forEach(m => LADJ[m].forEach(t => { if (t !== id && !OFFSHORE.has(t)) o.add(t); })); return [...o]; }
   const o = new Set(LADJ[id]);
   if (canSwim(p) || p.gold < shipPrice(p)) SEA_ADJ[id].forEach(t => o.add(t));
@@ -2638,7 +2698,7 @@ function aiMarch(p) {
   if (isDrainer(p) && drainReady(p) && p.hp <= 6 && !shipOf(p)) { // v27 Varkhon: zraněný jde k oběti, aby mohl vysávat
     const near = id => S.players.some(q => q !== p && q.hp >= 4 && (q.loc === id || (ADJ[id] && ADJ[id].has(q.loc))));
     const t = [...reachable()].find(near); if (t && !near(p.loc)) { aiLog(`${p.name} jde za obětí (${BY_ID[t].name}).`); moveTo(t); return true; } }
-  const pen = id => (BY_ID[id].type === 'city' && eventFx('city_plague') && id !== goal ? 1.5 : 0) + (isSettlement(BY_ID[id]) && eventFx('cha_toll') && chaHigh(p) && id !== goal ? 1.2 : 0);
+  const pen = id => (cityTax() && BY_ID[id].type === 'city' && id !== goal ? 1 : 0) + (eventFx('forest_lure') && p.hp <= 6 && S.steps + 1 >= MAXST() && !forestSafe(id) && id !== goal ? 2 : 0) + (isSettlement(BY_ID[id]) && eventFx('karma_jail') && (p.karma || 0) <= -3 && !evArr('jailed').includes(pidx(p)) && id !== goal ? 1.5 : 0) + (BY_ID[id].type === 'city' && eventFx('city_plague') && id !== goal ? 1.5 : 0) + (isSettlement(BY_ID[id]) && eventFx('cha_toll') && chaHigh(p) && id !== goal ? 1.2 : 0);
   const pickBest = () => { let b = null, bd = 1e9; reachable().forEach(id => { const d = (D[id] == null ? 99 : D[id]) + Math.random() * 0.3 + pen(id); if (d < bd) { bd = d; b = id; } }); return [b, bd]; };
   let [nx, nd] = pickBest();
   if ((!nx || nd >= here) && here > 0 && isCoast(p.loc) && !shipOf(p) && aiCanShip(p)) { // na moře: nalodit se
@@ -2687,7 +2747,7 @@ function aiActions(p) {
       case 'zpoved': if (mustConfess(p)) out.push({ aid, v: 15 }); else if (p.side === 'good' && p.karma < 1) out.push({ aid, v: 1.8 }); break;
       case 'sutiny': out.push({ aid, v: 4 }); break;
       case 'pulec': if (p.hp >= 3) out.push({ aid, v: 6 }); break;
-      case 'herna': if (isCheat(p) ? p.hp >= 5 : (p.gold >= 6 && Math.random() < (c.pvp ? 0.1 : 0.25))) out.push({ aid, v: isCheat(p) ? 4.2 : 1.5 }); break;
+      case 'herna': if (isCheat(p) ? p.hp >= 5 : (p.gold >= (diceMul() > 1 ? 2 : 6) && Math.random() < (diceMul() > 1 ? 0.8 : c.pvp ? 0.1 : 0.25))) out.push({ aid, v: (isCheat(p) ? 4.2 : 1.5) + (diceMul() > 1 ? 1.5 : 0) }); break;
       case 'arena': { const s = stat(p, combatKey(p)) - (hasStatus(p, 'fear') ? 1 : 0), need = Math.max(MIN_DIE, arenaDiff(p) - s), pr = Math.max(1, 7 - need) / 6;
         if ((pr >= 0.5 && p.hp >= 6) || (isShell(p) && p.hp > 2)) out.push({ aid, v: 3 + pr * 2 }); break; } // v23 Šnekryt: prohra ho nic nestojí
       case 'explore': out.push({ aid, v: 3 }); break;
@@ -3410,6 +3470,6 @@ function bind() {
 }
 
 bind(); initTitle();
-window.GS = { get NET() { return NET; }, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), flyTo: id => flyTo(id), flyWhy, isFlyer, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
+window.GS = { get NET() { return NET; }, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), flyTo: id => flyTo(id), flyWhy, isFlyer, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
 Object.assign(window.GS, { sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight }); // v22/v23 – pro testy
 })();
