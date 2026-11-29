@@ -1,6 +1,7 @@
 // GRUMPSTONE – bojový engine (v9b, skutečné staty bossů). Čistá logika bez DOM: používá ji hra i simulace (node).
 // Každé kolo: 🎲 útok hrdiny (klepnutí), 🎲 útok bosse, 🎲 osud (spouští zvláštnosti bosse), 🎲 navíc (druhý útok bosse).
 (function (root) {
+  const VAMP_HEAL = 2; // v27: Upír (Olgrich) – každý jeho bojový tah ho léčí o 2 ❤️ (nad maximum ne)
   const has = (c, t) => (c.fx || []).filter(f => f.t === t);
   const fx1 = (c, t) => has(c, t)[0];
   const total = b => Math.max(0, b.sh) + Math.max(0, b.hp);
@@ -280,6 +281,7 @@
         const wf = fx1(c, 'win_def'); if (wf) { m.def += wf.v; L.push(`🌳 +${wf.v} obrana do konce boje.`); }
         const wh = fx1(c, 'win_heal'); if (wh) { const o = h.hp; h.hp = Math.min(h.maxHp, h.hp + wh.v); L.push(`🎵 Vyléčíš si ${h.hp - o} životů.`); }
       }
+      if (h.vampire && h.hp > 0) { const o = h.hp; h.hp = Math.min(h.maxHp || 10, h.hp + VAMP_HEAL); L.push(o < h.hp ? `🦇 Upíří sání: s útokem si vysaješ +${h.hp - o} ❤️ (${o} → ${h.hp}).` : '🦇 Upíří sání: životy už jsou plné.'); } // v27 Kája: upír se léčí každým svým útokem
       applyRaw();
     };
     const bossDown = () => { if (total(b) > 0) return false; if (fx.death && fx.death(F, C, L)) return false; b.sh = Math.max(0, b.sh); b.hp = 0; F.done = true; F.result = 'win'; L.push(`🏆 <b>${b.name} padl!</b>`); return true; };
@@ -388,7 +390,8 @@
     if (fx1(a.card, 'win_nospec') && A.mg > 0) A.ex.push('soupeř omámen'); if (fx1(b.card, 'win_nospec') && B.mg > 0) B.ex.push('soupeř omámen');
     L.push(`⚔️ ${a.name}: ${a.atkName} ${a.atk} + karta ${a.card.name} ${a.card.att} + 🎲${ra} = <b>${A.t}</b> proti obraně ${A.ydef}${A.ex.length ? ' (' + A.ex.join(', ') + ')' : ''} → ${b.name} −<b>${dB}</b> ❤️${nB.length ? ' (' + nB.join(', ') + ')' : ''}`);
     L.push(`⚔️ ${b.name}: ${b.atkName} ${b.atk} + karta ${b.card.name} ${b.card.att} + 🎲${rb} = <b>${B.t}</b> proti obraně ${B.ydef}${B.ex.length ? ' (' + B.ex.join(', ') + ')' : ''} → ${a.name} −<b>${dA}</b> ❤️${nA.length ? ' (' + nA.join(', ') + ')' : ''}`);
-    const heal = (x, mg, X) => { const wh = fx1(x.card, 'win_heal'), hl = fx1(x.card, 'heal'); return (wh && mg > 0 ? wh.v : 0) + (hl ? hl.v : 0) + (X.drain || 0); };
+    const heal = (x, mg, X) => { const wh = fx1(x.card, 'win_heal'), hl = fx1(x.card, 'heal'); return (wh && mg > 0 ? wh.v : 0) + (hl ? hl.v : 0) + (X.drain || 0) + (x.vampire && !fx1(x.card, 'selfskip') ? VAMP_HEAL : 0); };
+    [[a, A], [b, B]].forEach(([x]) => { if (x.vampire) L.push(`🦇 ${x.name}: upíří sání – s útokem si vysaje +${VAMP_HEAL} ❤️.`); });
     return { dmgToA: dA, dmgToB: dB, healA: heal(a, A.mg, A), healB: heal(b, B.mg, B), lines: L, winner: dB > dA ? 'a' : dA > dB ? 'b' : null, statusToB: A.st, statusToA: B.st };
   }
   const api = { EMOTIONLESS, newFight, round, drink, pvp, total, offers, choose, needsChoice, BOSS_FX };

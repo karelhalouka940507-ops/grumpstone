@@ -584,3 +584,16 @@ body:has(#combat:not(.hidden)) .ai-bar:not(.idle),body:has(#panel:not(.hidden)) 
 .tb-event{cursor:pointer;background:linear-gradient(#5a3c14,#2e1f0c);color:var(--gold2);border:1px solid var(--gold)}
 .tb-event.hidden{display:none}
 .ev-free{background:#e6f3d8;border:1px solid #6a9a4a;color:#24461a;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:14px}
+/* v27: Anchelus – teleport, útěk; finální výzva podle zaměření */
+.btn-fly { background: linear-gradient(180deg, #fff3c4, #e9c25a); color: #3a2a08; border: 1px solid #b98a1e; font-weight: 700; }
+.btn-fly.off, .btn-fly:disabled { opacity: .55; filter: grayscale(.4); }
+.btn-drain { background: linear-gradient(180deg, #6b3a8c, #3a1550); color: #f3e6ff; border: 1px solid #a070d0; font-weight: 700; }
+.btn-drain.off, .btn-drain:disabled { opacity: .5; filter: grayscale(.5); }
+.drain-res { border-left: 4px solid #7a3fa8; }
+.flee-box .flee-por { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; vertical-align: middle; border: 2px solid #b98a1e; }
+.fin-rule { margin: 8px 0; padding: 6px 10px; border-radius: 8px; background: rgba(185,138,30,.12); border: 1px dashed #b98a1e; font-size: 13px; }
+.fin-opt.off { opacity: .45; filter: grayscale(.7); cursor: not-allowed; }
+.fin-who { font-size: 12px; margin: 4px 0 8px; } .fin-no { display: inline-block; margin: 2px 4px; opacity: .7; }
+.fin-boss img { object-fit: contain; background: #2a1d10; }
+.cb-fin { font-weight: 800; color: #ffd36b; text-shadow: 0 1px 2px #000; margin: 4px 0; }
+.cb-cardtxt { font-size: 13px; margin-top: 4px; color: #5a3408; font-weight: 700; }

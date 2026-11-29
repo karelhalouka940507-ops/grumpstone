@@ -20,7 +20,10 @@ const ASSETS = {
   hero_chadimpetro: 'assets/heroes/chadimpetro.jpg', art_chadimpetro: 'assets/heroes/chadimpetro_art.jpg', fig_chadimpetro: 'assets/heroes/chadimpetro_fig.jpg',
   hero_everett: 'assets/heroes/everett.jpg', art_everett: 'assets/heroes/everett_art.jpg', fig_everett: 'assets/heroes/everett_fig.jpg',
   hero_rhina: 'assets/heroes/rhina.jpg', art_rhina: 'assets/heroes/rhina_art.jpg', fig_rhina: 'assets/heroes/rhina_fig.jpg',
-  hero_snekryt: 'assets/heroes/snekryt.jpg', art_snekryt: 'assets/heroes/snekryt_art.jpg', fig_snekryt: 'assets/heroes/snekryt_fig.jpg'
+  hero_snekryt: 'assets/heroes/snekryt.jpg', art_snekryt: 'assets/heroes/snekryt_art.jpg', fig_snekryt: 'assets/heroes/snekryt_fig.jpg',
+  hero_anchelus: 'assets/heroes/anchelus.jpg', art_anchelus: 'assets/heroes/anchelus_art.jpg',
+  hero_rubio: 'assets/heroes/rubio.jpg', art_rubio: 'assets/heroes/rubio_art.jpg',
+  hero_varkhon: 'assets/heroes/varkhon.jpg', art_varkhon: 'assets/heroes/varkhon_art.jpg'
 };
 
 const MAP_W = 1600, MAP_H = 895, START = 'telgarion', MAX_HP = 10, STEPS = 2;
@@ -78,7 +81,7 @@ const scoreOf = p => (p.gp || 0) * 1000 + (p.xp || 0); // „body“ = Grumpston
 function givePotion(p) { if ((p.potions || 0) < POTION_MAX) { p.potions = (p.potions || 0) + 1; return `+1 léčivý lektvar (${p.potions}/${POTION_MAX})`; } p.gold += 2; return `lektvar se už nevešel (${POTION_MAX}/${POTION_MAX}) – místo něj +2 🪙`; }
 // Krok navíc s mountem neplatí v tahu, kdy je hrdina zdržen: vynucený odpočinek po 0 životech, Prokletí nebo nezdar (mlha).
 // Dobrovolný odpočinek (např. v krčmě) je akce lokace – krok navíc platí.
-const stepsOf = p => isGrumpy(p) ? 1 : STEPS + (hasMount(p) && !(S && S.noMount && S.players && p === cur()) ? 1 : 0) + (luckyFor(p) ? 1 : 0);
+const stepsOf = p => isGrumpy(p) ? 1 : Math.max(1, STEPS + (hasMount(p) && !(S && S.noMount && S.players && p === cur()) ? 1 : 0) + (luckyFor(p) ? 1 : 0) - (p && S && p.fleeLose === S.round ? 1 : 0)); // v27 Anchelus: po útěku o 1 pochod méně
 const MAXST = () => stepsOf(S && S.players ? cur() : null);
 const isMountStep = p => hasMount(p) && S.steps > STEPS;
 // v25 Kája: s mountem (3 pochody) smí hrdina za kolo vyhodnotit celkem 2 akce lokací – kdekoli ze 3 lokací, tedy i až na konci 3. pochodu,
@@ -113,7 +116,7 @@ const HEROES = [
     motto: '„Krása pomíjí. Ošklivost je věčná.“', lore: 'Jenže Mordraga měla jednu drobnou slabost. Nikdy nikam nechodila bez zásoby lektvarů od těch nejhorších alchymistů v království. Jejich sloučeniny dokázaly způsobit nepředstavitelná muka, ale také propůjčovaly prazvláštní schopnosti. Někteří nešťastníci po jejich požití levitovali, jiným při tom šlehal z pozadí oheň. Mordraga měla z podobných vedlejších účinků menší obavy než z bahna, které jí právě plnilo ústa.|Z posledních sil sáhla do svého pihovatého výstřihu a vytáhla první lahvičku. Vypila ji. Potom druhou. A třetí. A další a další…|Pak se propadla pod bahno a do rána byl klid.|Alespoň dočasný.|Následující noc už lesem duněla kopyta. Z močálu se totiž vynořilo něco, co bylo ještě odpornější než původní hraběnka. Mohutná, vrásčitá kentaurka s šedým drdolem, ostrým nosem a tělem, které jako by samo odporovalo přírodním zákonům.|Od té doby se lesem nese její hrůzný smích. Když nějakého nešťastníka rozdupe na kaši, obvykle si ještě upraví drdol a zkontroluje svůj odraz v kaluži.|Mordraga totiž nezemřela. Jen se stala ještě méně snesitelnou.'.split('|') },
   { id: 'houbik', name: 'Houbík', cls: 'Mág (toxická kouzla)', ic: '🍄', al: 'TN', alName: 'Pravý neutrál', desc: 'Mág. Němý poutník s kloboukem muchomůrky a brněním z kůry. Toxická kouzla, spory a podhoubí – obchoduje se všemi a smí na obě lodě.',
     motto: '„…“ (Houbík nemluví. Houbík roste.)', lore: 'Nikdo neví, jak se doopravdy jmenuje. Nikdo ho nikdy neslyšel promluvit. Jméno Houbík mu daly děti, které si hrály v lese a jednoho rána našly pod smrky muchomůrku velkou jako deštník. Muchomůrka se na ně podívala dvěma žlutě svítícíma očima a pomalu odkráčela.|Od té doby Houbík chodí krajinou. Tiše, trpělivě, v brnění z kůry a spadaného listí. Obchoduje s každým, kdo se nebojí – elfové, piráti, skřeti, jemu je to jedno. Platí se u něj sušenými hříbky, lesní jahody bere jako zálohu.|Houbík není zlý. Chodí kolem mraveniště po špičkách, zalévá zvadlé kapradí a každý večer navštěvuje svou oblíbenou rodinku koroptví. Táta koroptev, máma koroptev a jedenáct koroptvíčat. Počítá je. Pokaždé.|Jednou na podzim jich bylo jen deset.|Pytláka našli až na jaře. Seděl opřený o pařez, z uší mu rašily václavky a vnitřnosti měl prorostlé podhoubím tak důkladně, že z něj houbaři ještě dva roky sbírali bedly. V krku měl nacpané šišky. Smrkové. Pečlivě vybrané.|Koroptve jsou od té doby v kraji nejbezpečnějšími ptáky. A pytláci si na houby raději chodí do obchodu.'.split('|') },
-  { id: 'olgrich', name: 'Olgrich Vottanar', cls: 'Upír (cestující aristokrat)', ic: '🦇', al: 'TN', alName: 'Neutrální', desc: 'Upír. Lord krve, Lord Vottanar – cestující aristokrat a samozvaný soudce morálky. Charisma i Inteligence. Každé druhé kolo je pro něj ☀️ den: cesta stojí 1 ❤️, nebo zůstane a využije 2 schopnosti lokace.',
+  { id: 'olgrich', name: 'Olgrich Vottanar', cls: 'Upír (cestující aristokrat)', ic: '🦇', al: 'TN', alName: 'Neutrální', desc: 'Upír. 🦇 Upíří sání: každý jeho bojový tah (útok v boji s bossem i v souboji) ho vyléčí o 2 ❤️. Lord krve, Lord Vottanar – cestující aristokrat a samozvaný soudce morálky. Charisma i Inteligence. Každé druhé kolo je pro něj ☀️ den: cesta stojí 1 ❤️, nebo zůstane a využije 2 schopnosti lokace.',
     motto: '„Nejsem zlý člověk. Jsem pouze člověk, který si všímá vašich chyb.“', lore: '<b>Příběh – Zrození lorda Vottanara</b>|Olgrich Vottanar býval obyčejným, byť poněkud přehnaně svědomitým člověkem. V mládí se věnoval studiu historie, etikety a lidské povahy. Věřil v pořádek, slušnost a především v to, že každý člověk by měl nést odpovědnost za své činy.|Jeho život se změnil během jedné návštěvy zapadlého šlechtického sídla.|Olgrich byl tehdy pozván na slavnostní večeři, kde měl pomoci vyřešit spor mezi místním šlechticem a několika obchodníky. Hostitel byl velmi pohostinný, víno vynikající a společnost poněkud podivná. Olgrich si všiml, že nikdo z přítomných nejí, ale připisoval to zvláštním místním zvykům.|Teprve když hostitel během přípitku odhalil své tesáky, pochopil, že se ocitl na poněkud jiné společenské události, než očekával.|Starý upír, který si Olgricha oblíbil pro jeho zdvořilost, rozhodl, že by byla škoda nechat takového muže zestárnout. Bez jeho souhlasu jej proměnil.|Olgrich se probudil následující noc jako upír.|První týdny byly tragické. Zjistil, že nesnáší česnek, nemůže se vystát na slunci a jeho nová strava je společensky značně problematická. Nejhorší však bylo zjištění, že každé druhé ráno musí hledat místo, kde přečká den.|Svůj osud nakonec přijal. Rozhodl se, že když už mu byla odepřena možnost normálního života, alespoň se pokusí dělat svět o něco snesitelnějším místem.|A tak začal cestovat.|<b>Lord, kterého nikdo nevolil</b>|Olgrich postupně navštívil desítky měst a vesnic. Díky svému vystupování, vzdělání a mimořádné schopnosti navazovat přátelství si dokázal získat důvěru i tam, kde by jiného upíra okamžitě vyhnali s pochodněmi.|Jeho návštěvy však nikdy nebyly zcela nevinné.|Olgrich si totiž velmi rád všímá lidských charakterů. Zvláště těch, které považuje za morálně pokřivené. Zkorumpovaní obchodníci, krutí šlechtici, bezohlední lichváři a lidé, kteří zneužívají slabší, se často ocitají v jeho osobním seznamu.|Někdy jim pouze domluví. Jindy jim zničí pověst, připraví je o majetek nebo jim nabídne velmi nepříjemnou noční návštěvu.|Jeho metody nejsou vždy spravedlivé, ale Olgrich je přesvědčen, že svědomí je důležitější než zákon.|V jednom městě dokonce pomohl odhalit místního správce, který tajně okrádal chudé obyvatele. Olgrich si získal takovou přízeň místních, že mu nabídli šlechtický titul a opuštěné sídlo na okraji města.|Přijal jej s velkou pokorou.|Od té doby si nechává říkat Lord Vottanar.|Dodnes není zcela jisté, zda si titul skutečně zasloužil, nebo zda jej obyvatelé udělili hlavně proto, aby už konečně odjel do dalšího města.|<b>Povaha</b>|Olgrich je svědomitý, kultivovaný a společenský. Má rád rozhovory, kvalitní víno, staré knihy a lidi, kteří mají pevné zásady.|Nesnáší pokrytectví, zbabělost a zneužívání moci.|Přestože je upír, nepovažuje se za netvora. Krev vnímá jako nepříjemnou součást svého nového života, nikoliv jako důvod k bezmyšlenkovitému vraždění.|Jeho největší slabinou je přesvědčení, že právě on dokáže nejlépe posoudit charakter ostatních.'.split('|') },
   { id: 'vodicka', name: 'Velebníček Vodička', cls: 'Kněz (rybí kněz)', ic: '🐸', al: 'NG', alName: 'Neutrálně dobrý', desc: 'Kněz. Strážce bažin, přítel vesničanů a nepřítel zbytečného násilí – vodní a léčivá kouzla, útočí Inteligencí. 🌊 Plavání: bez lodi a zdarma přeplave jedním pochodem do sousední lokace přes vodu.',
     motto: '„Život je dar. A já se snažím, aby si ho každý mohl užít. I když už třeba nemůže mluvit, chodit ani myslet.“', lore: '<b>Příběh – Dobro má mnoho podob</b>|Rybí kněz pochází z hlubokých bažin, kde jeho druh žije v malých osadách postavených vysoko v korunách starých stromů. Od mládí byl veden k úctě k životu, přírodě a rovnováze. Nikdy nebyl příliš bojovný a už jako mladík dával přednost léčení, pomoci druhým a rozmlouvání před jakýmkoliv konfliktem.|Postupem času se stal knězem a osvojil si zvláštní vodní a léčivá kouzla. Jeho největším životním přesvědčením je, že žádný tvor nemá právo bezdůvodně ubližovat jinému, zejména pokud se nedokáže bránit.|Násilí upřímně nesnáší.|To ovšem neznamená, že by byl bezbranný.|<b>Velký pacifista</b>|Rybí kněz je přesvědčen, že zabíjení je krajním selháním každého rozumného tvora. Pokud se někdo dopustí násilí, měl by dostat příležitost své chyby litovat a napravit se.|Když však narazí na skutečně nebezpečného protivníka, který ohrožuje nevinné, dokáže být překvapivě nekompromisní.|Jeho oblíbeným řešením je protivníka zneškodnit tak důkladně, aby už nikdy nemohl nikomu ublížit.|Jednou například narazil na skupinu banditů, jejichž vůdce terorizoval několik vesnic. Kněz se nejprve pokusil o domluvu. Když neuspěl, použil své zaklínadlo a vůdci způsobil tak vážné poškození mozku, že z něj zůstal ochrnutý, slintající muž, který měl problém napočítat do pěti.|Když se později dozvěděl, že jej vesničané označují za krutého a bezcitného, byl skutečně zaskočen.|„Ale vždyť jsem ho nezabil! Dokonce jsem mu ponechal všechny jeho životy. Jen už je neumí příliš dobře používat.“|Od té doby se podobným debatám raději vyhýbá.|<b>Zimní spánek</b>|Jako obojživelník má jednu zvláštnost, kterou považuje za naprosto přirozenou. Každou zimu upadá do hluboké hibernace.|Několik měsíců prospí, nevnímá okolí a probouzí se, až když se příroda opět oteplí.|Na rozdíl od lidí v tom nevidí nic děsivého. Smrt je podle něj mnohem horší než dlouhý spánek. Proto také nechápe, proč by mělo být tak strašné, když někdo skončí v podobném stavu jeho přičiněním.|„V zimě takhle spíme všichni. Jen někteří z nás se bohužel probudí.“|<b>Přítel vesničanů</b>|Přestože žije převážně v bažinách, pravidelně navštěvuje okolní vesnice. Místní jej dobře znají a většinou ho mají rádi. Pomáhá nemocným, léčí zraněné, přináší vodu do suchých studní a občas předvádí dětem svá kouzla.|Jeho vystoupení bývají velmi oblíbená.|Dokáže vyčarovat vodní vír, nechat z vlastní kůže vyrůstat drobné rostliny nebo si během několika okamžiků zahojit utržený ocas.|Některé jeho triky ovšem nejsou pro slabší povahy.|Jednou například předvedl dětem, jak dokáže oživit mrtvou rybu. Ryba se skutečně probudila, ale začala sebou nekontrolovatelně házet, zatímco dospělí vesničané zvraceli za nejbližší stodolou.|Děti tleskaly.|Kněz byl nadšený a slíbil, že příště připraví ještě větší překvapení.|<b>Povaha a přesvědčení</b>|Rybí kněz je dobrák od kosti. Je trpělivý, laskavý, mírumilovný a velmi ochotný pomoci komukoliv, kdo to potřebuje.|Nesnáší tyrany, násilníky a ty, kteří zneužívají svou sílu proti slabším.|Není však příliš dobrým soudcem lidské psychologie. Některé věci, které ostatní považují za strašlivé, mu připadají naprosto běžné.|Jeho největší předností je soucit.|Jeho největší slabinou je skutečnost, že nedokáže pochopit, proč by měl někdo považovat celoživotní vegetativní stav za nepřijatelný trest, když dotyčný stále dýchá.|Jeho životní přesvědčení:|„Život je dar. A já se snažím, aby si ho každý mohl užít. I když už třeba nemůže mluvit, chodit ani myslet.“'.split('|') },
@@ -125,6 +128,12 @@ const HEROES = [
     motto: '„Nikdy neminu svůj cíl.“', lore: '<b>Příběh – Dívka z dolů</b>|Rhina se narodila do obyčejné rodiny, jejíž život zničil Lord Varrack. Její rodiče nechal popravit jako exemplární případ a mladou Rhinu uvrhl do otroctví v dolech. V zajetí strávila většinu svého dětství, dokud se jí nepodařilo uprchnout.|Na lodi se dostala do sousedního království, kde se přidala ke skupině zlodějů. Ti jí poskytli střechu nad hlavou a jídlo výměnou za pomoc při krádežích. Během dvou let se z ní stala obratná zlodějka, rychlá, mrštná a schopná uniknout i zkušeným pronásledovatelům.|Život ji naučil nikomu nevěřit, nikdy se nevzdávat a spoléhat především sama na sebe. Pod drsnou a vzdorovitou povahou se však stále skrývá mladá dívka, která přišla o rodinu a nikdy skutečně nepoznala bezpečný domov.|<b>🤏💰 Krádež na tržišti</b>|Jednou za 3 kola si na Tržišti zdarma „vezme“ jeden předmět z nabídky. Co uvidí, to může ukrást: oranžové věci od levelu 3, fialové od levelu 6 – stejně jako při nákupu. Když je krádež připravená, nosí její figurka odznak 🤏💰.'.split('|') },
   { id: 'snekryt', name: 'Šnekryt – Rytíř vlastní důležitosti', cls: 'Tank (samozvaný rytíř)', ic: '🐌', al: 'CN', alName: 'Chaoticky neutrální', desc: 'Tank. Mluvící šnek v ukradené rytířské zbroji, s chocholem, palcátem a egem větším než ulita. Nikdo ho nepasoval, ale nikdo se ho taky neodvážil opravit. Obrana; útočí i brání se Obranou. 🐌 Ulita: prohra v aréně ani s bossem ho nestojí životy, první zranění od bosse −1. 😴 Únava: každé 4. kolo bez jídla v krčmě −5 ❤️.',
     motto: '„Unavený? Možná. Vítězný? Vždy.“', lore: "<b>Příběh – Rytíř vlastní důležitosti, postrach slušných lidí a čestný člen šnečího společenství</b>|Nikdo přesně neví, jak to celé začalo. Většina historiků se shoduje, že za vznikem inteligentních šneků stál jistý kouzelník, který se pokoušel propůjčit inteligenci nábytku. Jeho cílem bylo vytvořit dokonale poslušné židle, samostatně chodící skříně a knihovny schopné samy katalogizovat knihy. Pokus se však poněkud vymkl kontrole.|Během jednoho z experimentů se totiž magická vlna vymrštila z laboratoře a zasáhla nedalekou skupinu obyčejných šneků. Kouzelník údajně prohlásil, že se nic nestalo. O několik okamžiků později jeden ze šneků pronesl: „Tohle je pěkně na hovno.“|A tak začala nová kapitola dějin.|Zasažení šneci se postupně vyvíjeli. Získali inteligenci, naučili se mluvit, přemýšlet a nakonec i pracovat. Někteří se stali zemědělci, jiní obchodníky, řemeslníky nebo váženými členy společnosti. Naučili se vyrábět nástroje, stavět domy a obchodovat s ostatními rasami.|Lidé si na jejich přítomnost postupně zvykli. A šneci si zvykli na lidi. Vznikla malá, ale soudržná komunita, která si zakládala na vzájemné pomoci.|Mezi šneky totiž platí jedno staré pravidlo:|„Není nás mnoho. Každý jeden z nás je vzácnost. Musíme si pomáhat.“|Toto pravidlo je dodnes důvodem, proč je Šnekryt stále zván na rodinné oslavy.|A také důvodem, proč se na nich obvykle zamyká stříbrné nádobí.|<b>Jiný než ostatní</b>|Šnekryt byl jiný už od začátku.|Zatímco ostatní šneci hledali své místo ve společnosti, Šnekryt hledal někoho, kdo by mu to místo mohl uvolnit. Práci považoval za urážku vlastní důležitosti, skromnost za příznak duševní nedostatečnosti a omluvu za zbytečné plýtvání dechem.|Byl hlučný, arogantní, sobecký a přesvědčený o vlastní výjimečnosti. Měl zvláštní talent dostat se do problémů, urazit každého v místnosti a následně přesvědčit ostatní, že za vzniklou situaci mohou oni.|Ostatní šneci ho mezi sebou přijímali. Ne snad proto, že by ho měli obzvlášť rádi, ale protože byli především šneci. A šneků nebylo mnoho.|Když Šnekryt někoho okradl, rodina to přešla. Když se popral na trhu, sousedé mu pomohli uklidit. Když prodal cizí vůz jako vlastní, starší šneci mu připomněli, že se to nedělá.|Šnekryt jejich trpělivost označoval za důkaz, že je mezi nimi nejrespektovanějším členem komunity.|Oni tomu říkali šnečí solidarita.|Jednou mu dokonce starosta šnečí osady řekl:<br>„Šnekryte, máme tě rádi. Ale kdybys byl jiný druh, už bychom tě dávno zabili.“|Šnekryt to považoval za kompliment.|<b>Zrození rytíře</b>|Jeho cesta k rytířství začala poněkud neobvykle. Jednoho dne se připletl k bitvě, na jejímž konci zůstal na bojišti mrtvý rytíř, několik rozbitých vozů a překvapivě zachovalá zbroj.|Šnekryt si zbroj přivlastnil.|Když se ho někdo zeptal, zda ji získal čestně, odpověděl:<br>„Samozřejmě. Ten muž už ji nepotřeboval.“|Zbroj si nechal upravit pro své tělo, na hlavu nasadil helmu s okázalým chocholem a opatřil se pořádným palcátem. Pak se prohlásil za rytíře.|Nikdo ho nejmenoval. Nikdo ho nepasoval. Nikdo ho o to ani nežádal.|To mu ovšem nikdy nepřipadalo jako důležitý detail.|Rytířství se mu zalíbilo především proto, že nabízelo skvělou kombinaci násilí, prestiže a možnosti požadovat od lidí peníze za jejich vlastní ochranu. Čest, služba a spravedlnost byly podle něj sice pěkné věci, ale rozhodně ne zadarmo.|Od té doby se Šnekryt vydává na dobrodružné výpravy, během nichž občas vykoná skutečně hrdinský čin. Obvykle však až poté, co si spočítá, zda se mu to vyplatí.|<b>Dobytí hradu černokněžníka Balcizarta</b>|Jednou z nejznámějších Šnekrytových historek je dobytí hradu obávaného černokněžníka Balcizarta.|Balcizart si vybudoval pevnost na skalnatém útesu, obehnal ji temnými kouzly a obsadil ji armádou nemrtvých, démonických sluhů a několika velmi nepříjemných strážných. Místní panovník proti němu vyslal vojsko, které se po několika neúspěšných útocích stáhlo.|Právě tehdy se objevil Šnekryt.|Nabídl své služby za „rozumnou cenu“, která zahrnovala zlato, právo na kořist, tři sudy kvalitního vína a doživotní osvobození od všech mýtných poplatků v království.|Jeho plán byl prostý. Zatímco armáda zaměstnávala obránce hlavním útokem, Šnekryt se měl nepozorovaně dostat do hradu tajnou stokou.|Nikdo netušil, že šnek je pro takový úkol téměř dokonalý.|Do hradu se dostal, přestože se cestou několikrát zasekl, ztratil směr a musel se pohádat s krysou, která si nárokovala stejné území.|Nakonec se mu podařilo proniknout do podzemí, vyřadit magické zabezpečení a otevřít hlavní bránu.|Jak přesně to dokázal, se dodnes neví. Šnekryt tvrdí, že přemohl tři démony, otrávil Balcizartovu zásobu many a v přímém souboji porazil jeho pravou ruku.|Podle výpovědi jednoho přeživšího strážného se však většina obránců vzdala poté, co Šnekryt začal tak dlouho a hlasitě nadávat, že si mysleli, že jde o nějakou novou formu zakázané magie.|Balcizart byl poražen, hrad dobyt a království zachráněno.|Šnekryt si odnesl odměnu, tři truhlice kořisti a titul „Osvoboditel Balcizartovy pevnosti“.|Titul si nechal vyrýt na štít.|Na královského kronikáře, který odmítl uvést jeho jméno na první místo seznamu hrdinů, podal žalobu.|<b>Záchrana Lady De Contessy</b>|Ještě slavnější, a především trapnější, je případ Lady De Contessy.|Vznešená šlechtična cestovala se svou družinou přes horské průsmyky, když její kočár přepadly harpyje. Stráže byly pobity, koně uprchli a Lady De Contessa skončila v hnízdě těchto okřídlených bestií.|Její rodina vypsala vysokou odměnu za její záchranu.|Šnekryt se o tom dozvěděl v hospodě.|„Unesená šlechtična? Krásná odměna? A nikdo si ještě nerezervoval zásluhy? Páni, dneska se nám to vydařilo.“|Vydal se do hor a po několika hodinách dorazil k hnízdu harpyjí. Následovala krvavá bitva, během níž Šnekryt prokázal překvapivou odvahu, bojové schopnosti a naprostou absenci pudu sebezáchovy.|Harpyjím rozbil několik zobáků, jednu shodil z útesu, druhou umlátil palcátem a zbytek zahnal takovou směsicí nadávek, výhrůžek a osobních urážek, že se dodnes traduje, že se od té doby harpyje vyhýbají všemu, co má ulitu.|Lady De Contessu osvobodil a bezpečně ji dopravil zpět do civilizace.|Byl oslavován jako hrdina.|A pak předložil účet.|Kromě původně slíbené odměny požadoval výkupné za její bezpečný návrat, náhradu za poškozenou zbroj, příplatek za boj s harpyjemi, cestovní náklady, bolestné a zvláštní poplatek za „psychickou újmu způsobenou společností“.|Když mu Lady De Contessa připomněla, že ji právě zachránil, odpověděl:|„Přesně tak, drahá. A všimněte si, že vás nikdo jiný zachránit nedokázal. To se platí.“|Její rodina nakonec zaplatila. Ne proto, že by souhlasila, ale protože chtěla mít Šnekryta co nejdál od svého domu.|Šnekryt si dodnes tuto událost připomíná jako jeden ze svých největších rytířských úspěchů.|Lady De Contessa si dodnes připomíná, že měla raději zůstat u harpyjí.|<b>Rytíř, kterého nikdo nechtěl, ale každý občas potřebuje</b>|Šnekryt dnes putuje světem jako žoldák, dobrodruh, samozvaný rytíř a příležitostný zachránce nevinných. Někdy bojuje za správnou věc, jindy za peníze a občas jen proto, že ho někdo nazval slimákem.|Není zbabělec. Když se schyluje k boji, neutíká. Jen si občas najde strategicky výhodné místo, kde může několik minut přemýšlet o tom, zda je právě probíhající konflikt skutečně v jeho nejlepším zájmu.|Čest pro něj znamená, že dodrží dohodu, pokud se mu to vyplatí. Přátelství znamená, že své druhy může urážet pouze on. A loajalita?|Ta je u Šnekryta zvláštní.|Svou družinu považuje za vlastní lidi. Může je komandovat, okrádat, ponižovat a posílat do nebezpečí. Ale nikdo jiný na ně nesmí sáhnout.|„Já můžu bejt na svoje lidi svině. Vy na ně nemáte právo ani dýchat.“|Ostatní šneci ho stále přijímají. Ne snad s nadšením, ale s vědomím, že rodina je rodina. Když se vrátí do osady, dostane najíst, nabídnou mu nocleh a vyslechnou jeho další přehnané historky.|Potom se zavřou dveře, zkontrolují zásoby a někdo se zeptá, jestli tentokrát zase něco neukradl.|Šnekryt sám sebe považuje za legendu, kterou svět ještě nedokázal ocenit.|Svět ho považuje za problém, který se občas hodí mít na své straně.|A jeho vlastní druh?|Ten se drží starého pravidla:|„Není nás mnoho. Každý jeden z nás je vzácnost. Musíme si pomáhat.“|I když u Šnekryta se občas nabízí otázka, jestli by nebylo levnější pořídit si nového šneka.|<b>🐌 Ulita (schopnost)</b>|Prohra v aréně ho nestojí žádné životy. Když boj s bossem nevyhraje (prohra, útěk, boss přežije), ulita mu vrátí životy na stav před bojem. První zranění, které mu boss v souboji způsobí, je o 1 menší.|<b>😴 Únava (omezení)</b>|Každé 4. kolo bez jídla ho přepadne únava: na začátku tahu −5 ❤️ (nejméně na 1). Stačí se najíst v krčmě (i s plnými životy) a počítadlo se vrátí na 4 kola.".split('|') },
+  { id: 'rubio', name: 'Rubio Drápek a štít Bastard', cls: 'Tank (vlkodlačí rytíř)', ic: '🐺', al: 'LG', alName: 'Zákonně dobrý', desc: 'Tank (vlkodlačí rytíř). Kdysi nejčestnější královský rytíř: odmítl zavraždit králova nemanželského syna, a tak král poslal na oba temného mága-vraha. Rubio ho zabil, ale mágova kletba uvěznila chlapcovu duši v Rubiově štítu – v zářícím modrém oku. Štít je ukecaný, drzý, věčně nespokojený a pořád připomíná svůj královský původ. Rubio chrání slabé, není mstitel a nikdy nezradil svou čest. Obrana (útočí i brání se jí). 🛡️🔮 Dvojí mistrovství: díky štítu smí nosit předměty pro Tanky i pro Kouzelníky (magické předměty mu přidávají Inteligenci).',
+    motto: '„Modrá spravedlnost!“ – „Jo jo, a kdo tě zase vytáhl z bryndy? Já. Královská krev.“', lore: '<b>Příběh – Rytíř, který neposlechl krále</b>|Rubio býval nejčestnějším rytířem královské gardy. Když mu král nařídil zavraždit vlastního nemanželského syna, Rubio odmítl – čest pro něj vždy stála nad rozkazem.|Král proto poslal temného mága-vraha, aby zabil rytíře i chlapce. Rubio mága v boji přemohl, ale umírající čaroděj vyslovil kletbu: chlapcova duše se nevrátila do těla, nýbrž uvízla v Rubiově štítu – jako zářící modré oko.|Od té doby spolu putují. Štít je ukecaný, drzý a věčně nespokojený, každou chvíli připomíná, že je „královská krev“, a komentuje každý Rubiův krok. Díky němu ale Rubio dokáže ovládat i magické artefakty.|Rubio chrání slabé. Není mstitel – jen rytíř, který nikdy nezradil svou čest. A štít? Ten by se rád pomstil všem. Hlavně králi.'.split('|') },
+  { id: 'anchelus', name: 'Anchelus Papa – padlý Všeotec', cls: 'Polobůh (mág a válečník)', ic: '🪽', al: 'TN', alName: 'Pravý neutrál', desc: 'Polobůh (mág a válečník). Bývalý Všeotec z jiné dimenze, syn měsíční entity – kdysi bůh s chrámy a potomky, posedlý kontrolou se stal tyranem a vlastní synové ho ubodali. V Grumpstone se znovuzrodil bez božských výsad. Není zlý, jen už nemá potřebu konat dobro – nemá rád lidi a chce znovu moc, aby už nikdy nebyl slabý. Boj i Inteligence (útočí tou, která na soupeře platí); trénuje obojí – v každém levelu jednou Boj i jednou Inteligenci. 🪽 Teleport: 1× za kolo se přenese kamkoli na mapě – stojí pochod a jedno vyhodnocení lokace (po dvou využitých akcích už letět nemůže). 💨 Uletět: když ho napadne jiný hráč (ne ve finální výzvě), může uletět – neztratí životy, teleportuje se na náhodné místo a v dalším kole má o 1 pochod méně.',
+    motto: '„Kdysi se přede mnou skláněly světy. Teď se skloní aspoň tahle díra.“', lore: '<b>Příběh – Anchelus Papa, Všeotec</b>|Anchelus Papa je polobůh, který pochází z jiné dimenze než svět Grumpstone. Byl synem měsíční entity, prastaré bytosti existující mezi světlem a temnotou, životem a smrtí. Od svého narození byl obdařen božskou podstatou a schopností plodit život.|Ve své dimenzi se stal známým jako Všeotec, stvořitel rodu a ochránce chrámů. Měl mnoho nádherných dcer a synů, kteří zdědili jeho božskou krev a nadpřirozené schopnosti. Jeho potomci byli krásní, urození a mocní. Postupně vytvořili základ celé společnosti a Anchelus byl uctíván jako dokonalý otec.|Jeho dokonalost však skrývala hlubokou posedlost kontrolou.|<b>Strach z vlastního rodu</b>|Jak jeho potomci dospívali, začal Anchelus přemýšlet o budoucnosti svého rodu. Jeho děti byly krásné, mocné a navzájem si blízké. Všechny pocházely z jeho božské krve.|Anchelus se začal obávat, že se jeho potomci jednou spojí mezi sebou a přivedou na svět další generaci, která by mohla jeho rod zdegenerovat nebo narušit božskou čistotu.|Tento strach se postupně změnil v posedlost.|Když se narodili jeho synové, nechal je po narození vykastrovat. Poté je umístil do chrámů, kde měli sloužit jako kněží, strážci posvátných míst a hlasatelé jeho vůle.|Anchelus si namlouval, že tím chrání svůj rod. Ve skutečnosti však začal své vlastní děti považovat za majetek, který musí být kontrolován.|Synové vyrůstali bez možnosti rozhodovat o vlastním životě. Museli svého otce uctívat, i když ho postupně začali nenávidět.|Všeotec se pomalu měnil v tyrana.|<b>Dcery a cizinci z portálů</b>|Jeho dcery zůstaly krásné a plodné. Právě jejich krása se však stala pro Anchela dalším zdrojem strachu.|Z jiných dimenzí začali přicházet cizinci. Pomocí portálů pronikali do jeho světa a unášeli jeho dcery. Někteří toužili po jejich kráse, jiní po jejich božské krvi a další je chtěli využít jako prostředek k získání moci.|Anchelus to považoval za největší urážku své existence.|Nešlo mu pouze o ztrátu dětí. Cítil, že mu někdo krade jeho vlastní stvoření.|Jeho paranoia přerostla v zuřivost.|Rozhodl se, že už žádný cizinec nesmí vstoupit do jeho dimenze a odejít živý.|<b>Probuzení kamenného hada</b>|Anchelus se vydal do hlubin svého světa, kde od pradávna spala obrovská kamenná bytost.|Kamenný had nebyl obyčejným tvorem. Byl starší než chrámy, starší než Anchelusova vláda. Jeho tělo připomínalo prastarou sochu, ale pod kamennými šupinami se ukrývala síla, která dokázala rozdrtit celé armády.|Anchelus hada probudil a přikázal mu lovit všechny cizince, kteří vstoupili do jeho dimenze.|Had se vydal na lov.|Portály se změnily v pasti. Cizinci, kteří přicházeli za jeho dcerami, byli pronásledováni v chodbách, chrámech a podzemních síních. Téměř všichni padli pod jeho kamennými čelistmi.|Anchelus dosáhl svého.|Ale za vítězství zaplatil.|Probuzení hada spotřebovalo obrovskou část jeho božské síly. Všeotec, který kdysi vládl celé dimenzi, začal slábnout.|A jeho synové si toho všimli.|<b>Vražda Všeotce</b>|Synové Anchela Papa ho nenáviděli už dlouhá léta.|Nenáviděli jeho tyranii, jeho posedlost kontrolou i to, že jim vzal možnost žít vlastní život. Dokud byl mocný, nemohli proti němu nic udělat.|Nyní však jejich otec zeslábl.|V chrámu, kde měl Anchelus odpočívat po probuzení kamenného hada, se jeho synové tajně shromáždili.|Nepřišli se modlit.|Přišli ho zabít.|Obklopili svého otce a ubodali ho. Jeho božská krev potřísnila posvátnou podlahu chrámu. Všeotec se pokusil bránit, ale jeho síla už nebyla taková jako dříve.|Anchelus Papa padl rukou vlastních synů.|V okamžiku jeho smrti se však jeho dcera dozvěděla, co se stalo.|Vtrhla do chrámu a spatřila své bratry nad mrtvým otcem.|Zachvátila ji zuřivost.|Několik bratrů zabila a poté uprchla z dimenze. Po jejím boku stál jediný cizinec, který přežil útok kamenného hada.|Byl to muž, který se dokázal dostat až k ní, aniž by ho had zabil.|Společně prošli portálem a zmizeli.|Anchelusova dimenze zůstala bez svého boha.|<b>Pád do Grumpstone</b>|Smrt však pro poloboha nebyla definitivním koncem.|Anchelus Papa se po své smrti ocitl ve světě Grumpstone.|Zde už nebyl Všeotcem. Nebyl vládcem chrámů ani bytostí, před kterou by se ostatní skláněli. Jeho božská podstata byla oslabená a jeho moc zdaleka nedosahovala původní úrovně.|V Grumpstone je pouze jedním z mnoha hrdinů.|Musí se pohybovat mezi ostatními, bojovat, získávat zkušenosti a hledat způsob, jak znovu získat svou ztracenou sílu.|A právě to ho přivádí k zoufalství.|Anchelus Papa nedokáže přijmout, že je nyní na stejné úrovni jako obyčejní dobrodruzi. V jeho očích jsou ostatní hrdinové jen nedokonalé bytosti, které se náhodou ocitly ve světě, kde už on nemá žádné výsadní postavení.|Jeho cílem je získat moc.|Ne proto, aby zachránil svůj starý svět.|Ne proto, aby napravil své chyby.|Ale proto, aby už nikdy nemusel být slabý.|<b>Znovuzrozený v Grumpstone</b>|Archangelus Papa se znovuzrodil v nové dimenzi, ve světě Grumpstone. Jeho tělo znovu získalo sílu. Jeho křídla připomínají dávnou nebeskou moc a jeho zlaté vlasy září jako slunce, které už dávno nepatří jeho světu.|Přesto se tu necítí doma. Nemá rád zdejší vzduch. Nemá rád lidi. Nemá rád jejich neustálé hádky, jejich chamtivost ani jejich potřebu být součástí něčeho většího. Ale necítí ani touhu je trestat.|Anchelus není zlý. Jen už nemá potřebu konat dobro.|Pokud získá dostatek moci, pokusí se opustit Grumpstone a založit nový svět. Tentokrát chce vytvořit život jinak. Bez tyranie, bez nucené poslušnosti, bez strachu a bez toho, aby své potomky považoval za pouhé nástroje vlastního řádu. Létání ho silně vyčerpává v této dimenzi, takže ho používá málokdy.|<b>Anchelus Papa v Grumpstone</b>|Anchelus Papa je tragická a zároveň absurdní postava. Kdysi byl bohem, který měl všechno. Měl vlastní dimenzi, nádherné potomky, chrámy a moc, kterou mu ostatní záviděli. Přesto se bál.|Bál se budoucnosti, bál se vlastních dětí a bál se ztráty kontroly. Nakonec se stal tyranem, kterého jeho vlastní rodina zničila.|V Grumpstone se jeho příběh obrací naruby. Bývalý Všeotec musí nyní bojovat o každý kousek moci. Jeho božský původ mu už nezaručuje žádnou výhodu. A zatímco ostatní hrdinové mohou toužit po pokladu, slávě nebo dobrodružství, Anchelus Papa chce jediné: znovu se stát někým, před kým se všichni budou muset sklonit.|A možná si ani neuvědomuje, že pokud se mu to podaří, může se znovu stát přesně tím monstrem, které ho kdysi připravilo o všechno.|<i>Anchelus Papa – polobůh, bývalý Všeotec, padlý tyran a hrdina, který nedokáže přijmout vlastní slabost.</i>'.split('|') },
+  { id: 'varkhon', name: 'Varkhon Dušejed', cls: 'Kouzelník (pojídač duší)', ic: '💀', al: 'NE', alName: 'Neutrálně zlý', desc: 'Kouzelník. Prastarý tajemný mág, který na desítky let mizí a objevuje se v ruinách, na bojištích a místech tragédií. Klidný, zdvořilý, vzdělaný – neslouží žádnému pánovi ani řádu. Útočí Inteligencí. 💀 Vysátí duše: 1× za 2 kola vysaje 8 ❤️ z jiného hrdiny na stejné nebo sousední lokaci a vyléčí se o stejně (oběť klesne nejvýš na 1 ❤️; stojí 1 akci lokace).',
+    motto: '„Život neměřím na roky. Měřím ho na pohlcené duše.“', lore: '<b>Příběh – Varkhon Dušejed</b>|Varkhon je prastarý a tajemný mág. Nikdo neví, odkud přišel ani kolik je mu doopravdy let. Mizí na desítky let, někdy i na celé století, a pak se znovu objeví – v ruinách, na starých bojištích a na místech velkých tragédií, kde ještě visí ozvěna cizích duší.|Mluví klidně, zdvořile a vzdělaně. Nikdy nezvýší hlas a nikdy nespěchá. Neslouží žádnému pánovi, žádnému králi ani řádu – a ti, kdo se ho pokusili ovládnout, už o tom nemohou vyprávět.|<b>Co hledá?</b>|Možná absolutní nesmrtelnost. Možná před něčím prchá – před něčím, co je starší než on sám. Jisté je jen to, že svůj život neměří na roky, ale na pohlcené duše. A každá další ho drží na tomhle světě o kousek déle.'.split('|') },
   { id: 'igiorio', name: 'Igiorio Zapomenutý', cls: 'Mág', ic: '🔮', al: 'CE', desc: 'Mág. Senilní gnómí čaroděj v trenýrkách se srdíčky – chaos v hábitu.' }
 ];
 HEROES.forEach(h => { const a = AL[h.al]; h.alCz = h.alName || a[0]; h.alEn = a[1]; h.side = a[2]; h.img = 'hero_' + h.id; });
@@ -179,9 +188,9 @@ const clampHp = p => { p.hp = Math.max(0, Math.min(MAX_HP, p.hp)); };
 // ---------- TŘÍDY A TRÉNINK ----------
 // Prozatímní statistiky hrdinů [Boj, Obrana, Inteligence, Charisma] – k doladění.
 const ROLE = { conrad: 'tank', kragthar: 'tank', goro: 'tank', mordraga: 'tank', thorne: 'assassin', silvia: 'assassin', hargan: 'hunter',
-  elara: 'diplomat', piddlewick: 'diplomat', everett: 'diplomat', josepho: 'mage', igiorio: 'mage', zara: 'mage', houbik: 'mage', vodicka: 'mage', olgrich: 'vampire', chadimpetro: 'fighter', finn: 'hybrid', rhina: 'hunter', snekryt: 'tank' };
-const ROLE_NAME = { tank: 'Tank', assassin: 'Assassin', hunter: 'Lovec', diplomat: 'Diplomat', mage: 'Kouzelník', vampire: 'Upír', fighter: 'Bojovník', hybrid: 'Hybrid' };
-const TRAIN_ALLOW = { tank: ['obr'], assassin: ['boj'], hunter: ['boj'], diplomat: ['cha'], mage: ['int'], vampire: ['int', 'cha'], fighter: ['boj', 'obr'], hybrid: ['boj', 'int', 'cha'] }; // v7: hlavní vlastnost(i) = jediné, co se dá placeně trénovat
+  elara: 'diplomat', piddlewick: 'diplomat', everett: 'diplomat', josepho: 'mage', igiorio: 'mage', zara: 'mage', houbik: 'mage', vodicka: 'mage', olgrich: 'vampire', chadimpetro: 'fighter', finn: 'hybrid', rhina: 'hunter', snekryt: 'tank', anchelus: 'demigod', rubio: 'tank', varkhon: 'mage' };
+const ROLE_NAME = { tank: 'Tank', assassin: 'Assassin', hunter: 'Lovec', diplomat: 'Diplomat', mage: 'Kouzelník', vampire: 'Upír', fighter: 'Bojovník', hybrid: 'Hybrid', demigod: 'Polobůh' };
+const TRAIN_ALLOW = { tank: ['obr'], assassin: ['boj'], hunter: ['boj'], diplomat: ['cha'], mage: ['int'], vampire: ['int', 'cha'], fighter: ['boj', 'obr'], hybrid: ['boj', 'int', 'cha'], demigod: ['boj', 'int'] }; // v7: hlavní vlastnost(i) = jediné, co se dá placeně trénovat
 const STAT_NAME = { boj: 'Boj', obr: 'Obrana', int: 'Inteligence', cha: 'Charisma' };
 const STAT_IC = { boj: '⚔️', obr: '🛡️', int: '📖', cha: '💬' };
 const HSTAT = {
@@ -189,7 +198,10 @@ const HSTAT = {
   thorne: [3, 1, 1, 2], silvia: [3, 1, 0, 2], hargan: [3, 1, 1, 1], rhina: [3, 2, 1, 1], // v22 Rhina: Boj 3 (hlavní), Obrana 2 (hbitost)
   snekryt: [1, 3, 0, 0], // v23 Šnekryt: tank – Obrana 3 (hlavní, útočí jí), Boj 1, Charisma 0 (urazí každého)
   elara: [0, 0, 1, 4], piddlewick: [0, 0, 1, 4], everett: [1, 1, 1, 3], // v17 Everett: Charisma 3 (hlavní), ostatní 1
-  josepho: [1, 1, 3, 2], igiorio: [0, 0, 4, 1], zara: [1, 1, 3, 2], houbik: [1, 2, 3, 0], vodicka: [0, 1, 4, 1], olgrich: [1, 1, 3, 3], chadimpetro: [3, 3, 0, 1], finn: [1, 2, 2, 2]
+  josepho: [1, 1, 3, 2], igiorio: [0, 0, 4, 1], zara: [1, 1, 3, 2], houbik: [1, 2, 3, 0], vodicka: [0, 1, 4, 1], olgrich: [1, 1, 3, 3], chadimpetro: [3, 3, 0, 1], finn: [1, 2, 2, 2],
+  rubio: [1, 3, 1, 1], // v27 Rubio: tank – Obrana 3 (hlavní, útočí jí), Boj 1, Inteligence 1 (magický štít), Charisma 1
+  anchelus: [2, 1, 2, 0], // v27 Anchelus: polobůh – Boj 2 i Inteligence 2 (obojí hlavní), Obrana 1, Charisma 0 (nemá rád lidi)
+  varkhon: [0, 1, 4, 1] // v27 Varkhon: mág – Inteligence 4, Obrana 1, Charisma 1 (zdvořilý), Boj 0
 };
 const STAT_IDX = { boj: 0, obr: 1, int: 2, cha: 3 };
 const roleOf = p => ROLE[p.hero] || 'hybrid';
@@ -202,6 +214,7 @@ function baseStat(p, s) { return (HSTAT[p.hero] || [1, 1, 1, 1])[STAT_IDX[s]] + 
 const combatKey = p => roleOf(p) === 'tank' ? 'obr' : roleOf(p) === 'hybrid' ? (baseStat(p, 'boj') > baseStat(p, 'obr') ? 'boj' : 'obr') : roleOf(p) === 'fighter' ? (baseStat(p, 'obr') > baseStat(p, 'boj') ? 'obr' : 'boj') : 'boj'; // v16 Chadimpetro: silnější z Boje/Obrany (rovnost → Boj) // Finn: silnější z Boje/Obrany
 function trainLock(p, s) {
   const r = roleOf(p);
+  if (TRAIN_ALLOW[r].includes(s) && r === 'demigod') return (p.trainLv || {})[s] === (p.level || 1) ? `V levelu ${p.level} už jsi ${STAT_NAME[s]} trénoval – Anchelus může v každém levelu jednou Boj a jednou Inteligenci; další ${STAT_NAME[s]} až od levelu ${p.level + 1}.` : null; // v27
   if (TRAIN_ALLOW[r].includes(s)) { const done = Object.entries(p.trainLv || {}).find(([, v]) => v === (p.level || 1)); // v11: +1 vlastnost za level (jediný trénink v levelu)
     return done ? `V levelu ${p.level} už jsi trénoval (${STAT_NAME[done[0]]}) – další placený trénink až od levelu ${p.level + 1}.` : null; }
   return `${ROLE_NAME[r]} (${heroById(p.hero).name.split(' ')[0]}) může trénovat jen: ${TRAIN_ALLOW[r].map(x => STAT_NAME[x]).join(', ')}.`;
@@ -480,7 +493,7 @@ const TIER = { basic: { n: 'Základní', c: 'yellow', bonus: '+1 hlavní vlastno
 // v8: 4 volná místa výbavy (nasazeno) + 4 místa v brašně. Typ předmětu smí být nasazen jen jednou; ruce řeší pravidla zbraní.
 const SLOT_NAME = { head: 'Hlava', body: 'Tělo', hands: 'Ruce', feet: 'Nohy', jewel: 'Šperk', trinket: 'Talisman', main: 'Zbraň / hlavní ruka', off: 'Druhá ruka' };
 const SLOT_IC = { head: '🪖', body: '🥋', hands: '🧤', feet: '🥾', jewel: '💍', trinket: '💀', main: '🗡️', off: '🛡️' };
-const ROLE_PL = { tank: 'Tankové', assassin: 'Assassini', hunter: 'Lovci', diplomat: 'Diplomaté', mage: 'Kouzelníci', vampire: 'Olgrich', fighter: 'Chadimpetro', hybrid: 'Finn & Bruine' };
+const ROLE_PL = { tank: 'Tankové', assassin: 'Assassini', hunter: 'Lovci', diplomat: 'Diplomaté', mage: 'Kouzelníci', vampire: 'Olgrich', fighter: 'Chadimpetro', hybrid: 'Finn & Bruine', demigod: 'Anchelus' };
 const ITEM_CAP = 2; // předměty dávají dohromady nejvýš +2 k hlavní vlastnosti
 const EQUIP_MAX = 4, BAG_MAX = 4;
 const PAWN = { basic: 3, mid: 5, epic: 10 }; // výkupní cena (zastavárna)
@@ -495,7 +508,10 @@ function vampKey(p, it) { if (it && (it.stat === 'cha' || it.stat === 'int')) re
 // v16 Chadimpetro (bojovník): tankový předmět → Obrana, assassinský/lovecký → Boj, smíšený → jeho útočná vlastnost
 function fighterKey(p, it) { if (it && (it.stat === 'boj' || it.stat === 'obr')) return it.stat; const c = it ? it.classes : []; const t = c.includes('tank'), a = c.includes('assassin') || c.includes('hunter');
   return t && !a ? 'obr' : a && !t ? 'boj' : combatKey(p); }
-function mainKeyFor(p, it) { const r = roleOf(p); if (r === 'fighter') return fighterKey(p, it); return r === 'tank' ? 'obr' : (r === 'assassin' || r === 'hunter') ? 'boj' : r === 'diplomat' ? 'cha' : r === 'mage' ? 'int' : r === 'vampire' ? vampKey(p, it) : (it && it.stat === 'cha' ? 'cha' : it && it.stat === 'int' ? 'int' : combatKey(p)); }
+const DUAL_MAGE = new Set(['rubio']);
+function demiKey(p, it) { if (it && (it.stat === 'boj' || it.stat === 'int')) return it.stat; const c = it ? it.classes : []; const m = c.includes('mage'), w = ['assassin', 'hunter', 'tank'].some(x => c.includes(x));
+  return m && !w ? 'int' : w && !m ? 'boj' : (baseStat(p, 'int') > baseStat(p, 'boj') ? 'int' : 'boj'); } // v27 Anchelus: magický předmět → Inteligence, bojový → Boj
+function mainKeyFor(p, it) { const r = roleOf(p); if (r === 'fighter') return fighterKey(p, it); if (r === 'demigod') return demiKey(p, it); if (DUAL_MAGE.has(p.hero) && it && it.classes.includes('mage') && !it.classes.includes('tank')) return it.stat === 'obr' ? 'obr' : 'int'; return r === 'tank' ? 'obr' : (r === 'assassin' || r === 'hunter') ? 'boj' : r === 'diplomat' ? 'cha' : r === 'mage' ? 'int' : r === 'vampire' ? vampKey(p, it) : (it && it.stat === 'cha' ? 'cha' : it && it.stat === 'int' ? 'int' : combatKey(p)); }
 function equipped(p) { return (Array.isArray(p.equip) ? p.equip : []).map(id => ITEM_BY_ID[id]).filter(Boolean); }
 function itemBonus(p) {
   const r = { boj: 0, obr: 0, int: 0, cha: 0, spec: 0, raw: 0, capped: false }; let left = ITEM_CAP;
@@ -506,6 +522,8 @@ function canWear(p, it) {
   const r = roleOf(p); if (it.classes.includes(r)) return null;
   if (r === 'fighter' && ['tank', 'assassin', 'hunter'].some(c => it.classes.includes(c))) return null; // v16 Chadimpetro nosí bojové předměty (tank, assassin, lovec) vč. štítů
   if ((r === 'hybrid' || r === 'vampire') && (it.classes.includes('diplomat') || it.classes.includes('mage'))) return null; // v13: Olgrich nosí magické i diplomatické // v11: Finn nosí i diplomatické a magické předměty
+  if (DUAL_MAGE.has(p.hero) && it.classes.includes('mage')) return null; // v27 Rubio – Dvojí mistrovství: tankové i kouzelnické předměty
+  if (r === 'demigod' && ['mage', 'assassin', 'hunter'].some(c => it.classes.includes(c))) return null; // v27 Anchelus nosí magické i bojové (assassin, lovec) předměty
   if (r === 'tank' && it.ranged) return 'Tankové nesmí používat luky ani kuše.';
   return `Tento předmět mohou nosit jen: ${it.classes.map(c => ROLE_PL[c]).join(', ')}.`;
 }
@@ -887,7 +905,7 @@ function bossState(id) { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; re
 // Poražený boss je na začátku dalšího kola nahrazen novým podle stejného pravidla (pro téhož hráče).
 const BOSS_START_ROUND = 2, BOSSES_PER_PLAYER = 1;
 const tierForLevel = L => L <= 2 ? 1 : L <= 5 ? 2 : 3;
-const FOCUS_OF_ROLE = { mage: 'magic', diplomat: 'charisma', hybrid: null, vampire: null };
+const FOCUS_OF_ROLE = { mage: 'magic', diplomat: 'charisma', hybrid: null, vampire: null, demigod: null };
 const focusOfHero = p => FOCUS_OF_ROLE[roleOf(p)] !== undefined ? FOCUS_OF_ROLE[roleOf(p)] : 'combat';
 const activeBosses = () => CB.bosses.filter(b => { const st = S.bosses && S.bosses[b.id]; return st && st.active && !st.dead; });
 const bossLoc = b => (S.bosses && S.bosses[b.id] && S.bosses[b.id].loc) || null;
@@ -940,6 +958,9 @@ function bossRoundStart() {
 function atkKeyOf(p, b) { const r = roleOf(p); if (r === 'vampire') { const f = b ? focusList(b) : [];
     if (f.includes('magic') && !f.includes('charisma')) return 'int'; if (f.includes('charisma') && !f.includes('magic')) return 'cha';
     return stat(p, 'int') > stat(p, 'cha') ? 'int' : 'cha'; }
+  if (r === 'demigod') { const f = b ? focusList(b) : []; // v27 Anchelus: proti magickému bossovi Inteligencí, proti bojovému Bojem, jinak silnější z obou
+    if (f.includes('magic') && !f.includes('combat')) return 'int'; if (f.includes('combat') && !f.includes('magic')) return 'boj';
+    return stat(p, 'int') > stat(p, 'boj') ? 'int' : 'boj'; }
   return r === 'mage' ? 'int' : r === 'diplomat' ? 'cha' : combatKey(p); }
 const approachOf = (p, b) => ({ int: 'magic', cha: 'charisma' }[atkKeyOf(p, b)] || 'combat');
 const focusMatch = (p, b) => focusList(b).includes(approachOf(p, b));
@@ -984,8 +1005,9 @@ function heroCtx(p, b) {
   return { name: p.name, hp: p.hp, maxHp: MAX_HP, atk: stat(p, atkKeyOf(p, b)), atkName: STAT_NAME[atkKeyOf(p, b)], def: stat(p, 'obr'), approach: approachOf(p, b),
     focus: focusMatch(p, b) ? FOCUS_BONUS : 0, potions: p.potions || 0, fear: !!useFear(p), gold: p.gold, karma: p.karma || 0, side: p.side, horse: hasMount(p),
     atSea: SEA_PORTS.includes(p.loc), intel: stat(p, 'int'), cha: stat(p, 'cha'), ranged: (p.equip || []).some(id => ITEM_BY_ID[id] && ITEM_BY_ID[id].ranged),
-    bag: (p.bag || []).map(id => ({ id, name: ITEM_BY_ID[id].name, price: ITEM_BY_ID[id].price || 1 })), shell: isShell(p) };
+    bag: (p.bag || []).map(id => ({ id, name: ITEM_BY_ID[id].name, price: ITEM_BY_ID[id].price || 1 })), shell: isShell(p), vampire: roleOf(p) === 'vampire' };
 }
+const SHIELD_QUIPS = ['Zase se rveme? Já jsem byl stvořen pro trůn, ne pro modřiny.', 'Mohl bys mě aspoň jednou vyleštit, než do mě necháš mlátit?', 'Tohle je pod mou královskou úroveň.', 'Až budu králem, tohle si zapíšu.', 'Kryj se! Teda… kryj mě!', 'Já to říkal. Já to vždycky říkám.'];
 function startBossFight(p, b) {
   const co = chaOnlyWhy(p, b); if (co) { toast(co); return; }
   const st = bossState(b.id), town = isSettlement(BY_ID[p.loc]);
@@ -994,6 +1016,7 @@ function startBossFight(p, b) {
   F.extra = hand[3] || null;
   S.combat = { type: 'boss', boss: b.id, F, lines: [], hp0: p.hp };
   addLog(`⚔️ ${p.name} vyzval na souboj bosse ${b.name} (${BY_ID[p.loc].name}).`);
+  if (p.hero === 'rubio') addLog(`🛡️👁️ Štít Bastard: „${pick(SHIELD_QUIPS)}“`);
   save(); openCombat();
 }
 function openCombat() { if (!S.combat) return; closePanel(true); renderCombat(); $('combat').classList.remove('hidden'); }
@@ -1003,11 +1026,11 @@ function renderCombat() {
   const F = C.F, b = BOSS_BY_ID[C.boss], p = cur(), st = { sh: F.boss.sh, hp: F.boss.hp };
   const c = F.done ? F.cards[F.r - 1] : F.cards[F.r];
   box.innerHTML = `<div class="cb-top">
-      <div class="cb-boss"><img src="${b.image}" alt="${b.name}"><div class="cb-name">👹 ${b.name}</div><div class="cb-desc">${b.desc}</div>
+      <div class="cb-boss"><img src="${b.image}" alt="${b.name}">${C.finale ? '<div class="cb-fin">🏁 FINÁLNÍ VÝZVA – boss 3. stupně</div>' : ''}<div class="cb-name">👹 ${b.name}</div><div class="cb-desc">${b.desc}</div>
         <div class="cb-tier t${b.tier}">${TIER_NAME[b.tier]} · ${focusName(b)}</div>${bossBar(b, st)}
         <div class="cb-stats">${APPROACH_NAME[F.hero.approach]}: obrana ${F.boss.deff.join('/')} · útok ${F.boss.atk.join('/')} + 🎲</div>${specHTML(b)}</div>
-      <div class="cb-card">${c ? `<img id="cb-card-img" src="${cardImg(c)}" alt="${c.name}" title="${c.name}">` : ''}
-        <div class="cb-cardrow">${F.cards.map((x, i) => `<span class="cb-mini ${i < F.r ? 'used' : i === F.r && !F.done ? 'now' : ''}" title="${x.name} (+${x.att}/+${x.deff})${x.once ? ' · 1× za hru' : ''}">${i + 1}. ${x.name}${x.once ? ' ①' : ''}</span>`).join('')}</div></div>
+      <div class="cb-card">${c ? `<img id="cb-card-img" src="${cardImg(c)}" alt="${c.name}" title="${c.name}">${c.txt ? `<div class="cb-cardtxt">✨ ${c.txt}</div>` : ''}` : ''}
+        <div class="cb-cardrow">${F.cards.map((x, i) => `<span class="cb-mini ${i < F.r ? 'used' : i === F.r && !F.done ? 'now' : ''}" title="${x.name} (+${x.att}/+${x.deff})${x.once ? ' · 1× za hru' : ''}${x.txt ? ' – ' + x.txt : ''}">${i + 1}. ${x.name}${x.once ? ' ①' : ''}</span>`).join('')}</div></div>
       <div class="cb-hero"><img src="${ASSETS[heroById(p.hero).img]}" alt=""><div class="cb-name">${p.name}</div>
         <div class="cb-bars"><div class="cb-bar hp hero"><i style="width:${F.hero.hp / MAX_HP * 100}%"></i><span>❤️ ${F.hero.hp}/${MAX_HP}</span></div></div>
         <div class="cb-stats">Útok: ${F.hero.atkName} <b>${F.hero.atk}</b>${F.hero.focus ? ` (+${F.hero.focus} zaměření)` : ''}<br>Obrana <b>${F.hero.def}</b>${F.m.def ? ` +${F.m.def}` : ''}${F.m.buffer ? ` · pohltí ${F.m.buffer}` : ''}${F.m.dodge ? ' · 💨 úhyb' : ''}</div></div></div>
@@ -1040,6 +1063,7 @@ function combatChoose(id) {
   GSCombat.choose(C.F, id); if (C.F.done) finishBossFight(); save(); renderCombat();
 }
 function finishBossFight() {
+  if (S.combat && S.combat.finale) return finishFinaleBoss(); // v27
   const C = S.combat, F = C.F, p = cur(), b = BOSS_BY_ID[C.boss], st = bossState(b.id), sm = [];
   p.hp = F.hero.hp; p.potions = F.hero.potions;
   if (isShell(p) && F.result !== 'win' && C.hp0 != null && p.hp < C.hp0) { sm.push(`🐌 Ulita: boj jsi nevyhrál, ale nepřišel jsi o žádné životy (${p.hp} → ${C.hp0}).`); addLog(`🐌 ${p.name} se po prohraném boji vyhrabal z ulity bez škrábnutí (${C.hp0} ❤️).`); p.hp = C.hp0; }
@@ -1099,16 +1123,55 @@ function pvpBlock(a, b) {
 function startPvp(p, q) {
   const why = pvpBlock(p, q); if (why) { toast(why); return; }
   spendUse('pvp');
+  if (isFlyer(q) && !q.finale) { // v27 Anchelus: může uletět
+    S.fleeAsk = { a: S.players.indexOf(p), b: S.players.indexOf(q) };
+    addLog(`⚔️ ${p.name} napadl hráče ${q.name}! ${q.name} se rozhoduje: bojovat, nebo uletět?`);
+    if (isAI(q)) return fleeAnswer(aiFleeChoice(q, p) ? 'fly' : 'fight');
+    save(); renderAll(); return;
+  }
+  pvpBegin(p, q);
+}
+function pvpBegin(p, q) {
   const ca = drawCards(p, 1)[0], cbb = drawCards(q, 1)[0];
   S.combat = { type: 'pvp', a: S.players.indexOf(p), b: S.players.indexOf(q), ca, cb: cbb, done: false, lines: [] };
   addLog(`⚔️ ${p.name} vyzval na souboj hráče ${q.name}!`);
   save(); openCombat();
 }
-const fighter = (p, c) => ({ name: p.name, hp: p.hp, atk: stat(p, atkKeyOf(p)), atkName: STAT_NAME[atkKeyOf(p)], def: stat(p, 'obr'), card: c, town: isSettlement(BY_ID[p.loc]), evil: p.side === 'evil' });
+// v27 Anchelus – 💨 Uletět: neztratí životy, teleport na náhodné místo, v dalším kole o 1 pochod méně (ne ve finální výzvě)
+function fleeAnswer(choice) {
+  const F = S.fleeAsk; if (!F) return; const p = S.players[F.a], q = S.players[F.b]; S.fleeAsk = null; const m = $('flee-modal'); if (m) m.remove();
+  if (choice !== 'fly') { addLog(`🪽 ${q.name} neuletí – přijímá souboj.`); return pvpBegin(p, q); }
+  const opts = PLACES.filter(l => l.id !== q.loc && !bossAt(l.id)), to = pick(opts.length ? opts : PLACES);
+  const from = BY_ID[q.loc]; q.loc = to.id; q.fleeLose = S.round + 1;
+  if (S.ships) { const qi = S.players.indexOf(q); if (S.ships[qi]) delete S.ships[qi]; }
+  addLog(`💨 ${q.name} uletěl před hráčem ${p.name}: ${from.name} → ${to.name}. Bez zranění, ale v kole ${S.round + 1} má o 1 pochod méně.`, true);
+  lastResult = `<div class="ev-free">💨 <b>${q.name}</b> roztáhl křídla a uletěl – souboj se nekoná. Přistál v lokaci <b>${to.name}</b> (v příštím kole o 1 pochod méně).</div>`;
+  renderAll(); save(); if (panelLoc) renderPanel();
+}
+function aiFleeChoice(q, p) { // uletí, když je zraněný nebo je útočník zjevně silnější
+  const pw = x => stat(x, atkKeyOf(x)) + stat(x, 'obr') + x.hp / 2;
+  return q.hp <= 5 || pw(p) > pw(q) + 1 || (q.gp >= p.gp && q.gold >= 3 && Math.random() < 0.3);
+}
+function maybeFleeAsk() {
+  const F = S && S.fleeAsk; let m = $('flee-modal');
+  if (!F || S.over) { if (m) m.remove(); return; }
+  const p = S.players[F.a], q = S.players[F.b]; if (!p || !q || isAI(q)) { if (m) m.remove(); return; }
+  if (NET.role && NET.mySeat !== F.b) { if (!m) { m = el('div', 'mount-modal'); m.id = 'flee-modal'; m.innerHTML = `<div class="mount-sheet"><div class="mount-h">🪽 ${q.name} se rozhoduje…</div><div class="fin-sub">${p.name} napadl hráče ${q.name}. Čeká se, jestli bude bojovat, nebo uletí.</div></div>`; document.body.appendChild(m); } return; }
+  if (m && m.dataset.k === F.a + ':' + F.b) return; if (m) m.remove();
+  m = el('div', 'mount-modal'); m.id = 'flee-modal'; m.dataset.k = F.a + ':' + F.b;
+  m.innerHTML = `<div class="mount-sheet flee-box"><div class="mount-h">🪽 ${q.name}: napaden!</div>
+    <div class="fin-sub"><img class="flee-por" src="${ASSETS[heroById(p.hero).img]}" alt=""> <b>${p.name}</b> (${heroById(p.hero).name}) tě vyzval na souboj v lokaci <b>${BY_ID[q.loc].name}</b>.<br>
+    Můžeš <b>bojovat</b>, nebo <b>uletět</b>: neztratíš žádné životy, teleportuješ se na náhodné místo mapy, ale v příštím kole budeš mít o 1 pochod méně.</div>
+    <div class="mount-act"><button class="btn btn-dark" id="flee-fight">⚔️ Bojovat</button><button class="btn btn-gold" id="flee-fly">💨 Uletět pryč</button></div></div>`;
+  document.body.appendChild(m);
+  $('flee-fight').onclick = () => { m.remove(); fleeAnswer('fight'); };
+  $('flee-fly').onclick = () => { m.remove(); fleeAnswer('fly'); };
+}
+const fighter = (p, c) => ({ name: p.name, hp: p.hp, atk: stat(p, atkKeyOf(p)), atkName: STAT_NAME[atkKeyOf(p)], def: stat(p, 'obr'), card: c, town: isSettlement(BY_ID[p.loc]), evil: p.side === 'evil', vampire: roleOf(p) === 'vampire' });
 function renderPvp() {
   const C = S.combat, A = S.players[C.a], B = S.players[C.b], box = $('combat-body');
   const side = (p, c) => `<div class="cb-pvp-side"><img class="cb-por" src="${ASSETS[heroById(p.hero).img]}" alt=""><div class="cb-name">${p.name}</div><div class="cb-stats">❤️ ${p.hp}/${MAX_HP} · ${STAT_NAME[atkKeyOf(p)]} ${stat(p, atkKeyOf(p))} · Obrana ${stat(p, 'obr')}</div>
-    <img class="cb-pvp-card" src="${cardImg(c)}" alt="${c.name}" title="${c.name}"><div class="cb-stats"><b>${c.name}</b> (+${c.att} / +${c.deff})${c.once ? ' · ① 1× za hru' : ''}</div></div>`;
+    <img class="cb-pvp-card" src="${cardImg(c)}" alt="${c.name}" title="${c.name}"><div class="cb-stats"><b>${c.name}</b> (+${c.att} / +${c.deff})${c.once ? ' · ① 1× za hru' : ''}${c.txt ? `<br><small>✨ ${c.txt}</small>` : ''}</div></div>`;
   box.innerHTML = `<h3 class="cb-h">${C.finale ? `🏁 FINÁLNÍ SOUBOJ o vítězství – výměna ${C.ex}` : `⚔️ Souboj hrdinů – ${BY_ID[A.loc].name}`}</h3><div class="cb-pvp">${side(A, C.ca)}<div class="cb-vs">VS</div>${side(B, C.cb)}</div>
     <div class="cb-log" id="cb-log">${C.lines.map(l => `<div>${l}</div>`).join('')}</div>`;
   const act = el('div', 'cb-act');
@@ -1374,6 +1437,65 @@ function moveKind(p, to) {
   if (seaEdge && !shipOf(p) && p.gold < shipPrice(p) && !S.hitched) return 'hitch';
   return null;
 }
+// v27 Anchelus Papa: 🪽 Teleport – 1× za kolo kamkoli na mapě; stojí pochod a jedno vyhodnocení lokace (S.usedN), po dvou využitých akcích už letět nemůže.
+const FLY_HEROES = new Set(['anchelus']);
+const isFlyer = p => !!p && FLY_HEROES.has(p.hero);
+function flyWhy(p, to) {
+  if (!isFlyer(p)) return 'Teleportovat se umí jen Anchelus Papa.';
+  if (to && to === p.loc) return 'Tady už stojíš.';
+  if (S.flown) return 'Teleport už v tomto kole použil – létání ho v této dimenzi vyčerpává.';
+  if (S.steps >= MAXST()) return 'Pochody pro tento tah jsou vyčerpané.';
+  if (S.dayStay || S.hitched) return 'V tomto tahu už se nehýbe.';
+  if (usesLeft() < 1) return 'Obě vyhodnocení lokace už využil – na teleport nemá sílu.';
+  if (shipOf(p)) return 'Na palubě lodi se teleportovat nedá – počkej do přístavu.';
+  return null;
+}
+function flyTo(id) {
+  if (finaleBlock()) return;
+  const p = cur();
+  if (S.combat) { toast('Nejdřív dokonči souboj.'); openCombat(); return; }
+  if (S.pending) { toast('Nejdřív dokonči hod kostkou.'); openPanel(S.pending.loc); return; }
+  if (S.evq) { maybeEvq(); return; }
+  if (!BY_ID[id]) return;
+  const why = flyWhy(p, id); if (why) { toast(why); return; }
+  const from = BY_ID[p.loc];
+  S.flown = true; S.usedN = (S.usedN || 0) + 1; p.loc = id; S.steps++; lastResult = null;
+  S.canUse = usesLeft() > 0; S.lock = S.canUse ? null : 'cap';
+  addLog(`🪽 ${p.name} roztáhl křídla a teleportoval se: ${from.name} → ${BY_ID[id].name} (stálo to pochod a jedno vyhodnocení lokace${S.canUse ? '' : ' – tady už akci nevyužije'}).`);
+  const vx = visitEvent(p, BY_ID[id]);
+  keeperBonus();
+  const qd = completeQuests(p);
+  renderAll(); save(); openPanel(id);
+  lastResult = `<div class="ev-free">🪽 Teleport: ${from.name} → <b>${BY_ID[id].name}</b>. ${S.canUse ? 'Zbývá ti tu jedno vyhodnocení lokace.' : 'Akci lokace tu už nevyužiješ.'}</div>` + (vx ? `<div class="ev-free">${vx}</div>` : '') + (qd || '');
+  renderPanel(); if (qd) toast('✅ Úkol splněn!');
+  maybeEvq();
+}
+// v27 Varkhon Dušejed: Vysátí duše – 1× za 2 kola vysaje 8 ❤️ z hrdiny na stejné/sousední lokaci, sám se vyléčí o tolik (stojí 1 akci lokace)
+const DRAIN_HEROES = new Set(['varkhon']), DRAIN_HP = 8, DRAIN_CD = 2;
+const isDrainer = p => !!p && DRAIN_HEROES.has(p.hero);
+const drainNear = (p, q) => q.loc === p.loc || [...(ADJ[p.loc] || [])].includes(q.loc);
+const drainReady = p => !p.drainR || S.round >= p.drainR + DRAIN_CD;
+function drainWhy(p, q) {
+  if (!isDrainer(p)) return 'Vysávat duše umí jen Varkhon Dušejed.';
+  if (!q || q === p) return 'Vyber jiného hrdinu.';
+  if (!drainReady(p)) return `Vysátí duše použil v ${p.drainR}. kole – znovu až v ${p.drainR + DRAIN_CD}. kole.`;
+  if (!S.canUse || S.pending || S.combat) return 'Vysátí stojí jedno vyhodnocení akce lokace – tady už ho nemáš.';
+  if (!drainNear(p, q)) return `${q.name} je příliš daleko (jen stejná nebo sousední lokace).`;
+  if (q.hp <= 1) return `${q.name} už nemá co vysát (1 ❤️).`;
+  return null;
+}
+function drainTargets(p) { return S.players.filter(q => q !== p && isDrainer(p) && drainNear(p, q)); }
+function drainSoul(qi) {
+  if (finaleBlock()) return;
+  const p = cur(), q = S.players[qi], why = drainWhy(p, q); if (why) { toast(why); return; }
+  const take = Math.min(DRAIN_HP, q.hp - 1), o = p.hp, mx = MAX_HP;
+  q.hp -= take; p.hp = Math.min(mx, p.hp + take); p.drainR = S.round;
+  spendUse('drain');
+  const msg = `💀 ${p.name} (Varkhon) vysál duši hráči ${q.name}${q.loc === p.loc ? '' : ' na sousední lokaci ' + BY_ID[q.loc].name}: ${q.name} −${take} ❤️ (zbývá ${q.hp}), ${p.name} ${o} → ${p.hp} ❤️. Další vysátí až v ${S.round + DRAIN_CD}. kole.`;
+  addLog(msg); lastResult = `<div class="ev-free drain-res">${msg}</div>`;
+  renderAll(); save(); if (panelLoc) { openPanel(panelLoc); lastResult = `<div class="ev-free drain-res">${msg}</div>`; renderPanel(); }
+  toast(`💀 Vysátí duše: −${take} ❤️ ${q.name}, +${p.hp - o} ❤️`);
+}
 const MOLE_WATER = 'Chadimpetro do vody ani na loď nevleze – jakmile nemá půdu pod nohama, ztrácí hlavu.';
 function seaWhy(p, to) {
   if (moveKind(p, to)) return null;
@@ -1412,7 +1534,7 @@ function openShipModal(id) {
   $('ship-ok').onclick = () => { if (boardShip(id)) m.remove(); };
 }
 
-function renderAll() { renderTop(); renderBoardState(); renderPlayers(); renderLog(); netDecorate(); netBar(); maybeShowEvent(); maybeEvq(); }
+function renderAll() { renderTop(); renderBoardState(); renderPlayers(); renderLog(); netDecorate(); netBar(); maybeShowEvent(); maybeEvq(); maybeFleeAsk(); }
 // ---- Karta osudu: losování a překryv (obrázek → otočit → text → ✔ Přečteno) ----
 function drawEvent() {
   if (!EVENTS.length || S.round < EVENT_START_ROUND || S.eventsOn === false || window.GS_NO_EVENTS) return null;
@@ -1699,6 +1821,16 @@ function finaleBanner(h, t) {
   d.innerHTML = `<div class="fb-h">${h}</div><div class="fb-t">${t}</div>`; d.classList.add('show');
   clearTimeout(d._t); d._t = setTimeout(() => d.classList.remove('show'), 4500);
 }
+// v27 Kája: finální výzva jen podle zaměření – bojová zaměření (tank, assassin, lovec, bojovník, mág, upír, hybrid, polobůh) se vyzývají mezi sebou,
+// diplomat jen diplomata. Z povolených soupeřů musí vyzvat toho s nejvíce GB (při shodě si vybere) – vedoucí hráč si nesmí vybrat nejslabšího.
+// Když ve hře není nikdo povoleného zaměření, musí místo souboje porazit bosse 3. stupně (plné síly, bez cestování): výhra = vítězství, jinak −5 GB.
+const finGroup = p => roleOf(p) === 'diplomat' ? 'diplomat' : 'combat';
+const FIN_GROUP_NAME = { combat: 'bojová zaměření (bojovníci a mágové)', diplomat: 'diplomaté' };
+function finaleTargets(p) { const g = finGroup(p), same = S.players.filter(q => q !== p && finGroup(q) === g); if (!same.length) return [];
+  const top = Math.max(...same.map(q => q.gp || 0)); return same.filter(q => (q.gp || 0) === top); }
+function finaleWhyNot(p, q) { if (finGroup(q) !== finGroup(p)) return `Jiné zaměření – ${finGroup(p) === 'diplomat' ? 'diplomat smí vyzvat jen diplomata' : 'bojovník / mág nesmí vyzvat diplomata'}.`;
+  return finaleTargets(p).includes(q) ? null : 'Musíš vyzvat soupeře svého zaměření s nejvíce Grumpstone body.'; }
+function finaleBosses(p) { return CB.bosses.filter(b => b.tier === 3 && !chaOnlyWhy(p, b)).sort((x, y) => (focusMatch(p, y) ? 1 : 0) - (focusMatch(p, x) ? 1 : 0) || (x.sh + x.hp) - (y.sh + y.hp)); }
 function openFinale() {
   const p = cur(); if (!S.finalePending || S.over) return;
   if (NET.role && !myTurnNet()) return;
@@ -1706,18 +1838,54 @@ function openFinale() {
   if (!others.length) { S.finalePending = false; addLog(`🏁 ${p.name}: sólo hra – není koho vyzvat, Finální výzva = vítězství.`, true); return declareWinner(p, 'Sólo hra: nebylo koho vyzvat – 30 Grumpstone bodů stačí.'); }
   let m = $('finale-modal'); if (m) m.remove(); const fb = $('finale-banner'); if (fb) fb.classList.remove('show');
   m = el('div', 'mount-modal'); m.id = 'finale-modal'; let pick = null;
+  const tg = finaleTargets(p), bossMode = !tg.length, g = finGroup(p);
+  const rule = `<div class="fin-rule">⚖️ <b>Pravidlo zaměření:</b> bojovníci a mágové se vyzývají mezi sebou, diplomat jen diplomata – a vždy soupeře svého zaměření s <b>nejvíce GB</b>. Tvoje skupina: <b>${FIN_GROUP_NAME[g]}</b>.</div>`;
+  if (bossMode) {
+    const bl = finaleBosses(p);
+    m.innerHTML = `<div class="mount-sheet finale-box"><div class="mount-h">🏁 FINÁLNÍ VÝZVA</div>
+      <div class="fin-sub"><b>${p.name}</b> (${heroById(p.hero).name}) má <b>${p.gp}</b> Grumpstone bodů. Ve hře není žádný soupeř tvého zaměření (${FIN_GROUP_NAME[g]}) – místo souboje musíš <b>porazit bosse 3. stupně</b> (v plné síle, nemusíš za ním cestovat).<br>
+      Porazíš ho → <b>vítězíš celou hru</b>. Nepovede se → <b>−${FINALE_STEAL} GB</b>.</div>${rule}
+      <div class="fin-who">${others.map(q => `<span class="fin-no" title="${finaleWhyNot(p, q)}">🚫 ${q.name} (${ROLE_NAME[roleOf(q)]})</span>`).join(' ')}</div>
+      <div class="mount-grid fin-bosses">${bl.map(b => `<button class="mount-opt fin-boss" data-b="${b.id}"><img src="${b.token || b.image}" alt="${b.name}"><span><b>${b.name}</b><br><small>${TIER_NAME[b.tier]} · ${focusName(b)}${focusMatch(p, b) ? ' · ✔ tvé zaměření' : ''}<br>🛡️ ${b.sh} · ❤️ ${b.hp}</small></span></button>`).join('')}</div>
+      <div class="mount-act"><button class="btn btn-gold" id="fin-ok" disabled>⚔️ Vyzvat bosse</button></div></div>`;
+    document.body.appendChild(m);
+    m.querySelectorAll('.fin-boss').forEach(b => b.onclick = () => { pick = b.dataset.b; m.querySelectorAll('.fin-boss').forEach(x => x.classList.toggle('sel', x === b)); $('fin-ok').disabled = false; $('fin-ok').textContent = `⚔️ Vyzvat: ${BOSS_BY_ID[pick].name}`; });
+    $('fin-ok').onclick = () => { if (pick == null) return; m.remove(); startFinaleBoss(pick); };
+    return;
+  }
   m.innerHTML = `<div class="mount-sheet finale-box"><div class="mount-h">🏁 FINÁLNÍ VÝZVA</div>
-    <div class="fin-sub"><b>${p.name}</b> (${heroById(p.hero).name}) má <b>${p.gp}</b> Grumpstone bodů. Vyzvi jednoho soupeře na souboj o vítězství – nemusíš za ním cestovat. <b>Útočíš první.</b><br>
-    Vyhraješ → <b>vítězíš celou hru</b>. Prohraješ → soupeř ti sebere <b>${FINALE_STEAL} GB</b>.</div>
-    <div class="mount-grid">${others.map(q => { const i = S.players.indexOf(q), h = heroById(q.hero);
-      return `<button class="mount-opt fin-opt" data-pi="${i}"><img src="${ASSETS[h.img]}" alt="${h.name}"><span><b>${q.name}</b><br><small>${h.name}<br>❤️ ${q.hp}/${MAX_HP} · 🔷 ${q.gp} GB · ⭐ ${q.level}</small></span></button>`; }).join('')}</div>
+    <div class="fin-sub"><b>${p.name}</b> (${heroById(p.hero).name}) má <b>${p.gp}</b> Grumpstone bodů. Vyzvi soupeře na souboj o vítězství – nemusíš za ním cestovat. <b>Útočíš první.</b><br>
+    Vyhraješ → <b>vítězíš celou hru</b>. Prohraješ → soupeř ti sebere <b>${FINALE_STEAL} GB</b>.</div>${rule}
+    <div class="mount-grid">${others.map(q => { const i = S.players.indexOf(q), h = heroById(q.hero), why = finaleWhyNot(p, q);
+      return `<button class="mount-opt fin-opt${why ? ' off' : ''}" data-pi="${i}" ${why ? `disabled title="${why}"` : ''}><img src="${ASSETS[h.img]}" alt="${h.name}"><span><b>${q.name}</b><br><small>${h.name} · ${ROLE_NAME[roleOf(q)]}<br>❤️ ${q.hp}/${MAX_HP} · 🔷 ${q.gp} GB · ⭐ ${q.level}${why ? `<br>🚫 ${why}` : ''}</small></span></button>`; }).join('')}</div>
     <div class="mount-act"><button class="btn btn-gold" id="fin-ok" disabled>⚔️ Vyzvat na finální souboj</button></div></div>`;
   document.body.appendChild(m);
-  m.querySelectorAll('.fin-opt').forEach(b => b.onclick = () => { pick = +b.dataset.pi; m.querySelectorAll('.fin-opt').forEach(x => x.classList.toggle('sel', x === b)); $('fin-ok').disabled = false; $('fin-ok').textContent = `⚔️ Vyzvat: ${S.players[pick].name}`; });
+  m.querySelectorAll('.fin-opt:not(.off)').forEach(b => b.onclick = () => { pick = +b.dataset.pi; m.querySelectorAll('.fin-opt').forEach(x => x.classList.toggle('sel', x === b)); $('fin-ok').disabled = false; $('fin-ok').textContent = `⚔️ Vyzvat: ${S.players[pick].name}`; });
+  if (tg.length === 1) m.querySelector(`.fin-opt[data-pi="${S.players.indexOf(tg[0])}"]`).click();
   $('fin-ok').onclick = () => { if (pick == null) return; m.remove(); startFinale(pick); };
 }
+function startFinaleBoss(id) {
+  const p = cur(), b = BOSS_BY_ID[id]; if (!S.finalePending || !b || b.tier !== 3 || finaleTargets(p).length || chaOnlyWhy(p, b)) return;
+  S.finalePending = false;
+  const hand = drawCards(p, 4), F = GSCombat.newFight({ hero: heroCtx(p, b), boss: b, sh: b.sh, hp: b.hp, cards: hand.slice(0, 3), town: isSettlement(BY_ID[p.loc]) });
+  F.extra = hand[3] || null;
+  S.combat = { type: 'boss', boss: b.id, F, lines: [], hp0: p.hp, finale: true };
+  addLog(`🏁 ${p.name} nemá soupeře svého zaměření – FINÁLNÍ VÝZVA proti bossovi 3. stupně: ${b.name}!`, true); save(); openCombat();
+}
+function finishFinaleBoss() {
+  const C = S.combat, F = C.F, p = cur(), b = BOSS_BY_ID[C.boss], sm = [];
+  p.hp = F.hero.hp; p.potions = F.hero.potions;
+  p.usedCards = p.usedCards || []; F.cards.slice(0, F.r).forEach(c => { if (c.once && !p.usedCards.includes(c.id)) p.usedCards.push(c.id); });
+  if (F.result === 'win') { S.over = { winner: S.cur, round: S.round, note: `Finální výzva: porazil bosse 3. stupně ${b.name}.` }; sm.push(`🏆 <b>${p.name} porazil ve finální výzvě bosse ${b.name} a VÍTĚZÍ ve hře!</b>`); addLog(`🏆 ${p.name} porazil ve finální výzvě bosse ${b.name} a VÍTĚZÍ ve hře GRUMPSTONE!`, true); }
+  else { const g = Math.min(FINALE_STEAL, p.gp); p.gp -= g; p.finale = p.gp >= WIN_GP; if (p.hp <= 0) p.restPending = true;
+    sm.push(`🛡️ ${b.name} odolal – finální výzva se nepovedla. ${p.name} −${g} GB (teď ${p.gp}).${p.finale ? ' Finální výzva znovu v příštím tahu.' : ''}`);
+    addLog(`🏁 Finální výzva: ${p.name} neporazil bosse ${b.name} – −${g} GB (teď ${p.gp}).`, true); }
+  C.summary = sm.join('<br>');
+}
 function startFinale(bi) {
-  const p = cur(), q = S.players[bi]; S.finalePending = false;
+  const p = cur(), q = S.players[bi]; if (!q || q === p || !S.finalePending) return;
+  const why = finaleWhyNot(p, q); if (why) { toast('🏁 ' + why); return; }
+  S.finalePending = false;
   if (q.hp <= 0) { q.hp = 1; addLog(`${q.name} se na finální souboj zvedá z prachu s 1 ❤️.`); }
   S.combat = { type: 'pvp', finale: true, a: S.cur, b: bi, ca: drawCards(p, 1)[0], cb: drawCards(q, 1)[0], done: false, lines: [], ex: 1 };
   addLog(`🏁 ${p.name} vyzývá ${q.name} na FINÁLNÍ SOUBOJ o vítězství!`, true); save(); openCombat();
@@ -1767,7 +1935,7 @@ function showVictory() {
   document.body.appendChild(v);
   $('vic-new').onclick = () => { const wasGuest = NET.role === 'guest'; netLeave(); aiGen++; clearTimeout(aiTimer); document.body.classList.remove('ai-turn'); if ($('ai-bar')) $('ai-bar').classList.add('hidden'); v.remove(); $('combat').classList.add('hidden'); closePanel(true); try { if (!wasGuest) localStorage.removeItem('grumpstone_save'); } catch (e) {} initSetup(); show('screen-setup'); };
 }
-const finaleBlock = () => { if (S && S.over) { showVictory(); return true; } if (S && S.finalePending) { toast('🏁 Nejdřív vyzvi soupeře na finální souboj.'); openFinale(); return true; } return false; };
+const finaleBlock = () => { if (S && S.over) { showVictory(); return true; } if (S && S.fleeAsk) { toast(`🪽 Čeká se, jestli ${S.players[S.fleeAsk.b].name} bude bojovat, nebo uletí.`); maybeFleeAsk(); return true; } if (S && S.finalePending) { toast('🏁 Nejdřív vyzvi soupeře na finální souboj.'); openFinale(); return true; } return false; };
 // ---------- POHYB A TAHY ----------
 // v13 Olgrich – denní světlo: sudá kola (2, 4, 6…) jsou pro něj DEN, lichá NOC (normální).
 // Ve dne: cesta (pochod, plavba, mount, nouzový stop) = −1 ❤️ jednou za kolo (nejméně na 1).
@@ -1855,7 +2023,7 @@ function passTurn() {
   S.cur++;
   if (S.cur >= S.players.length) { S.cur = 0; const prev = S.event; S.round++; eventRoundEnd(prev); bossRoundStart(); drawEvent(); }
   S.steps = 0; S.usedN = 0; S.noMount = false; S.acted = false; S.hitched = false; S.canUse = false; S.lock = 'start'; lastResult = null;
-  S.dayStay = false; S.dayLeft = 0; S.dayDone = []; S.bonusUses = 0; S.guardBan = null; S.evq = null; S.npcMore = 0;
+  S.dayStay = false; S.dayLeft = 0; S.dayDone = []; S.bonusUses = 0; S.flown = false; S.fleeAsk = null; S.guardBan = null; S.evq = null; S.npcMore = 0;
   addLog(`Kolo ${S.round} – na tahu ${cur().name}.`, true);
   if (isJailed(cur()) && !S.over) { addLog(`⛓️ ${cur().name} sedí v žaláři (Zpytování svědomí) – celý tah se přeskakuje.`, true); return passTurn(); }
   if (isGrumpy(cur())) addLog(`😤 ${cur().name} je nevrlý (Čas na dvoření) – toto kolo jen 1 pochod a 1 akce lokace.`);
@@ -1937,7 +2105,9 @@ const npcCur = () => { const c = NPC_BY_ID[S.npc.id]; return { c, p: cur(), o: S
 const CHA_OFF = 1;
 const chaOff = (p, o) => o.kind === 'charisma' && !isMain(p, 'cha');
 function npcDice(p, o, c) { const sk = npcStatKey(p, o.kind), off = chaOff(p, o); return { sk, off, st: stat(p, sk), bl: p.blessing ? 1 : 0, diff: npcDiff(p, c.is_boss || o.boss) + (off ? CHA_OFF : 0), sp: off ? 0 : stat(p, 'spec'), fe: hasStatus(p, 'fear') ? 1 : 0 }; }
-function npcPick(key) { if (!S.npc || S.npc.pick || S.npc.res) return; S.npc.pick = key; save(); renderNpcChoices(); renderNpcStage(); }
+function npcPick(key) { if (!S.npc || S.npc.pick || S.npc.res) return; S.npc.pick = key;
+  const o = npcOptions(NPC_BY_ID[S.npc.id], cur()).find(x => x.key === key); if (o && o.mode !== 'dice' && o.options) S.npc.ord = shuffle(o.options.map((_, i) => i)); // v27: textové volby v náhodném pořadí (správná není vždy nahoře)
+  save(); renderNpcChoices(); renderNpcStage(); }
 function npcRoll(v) { if (!S.npc || S.npc.res) return; const { c, p, o } = npcCur(); if (!o || o.mode !== 'dice') return; const d = npcDice(p, o, c); useFear(p); npcRollDone(o, d.st + d.sp + d.bl - d.fe, d.diff, v); }
 function npcDecide(i) { if (!S.npc || S.npc.res) return; const { o } = npcCur(); if (!o || o.mode === 'dice') return; const op = o.options[i]; npcResolve(o, op.result, op.karma || 0, `<div class="npc-picked">Zvolil jsi: <i>${op.label}</i></div>${op.outcome}`, false); }
 function renderNpcStage() {
@@ -1953,7 +2123,8 @@ function renderNpcStage() {
   } else {
     stg.appendChild(el('div', 'npc-hint', 'Rozhodni se – výsledek uvidíš až po volbě:'));
     const row = el('div', 'npc-opts');
-    o.options.forEach((op, i) => {
+    const ord = (S.npc.ord && S.npc.ord.length === o.options.length) ? S.npc.ord : o.options.map((_, i) => i);
+    ord.forEach(i => { const op = o.options[i];
       const b = el('button', 'btn btn-dark npc-opt', op.label); b.dataset.i = i;
       b.onclick = () => npcDecide(i);
       row.appendChild(b);
@@ -2148,7 +2319,7 @@ function renderPanel() {
     else if (S.lock === 'cap') { stEl.className = 'panel-status lock'; stEl.innerHTML = `Limit akcí lokací pro toto kolo je vyčerpán (${usesCap()}/${usesCap()}).`; }
     else if (S.lock === 'hitch') { stEl.className = 'panel-status lock'; stEl.innerHTML = '🛶 Nouzový stop = zdržení. Akci lokace jsi v tomto tahu už využil, tady ji použít nelze.'; }
     else if (S.lock === 'start') { stEl.className = 'panel-status lock'; stEl.innerHTML = 'Tah začínáš tady – schopnost lokace použiješ až po pochodu na další lokaci.'; }
-    else if (S.dayStay) { stEl.className = 'panel-status day'; stEl.innerHTML = `☀️ Den přečkán – obě schopnosti lokace jsi využil (${(S.dayDone || []).map(x => x === 'pvp' ? 'souboj' : (ABILITIES[x] || {}).name || x).join(' + ')}). Ukonči tah.`; }
+    else if (S.dayStay) { stEl.className = 'panel-status day'; stEl.innerHTML = `☀️ Den přečkán – obě schopnosti lokace jsi využil (${(S.dayDone || []).map(x => x === 'pvp' ? 'souboj' : x === 'drain' ? 'vysátí duše' : (ABILITIES[x] || {}).name || x).join(' + ')}). Ukonči tah.`; }
     else { stEl.className = 'panel-status lock'; stEl.innerHTML = 'Tady už jsi schopnost využil – pokračuj v pochodu.' + (S.lock === 'stayed' ? '<br><small>(Zůstal jsi na místě, takže druhou schopnost tu použít nelze.)</small>' : ''); }
     if (S.guardBan === loc.id) { usable = false; stEl.className = 'panel-status lock'; stEl.innerHTML = '🛡️ <b>Podezření</b>: stráž tě v tomto městě k akci lokace nepustí – pokračuj v pochodu.'; }
     if (mustConfess(p)) stEl.innerHTML += (S.abilities[loc.id] || []).includes('zpoved') ? '<div class="mount-note">⛪ Zpytování svědomí: tady je zpovědnice – <b>vyzpovídej se</b> (akce Zpověď), jinak tě čeká žalář.</div>' : '<div class="mount-note">⛪ Zpytování svědomí: musíš toto kolo do zpovědnice (akce Zpověď ve vesnici/městě), jinak celé příští kolo v žaláři.</div>';
@@ -2223,6 +2394,9 @@ function renderPanel() {
   // akce
   const act = $('panel-actions'); act.innerHTML = '';
   if (S.pending) { const cl = el('button', 'btn btn-dark', 'Zavřít'); cl.onclick = () => closePanel(); act.appendChild(cl); return; }
+  if (!isHere && isFlyer(p) && !S.combat) { const fw = flyWhy(p, loc.id); // v27 Anchelus: teleport kamkoli
+    const b = el('button', 'btn btn-fly' + (fw ? ' off' : ''), `🪽 Teleportovat se sem (stojí pochod + 1 akci lokace)`); b.id = 'btn-fly'; b.disabled = !!fw; if (fw) b.title = fw;
+    b.onclick = () => flyTo(loc.id); act.appendChild(b); }
   if (!isHere && adj && S.steps < MAXST()) {
     const mk = moveKind(p, loc.id);
     const b = el('button', 'btn btn-march', mk === 'hitch' ? '🛶 Nouzový stop sem (zdržení)' : mk === 'ship' ? `⛵ Plout sem (${S.steps + 1}/${MAXST()})` : mk === 'swim' ? `🐸🌊 Plavat sem (${S.steps + 1}/${MAXST()}, zdarma)` : mk === 'tunnel' ? `🕳️ Prokopat se sem (${S.steps + 1}/${MAXST()})` : `🥾 Pochodovat sem (${S.steps + 1}/${MAXST()})`); b.id = 'btn-march';
@@ -2236,6 +2410,8 @@ function renderPanel() {
     const b = el('button', 'btn btn-dark' + (dayStart ? ' btn-day' : ''), dayStart ? '☀️ Přečkat den tady (2 schopnosti, bez ztráty ❤️)' : '⏸ Zůstat (spotřebuje pochod)'); b.id = 'btn-stay-panel';
     b.onclick = () => stay(); act.appendChild(b);
   }
+  if (isHere && usable && isDrainer(p)) drainTargets(p).forEach(q => { const why = drainWhy(p, q); // v27 Varkhon
+    const b = el('button', 'btn btn-drain' + (why ? ' off' : ''), `💀 Vysát duši: ${q.name}${q.loc === p.loc ? '' : ' (' + BY_ID[q.loc].name + ')'} (−${Math.max(0, Math.min(DRAIN_HP, q.hp - 1))} ❤️)`); b.dataset.drain = S.players.indexOf(q); b.disabled = !!why; if (why) b.title = why; b.onclick = () => drainSoul(S.players.indexOf(q)); act.appendChild(b); });
   if (isHere && usable) S.players.forEach(q => { if (q === p || q.loc !== loc.id) return; const why = pvpBlock(p, q);
     const b = el('button', 'btn btn-dark pvp-btn', `⚔️ Souboj s ${q.name}`); b.dataset.pvp = S.players.indexOf(q); b.disabled = !!why; if (why) b.title = why; b.onclick = () => startPvp(p, q); act.appendChild(b); });
   if (isHere && usable && !S.dayStay && mountTurn() && S.steps < MAXST()) { // v25: volba – vyhodnotit tady, nebo akci nechat na další lokaci
@@ -2458,6 +2634,10 @@ function aiGoal(p) {
 function aiMarch(p) {
   const goal = aiGoal(p); if (!goal) return false;
   const D = aiDist(p, goal), here = D[p.loc] == null ? 99 : D[p.loc];
+  if (isFlyer(p) && here >= 3 && goal !== p.loc && !flyWhy(p, goal) && (usesLeft() >= 2 || !S.steps)) { aiLog(`${p.name} se teleportuje přímo k cíli (${BY_ID[goal].name}).`); flyTo(goal); return true; } // v27 Anchelus
+  if (isDrainer(p) && drainReady(p) && p.hp <= 6 && !shipOf(p)) { // v27 Varkhon: zraněný jde k oběti, aby mohl vysávat
+    const near = id => S.players.some(q => q !== p && q.hp >= 4 && (q.loc === id || (ADJ[id] && ADJ[id].has(q.loc))));
+    const t = [...reachable()].find(near); if (t && !near(p.loc)) { aiLog(`${p.name} jde za obětí (${BY_ID[t].name}).`); moveTo(t); return true; } }
   const pen = id => (BY_ID[id].type === 'city' && eventFx('city_plague') && id !== goal ? 1.5 : 0) + (isSettlement(BY_ID[id]) && eventFx('cha_toll') && chaHigh(p) && id !== goal ? 1.2 : 0);
   const pickBest = () => { let b = null, bd = 1e9; reachable().forEach(id => { const d = (D[id] == null ? 99 : D[id]) + Math.random() * 0.3 + pen(id); if (d < bd) { bd = d; b = id; } }); return [b, bd]; };
   let [nx, nd] = pickBest();
@@ -2519,6 +2699,12 @@ function aiActions(p) {
     const L = aiLeader(p); if (q !== L || q.gp < p.gp + 3 || p.hp < 6) return;
     if (stat(p, atkKeyOf(p)) + stat(p, 'obr') >= stat(q, atkKeyOf(q)) + stat(q, 'obr')) out.push({ aid: 'pvp', q: S.players.indexOf(q), v: 5 });
   });
+  if (isDrainer(p) && S.canUse && drainReady(p)) { // v27 Varkhon: vysaje, když je zraněný, nebo oslabí vedoucího
+    const L = aiLeader(p), mx = MAX_HP;
+    drainTargets(p).forEach(q => { if (drainWhy(p, q)) return; const take = Math.min(DRAIN_HP, q.hp - 1), gain = Math.min(take, mx - p.hp);
+      const v = take < 3 ? 0 : (gain >= 4 ? 4 + gain / 4 : 2) + (q === L ? 1.2 : 0) + (q.side !== p.side ? 0.4 : 0);
+      if (v > 2.5) out.push({ aid: 'drain', q: S.players.indexOf(q), v }); });
+  }
   return out.sort((a, b) => b.v - a.v);
 }
 // ---- akční funkce pro schopnost lokace (UI ji volá přes výběr karty + ✔) ----
@@ -2546,7 +2732,7 @@ function aiNpcChoice(p) {
   return sc[0].o;
 }
 function aiFinaleTarget(p) {
-  const o = S.players.filter(q => q !== p);
+  const o = finaleTargets(p); if (!o.length) return null; // v27: jen povolení soupeři; žádný → boss 3. stupně
   if (aiCfg().pvp) return S.players.indexOf(o.slice().sort((a, b) => (a.hp + stat(a, 'obr') * 2) - (b.hp + stat(b, 'obr') * 2))[0]);
   return S.players.indexOf(pick(o));
 }
@@ -2568,7 +2754,8 @@ function aiStep() {
     if (!C.done) { pvpRoll(nextRoll()); return 'pvp'; }
     closeCombat(); return 'close';
   }
-  if (S.finalePending) { const m = $('finale-modal'); if (m) m.remove(); const t = aiFinaleTarget(p); aiStats.finales++; aiLog(`${p.name} vyzývá na finální souboj: ${S.players[t].name}!`); startFinale(t); return 'finale'; }
+  if (S.finalePending) { const m = $('finale-modal'); if (m) m.remove(); const t = aiFinaleTarget(p);
+    if (t == null) { const fb = finaleBosses(p)[0]; aiStats.finales++; aiLog(`${p.name} nemá soupeře svého zaměření – finální výzva proti bossovi ${fb.name}!`); startFinaleBoss(fb.id); return 'finale'; } aiStats.finales++; aiLog(`${p.name} vyzývá na finální souboj: ${S.players[t].name}!`); startFinale(t); return 'finale'; }
   if (S.evq) { const Q = S.evq; if (Q.k === 'guard') { const pay = p.gold >= 5 || (p.gold >= 3 && (p.karma || 0) <= 0 && Math.random() < 0.5); aiLog(`${p.name}: stráž u brány – ${pay ? 'platí clo' : 'bojuje'}.`); evqAct(pay ? 'pay' : 'fight', nextRoll()); }
     else { aiLog(`${p.name} hází kvůli zlodějům.`); evqAct('roll', nextRoll()); } return 'evq'; }
   if (S.npc) {
@@ -2597,6 +2784,7 @@ function aiStep() {
     const marchLeft = S.steps < MAXST();
     const keep = marchLeft && !S.dayStay && mountTurn() && usesLeft() === 1 && S.steps < MAXST(); // v25: poslední akci s mountem šetří, je-li tady slabá
     if (best && (best.v >= (keep ? 3.5 : 2.5) || !marchLeft || S.dayStay)) {
+      if (best.aid === 'drain') { aiLog(`${p.name} vysává duši hráči ${S.players[best.q].name}.`); drainSoul(best.q); return 'act'; }
       if (best.aid === 'pvp') { aiLog(`${p.name} vyzývá vedoucího hráče ${S.players[best.q].name} na souboj!`); aiStats.pvp++; startPvp(p, S.players[best.q]); return 'pvp-start'; }
       aiLog(`${p.name} (${BY_ID[p.loc].name}): ${ABILITIES[best.aid].name}${best.opt && !String(best.opt).startsWith('coal') ? '' : ''}.`);
       if (best.aid === 'boss') aiStats.fights++;
@@ -2614,7 +2802,8 @@ async function aiRun() {
     while (S && !S.over && aiTurnNow() && gen === aiGen) {
       const tk = S.round + ':' + S.cur;
       if (tk !== aiTurnKey) { aiTurnKey = tk; aiStepsThisTurn = 0; aiCache = {}; aiStats.turns++; }
-      if (eventOpen()) { await aiSleep(250); continue; } // v26: karta osudu – AI počká, až ji hráč přečte
+      if (eventOpen()) { await aiSleep(250); continue; }
+      if (S.fleeAsk) { await aiSleep(250); continue; } // v27: napadený Anchelus (člověk) se rozhoduje // v26: karta osudu – AI počká, až ji hráč přečte
       if (++aiStepsThisTurn > 90) { aiForce(); continue; }
       let r;
       try { r = aiStep(); } catch (e) { aiStats.errors.push(String(e && e.stack || e).slice(0, 300)); console.error(e); aiForce(); continue; }
@@ -2811,7 +3000,7 @@ const NET_REAL = {};
 function netApply(seat, a, args) {
   if (!netInGame() || S.over || !NET_REAL[a]) return;
   const p = S.players[seat];
-  const ok = a === 'tradeAnswer' ? !!(S.trade && tradeSellerIdx(S.trade) === seat) : seat === S.cur && p && !p.ai;
+  const ok = a === 'tradeAnswer' ? !!(S.trade && tradeSellerIdx(S.trade) === seat) : a === 'fleeAnswer' ? !!(S.fleeAsk && S.fleeAsk.b === seat && p && !p.ai) : seat === S.cur && p && !p.ai;
   if (!ok) { netSend(NET.conns[seat], { t: 'deny', msg: `Teď je na tahu ${cur().name}.` }); return netBroadcast(); }
   if (NET_DICE.has(a)) args = [nextRoll()]; // náhoda jen u hostitele
   NET.applying = true;
@@ -3175,7 +3364,7 @@ combatRoll = netWrap('combatRoll', combatRoll); combatChoose = netWrap('combatCh
 closeCombat = netWrap('closeCombat', closeCombat); pvpRoll = netWrap('pvpRoll', pvpRoll); startFinale = netWrap('startFinale', startFinale);
 npcPick = netWrap('npcPick', npcPick); npcRoll = netWrap('npcRoll', npcRoll); npcDecide = netWrap('npcDecide', npcDecide); npcQuest = netWrap('npcQuest', npcQuest); finishNpc = netWrap('finishNpc', finishNpc);
 boardShip = netWrap('boardShip', boardShip); overflowSell = netWrap('overflowSell', overflowSell); itemAct = netWrap('itemAct', itemAct);
-tradePropose = netWrap('tradePropose', tradePropose); tradeAnswer = netWrap('tradeAnswer', tradeAnswer); useAbility = netWrap('useAbility', useAbility); evqAct = netWrap('evqAct', evqAct); deliverMsg = netWrap('deliverMsg', deliverMsg); setNpcOn = netWrap('setNpcOn', setNpcOn);
+tradePropose = netWrap('tradePropose', tradePropose); tradeAnswer = netWrap('tradeAnswer', tradeAnswer); useAbility = netWrap('useAbility', useAbility); evqAct = netWrap('evqAct', evqAct); deliverMsg = netWrap('deliverMsg', deliverMsg); flyTo = netWrap('flyTo', flyTo); drainSoul = netWrap('drainSoul', drainSoul); fleeAnswer = netWrap('fleeAnswer', fleeAnswer); startFinaleBoss = netWrap('startFinaleBoss', startFinaleBoss); setNpcOn = netWrap('setNpcOn', setNpcOn);
 { const real = startPvp; NET_REAL.startPvp = qi => real(cur(), S.players[qi]); startPvp = (p, q) => isGuest() ? netSendAct('startPvp', [S.players.indexOf(q)]) : real(p, q); }
 { const real = confirmAbility; confirmAbility = function () {
     if (!isGuest()) return real();
@@ -3221,6 +3410,6 @@ function bind() {
 }
 
 bind(); initTitle();
-window.GS = { get NET() { return NET; }, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
+window.GS = { get NET() { return NET; }, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), flyTo: id => flyTo(id), flyWhy, isFlyer, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
 Object.assign(window.GS, { sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight }); // v22/v23 – pro testy
 })();
