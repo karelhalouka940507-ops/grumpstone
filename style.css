@@ -560,3 +560,27 @@ body:has(#combat:not(.hidden)) .ai-bar:not(.idle),body:has(#panel:not(.hidden)) 
 .pc-fat.warn{font-weight:700;color:#ff8a65;text-shadow:0 0 4px #600}
 .npc-off{color:#a2321e;font-weight:bold} /* v25 charisma mimo obor */
 .mount-note{margin-top:6px;padding:5px 8px;border-radius:6px;background:#efe3c4;color:#4a3412;font-size:13px;border:1px dashed #b8955a} /* v25 mount: 2 akce lokací */
+/* v26 Karty osudu – obrázek → 3D otočení → text s „✔ Přečteno“ */
+.event-ov{position:fixed;inset:0;z-index:800;background:rgba(8,5,2,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+.event-ov.hidden{display:none}
+.ev-head{color:var(--gold2);font:bold 18px Georgia,serif;letter-spacing:1px;text-shadow:0 2px 6px #000}
+.ev-card{width:min(560px,92vw,78vh);aspect-ratio:1/1;perspective:1600px;cursor:pointer}
+.ev-inner{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.3,.7,.2,1);transform-style:preserve-3d}
+.ev-card.flipped .ev-inner{transform:rotateY(180deg)}
+.ev-card.flipped{cursor:default}
+.ev-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px var(--gold-dark),0 14px 50px #000}
+.ev-front img{width:100%;height:100%;object-fit:cover;display:block}
+.ev-tap{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);background:rgba(20,12,6,.85);color:var(--gold2);border:2px solid var(--gold);border-radius:20px;padding:6px 16px;font-weight:bold;white-space:nowrap;animation:evpulse 1.6s ease-in-out infinite}
+@keyframes evpulse{50%{transform:translateX(-50%) scale(1.07)}}
+.ev-back{transform:rotateY(180deg);background:radial-gradient(ellipse at 50% 30%,#fbf1d6,#ead7a8 70%,#d9bf86);color:#3b2610;padding:5% 7% 64px;display:flex;flex-direction:column;gap:8px;overflow:auto;border:6px double var(--gold-dark);font-family:Georgia,serif}
+.ev-type{align-self:center;font-size:13px;text-transform:uppercase;letter-spacing:3px;color:#8a6a24;border-bottom:1px solid #b8955a;padding:0 10px 2px}
+.ev-name{margin:0;text-align:center;font-size:clamp(22px,4.6vw,34px);color:#5a2d0c;text-shadow:0 1px 0 #fff8}
+.ev-quote{margin:0;font-style:italic;font-size:clamp(13px,2.4vw,16px);line-height:1.45;text-align:center;color:#4a3412}
+.ev-eff{font-size:clamp(13px,2.3vw,15.5px);line-height:1.45;background:#fff6dd99;border:1px solid #c9a96a;border-radius:8px;padding:7px 10px}
+.ev-eff ul{margin:4px 0 0 18px;padding:0}
+.ev-who{font-size:13px;display:flex;flex-direction:column;gap:2px}
+.ev-who .ok{color:#1d6b24}.ev-who .no{color:#8a2a1a}
+.ev-read{position:absolute;right:14px;bottom:12px;min-height:40px;padding:6px 16px}
+.tb-event{cursor:pointer;background:linear-gradient(#5a3c14,#2e1f0c);color:var(--gold2);border:1px solid var(--gold)}
+.tb-event.hidden{display:none}
+.ev-free{background:#e6f3d8;border:1px solid #6a9a4a;color:#24461a;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:14px}
