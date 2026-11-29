@@ -13,7 +13,7 @@
     const row = (b.rows && (b.rows[h.approach] || b.rows.combat || b.rows[focus[0]])) || { deff: b.deff, atk: b.atk };
     const F = { hero: h, boss: { id: b.id, name: b.name, sh: o.sh != null ? o.sh : b.sh, hp: o.hp != null ? o.hp : b.hp, maxSh: b.sh, maxHp: b.hp,
         deff: row.deff, atk: row.atk, evil: b.evil, focus }, specials: b.specials || [], reward: b.reward || {},
-      cards: o.cards.slice(), r: 0, town: !!o.town, done: false, result: null, used: 0, potionUsed: false,
+      cards: o.cards.slice(), r: 0, town: !!o.town, noDmg: !!o.noDmg, halfCap: o.halfCap || null, done: false, result: null, used: 0, potionUsed: false,
       force: focus.length === 1 && focus[0] === 'charisma' && h.approach !== 'charisma',
       m: { att: 0, def: 0, buffer: 0, dodge: 0, bossAtk: 0, bossDef: 0, rollMod: 0, noAtk: false, offNow: false, offNext: false, defZero: false, dot: 0, lowhp: {} },
       fl: {}, status: [], delta: { gold: 0, karma: 0, payAfter: 0, potionsLost: 0, gift: null, loseBagItem: false, loseHalfGold: false }, log: [] };
@@ -22,7 +22,7 @@
     return F;
   }
   function hitBoss(F, n, pierce) {
-    const b = F.boss; if (n <= 0) return '';
+    const b = F.boss; if (n <= 0) return ''; if (F.noDmg) return '0 (bez podpory domobrany)'; // v30 orčí invaze: charismatik mimo město/vesnici
     if (pierce) { b.hp -= n; return `${n} do životů (přes štíty)`; }
     const s = Math.min(Math.max(0, b.sh), n); b.sh -= s; b.hp -= (n - s);
     return s && n - s ? `${s} do štítů, ${n - s} do životů` : s ? `${s} do štítů` : `${n} do životů`;
@@ -266,14 +266,15 @@
       }
       if (C.half && specOn(F) && dmg > 0) { dmg = Math.floor(dmg / 2); L.push(`🛡️ ${C.half}: jen polovina zranění.`); }
       if (fx.heroHit && specOn(F)) dmg = fx.heroHit(F, C, dmg, L);
+      if (F.noDmg && dmg > 0) { L.push(`💬 Bez podpory domobrany: zásah za ${dmg} orkům nic neudělá (0 zranění).`); dmg = 0; }
       if (dmg > 0) L.push(`➡️ Boss ztrácí ${hitBoss(F, dmg, pierce)}.`);
       const dd = fx1(c, 'hit_defdown'); if (dd && dmg > 0) { m.bossDefNext = (m.bossDefNext || 0) - dd.v; L.push(`🏹 ${c.name}: soupeř je zraněný – v příštím kole má obranu −${dd.v}.`); } // v22 Rhina
-      if (C.bossRaw) { b.hp -= C.bossRaw; C.bossRaw = 0; }
+      if (C.bossRaw) { if (!F.noDmg) b.hp -= C.bossRaw; C.bossRaw = 0; }
       const bd2 = fx1(c, 'boss_dmg'); if (bd2) L.push(`💰 ${c.name}: boss −${bd2.v} (${hitBoss(F, bd2.v)}).`);
       const sh = fx1(c, 'shame'); if (sh) L.push(`🖋️ Zesměšnění: −${sh.v * F.used} (${hitBoss(F, sh.v * F.used)}).`);
       if (win) C.won = true;
       if (win) {
-        if (fx1(c, 'win_half') && b.hp > 0) { const x = Math.floor(b.hp / 2); b.hp -= x; L.push(`🌗 Polovina životů bosse: −${x} životů.`); }
+        if (fx1(c, 'win_half') && b.hp > 0 && !F.noDmg) { const x = Math.min(F.halfCap || Infinity, Math.floor(b.hp / 2)); b.hp -= x; L.push(`🌗 Polovina životů bosse: −${x} životů.`); }
         has(c, 'win_noatk').forEach(f => { if (townOk(f) && margin >= (f.min || 1)) { m.noAtkNext = true; L.push('⛓️ Boss v příštím kole neútočí.'); } });
         has(c, 'win_nospec').forEach(f => { if (townOk(f) && margin >= (f.min || 1)) { m.offNext = true; L.push('🚫 Boss v příštím kole nepoužije zvláštnosti.'); } });
         if (fx1(c, 'win_defzero')) { m.defZero = true; L.push('🌑 Příští kolo útočíš první a boss se nebrání.'); }

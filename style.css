@@ -634,3 +634,22 @@ body:has(#combat:not(.hidden)) .ai-bar:not(.idle),body:has(#panel:not(.hidden)) 
 .orc-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#5c9c2c,#d8a422,#c8321e);transition:width .6s}
 .orc-meter{position:absolute;left:10px;top:10px;z-index:30;background:rgba(26,16,8,.86);border:1px solid #8a6a2a;border-radius:10px;padding:5px 9px;color:#f3e6c8;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.5);pointer-events:auto}
 .orc-meter .orc-bar{width:140px;margin-top:3px}.om-fx{font-size:12px;color:#f0c75e;margin-top:3px}
+/* v30 orčí invaze – společný boj */
+.inv-left{flex:0 1 460px;min-width:280px;display:flex;flex-direction:column;gap:6px}
+.inv-card{position:relative}.inv-card img{width:100%;border-radius:12px;box-shadow:0 4px 18px #000;display:block}
+.inv-badges{position:absolute;left:8px;right:8px;bottom:34px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ib{background:rgba(20,10,4,.88);border:2px solid #c9a14a;border-radius:20px;padding:4px 12px;font:bold 20px Georgia,serif;color:#fff;box-shadow:0 2px 10px #000}
+.ib.sh{border-color:#6aa0e8}.ib.hp{border-color:#e05a4a}.ib.sw{font-size:15px}
+.inv-cap{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:bold 14px Georgia,serif;color:#ffe9b0;text-shadow:0 0 6px #000,0 0 4px #000}
+.inv-stats{font-size:13px}
+.inv-rules{background:rgba(255,240,200,.08);border:1px solid #6b532a;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.45}
+.inv-team{background:#f4e6c4;color:#2c1c0a;border-radius:8px}.inv-team tr.now{background:#ffe08a}.inv-team .ok{color:#1d6a1d}.inv-team .bad{color:#a01c12}
+.inv-fight{display:flex;flex-direction:column;gap:6px}
+.inv-fh{display:flex;gap:10px;align-items:flex-start}.inv-fh>div{flex:1}
+.inv-hero{width:64px;height:84px;object-fit:cover;border-radius:8px;border:2px solid #8a6a2a}
+.inv-cardimg{width:96px;border-radius:6px;box-shadow:0 2px 8px #000}
+.inv-note{background:#5a1a10;border:1px solid #e0705a;color:#ffd9cf;border-radius:8px;padding:5px 8px;font-size:13px}
+.inv-log{max-height:26vh;overflow:auto;background:#f4e6c4;color:#2c1c0a;border-radius:8px;padding:6px 8px;font-size:12.5px}
+.inv-result .inv-head{font-size:18px;margin-bottom:4px}
+.om-last{display:block;margin-top:4px;background:none;border:1px solid #8a6a2a;border-radius:6px;color:#f0c75e;font-size:12px;cursor:pointer;padding:2px 6px}
+.orc-last{z-index:840}

@@ -2069,7 +2069,7 @@ let ORC_ANIM = 2600, orcAnimN = null, orcAnimT = null, orcKey = null, FORCE_ORC 
 const ORC_HEADS = [
   { v: 0, n: 'Ork s dudlíkem', x: 50, y: 17 }, { v: 0.5, n: 'Ork s vyplazeným jazykem', x: 75.7, y: 32 }, { v: 1, n: 'Ork s normálním výrazem', x: 75.7, y: 62.5 },
   { v: 1.5, n: 'Ork s nožem v puse', x: 50, y: 77.5 }, { v: 2, n: 'Řvoucí ork', x: 24.3, y: 62.5 }, { v: 3, n: 'Ork s ohnivýma očima', x: 24.3, y: 32 }];
-const ORC_IMG = { ruleta: 'assets/orcs/ruleta.jpg', invaze: 'assets/orcs/invaze_specialni.jpg' };
+const ORC_IMG = { ruleta: 'assets/orcs/ruleta.jpg', invaze: 'assets/orcs/invaze_boj.jpg' };
 const ORC_CARDS = [
   { id: 'pakt_temnoty', n: 'Pakt Temnoty', img: 'assets/orcs/pakt_temnoty.jpg' },
   { id: 'dluh_korune', n: 'Dluh koruně', img: 'assets/orcs/dluh_korune.jpg' },
@@ -2113,7 +2113,7 @@ function orcRowsHTML(rows) { return `<table class="orc-tab"><tr><th>Hrdina</th><
 // ---- začátek fáze: poslední hráč dokončil tah ----
 function orcStart() {
   const R = S.round; orcSettle(R);
-  S.orc = { round: R, by: S.cur, stage: 'spin', spin: null, card: null, ask: null, res: '', inv: null };
+  aiOrcSteps = 0; S.orc = { round: R, by: S.cur, stage: 'spin', spin: null, card: null, ask: null, res: '', inv: null };
   addLog(`👹 Konec kola ${R}: ${cur().name} roztáčí orčí ruletu (hrozba ${fmtT(orcT())}/${ORC_MAX}).`, true);
   save(); renderAll();
 }
@@ -2135,6 +2135,7 @@ function orcSpin() {
   const from = orcT(); S.orcT = from + h.v;
   O.spin = { idx, v: h.v, n: (S.orcSpins = (S.orcSpins || 0) + 1), from };
   addLog(`🎡 Orčí ruleta: ${h.n} → +${fmtT(h.v)} (hrozba ${fmtT(from)} → ${fmtT(S.orcT)}/${ORC_MAX}).`, true);
+  if (S.orcT >= ORC_MAX) { O.stage = 'inv'; O.card = null; invSetup(); return; } // v30: při 10 jen karta invaze, žádná běžná orčí karta
   O.card = orcDraw(); O.stage = 'card'; addLog(`👹 Orčí karta: ${ORC_BY_ID[O.card].n}.`, true);
   orcResolve(O.card);
 }
@@ -2211,33 +2212,104 @@ function orcContribCheck() {
   const t = `🔥 Přispěli: ${yes.map(i => P[i].name).join(', ') || 'nikdo'} (${yes.length}/${need}, každý −1 GB) → ${ok ? '<b class="ok">orkové se stáhli do hor</b>' : `<b class="bad">domobrana nevydržela – hrozba +2 (${fmtT(orcT())}/${ORC_MAX})</b>`}.`;
   O.res = (O.res ? O.res + '<br>' : '') + t; O.ask = null; addLog(t.replace(/<[^>]+>/g, ''), true);
 }
-function orcInvasion() {
-  const O = S.orc, P = S.players, rows = orcBattleRows(false), o = orcPer(), sum = rows.reduce((a, r) => a + r.sum, 0), orcs = o.per * P.length, win = FORCE_INV != null ? FORCE_INV : sum >= orcs; FORCE_INV = null;
-  const L = [];
-  if (win) { const k = ORC_REWARDS[(S.orcWins || 0) % ORC_REWARDS.length]; S.orcWins = (S.orcWins || 0) + 1;
-    P.forEach(p => { let t; if (k === 'gp') { addGp(p, 2); t = '+2 GB'; } else if (k === 'item') t = giveCompat(p, 6); else if (k === 'gold') { p.gold += 6; t = '+6 🪙'; } else t = '+1 zk.' + addXp(p, 1); L.push(`🏆 ${p.name}: ${t}`); });
-    O.inv = { rows, sum, orcs, per: o.per, t: o.t, win, reward: k, next: ORC_REWARDS[S.orcWins % ORC_REWARDS.length] }; }
-  else { P.forEach(p => { const g = loseGp(p, 1), z = Math.min(3, p.gold); p.gold -= z; const h = hurt1(p, 3); L.push(`☠️ ${p.name}: −${g} GB, −${z} 🪙, −${h} ❤️`); });
-    O.inv = { rows, sum, orcs, per: o.per, t: o.t, win, reward: null, next: ORC_REWARDS[(S.orcWins || 0) % ORC_REWARDS.length] }; }
-  O.inv.lines = L; S.orcInvasions = (S.orcInvasions || 0) + 1; S.orcT = 0;
-  addLog(`🪓 ORČÍ INVAZE! Hrdinové ${sum} proti orkům ${orcs} (${o.per} × ${P.length}) → ${win ? 'VÍTĚZSTVÍ: ' + ORC_REWARD_TXT[O.inv.reward] + ' všem' : 'PORÁŽKA: všichni −1 GB, −3 🪙, −3 ❤️'}. Hrozba se vynulovala.`, true);
+// ---- v30 ORČÍ INVAZE: společný boj všech hrdinů proti orčí armádě (stejná mechanika jako souboj s bossem) ----
+// Síla armády = boss stupně, který se teď objevuje (podle průměrného levelu hrdinů, stejně jako u příchodu bossů) × počet hráčů:
+// štíty i životy × počet hráčů, obrana a útok po kolech jako u 1 bosse (průměr bossů daného stupně). Životy armády jsou společné.
+const ARMY_ID = 'orc_army';
+function armyStats() {
+  const n = S.players.length, avgL = S.players.reduce((a, p) => a + (p.level || 1), 0) / n, t = tierForLevel(Math.round(avgL));
+  const B = CB.bosses.filter(b => b.tier === t), av = f => Math.round(B.reduce((a, b) => a + f(b), 0) / B.length);
+  const one = { sh: av(b => b.sh), hp: av(b => b.hp), deff: [0, 1, 2].map(i => av(b => b.deff[i])), atk: [0, 1, 2].map(i => av(b => b.atk[i])) };
+  return { t, n, avgL: Math.round(avgL * 10) / 10, one, sh: one.sh * n, hp: one.hp * n, deff: one.deff, atk: one.atk };
+}
+const armyBoss = I => ({ id: ARMY_ID, name: 'Orčí armáda', sh: I.maxSh, hp: I.maxHp, deff: I.deff, atk: I.atk, focus: 'combat', evil: true, reward: {} });
+const isChaHero = p => approachOf(p, { focus: 'combat' }) === 'charisma';
+const invNoDmg = p => isChaHero(p) && !isSettlement(BY_ID[p.loc]);
+const invCardsLeft = (I, i) => cardPool(S.players[i]).filter(c => !(I.used[i] || []).includes(c.id)).length;
+const invCan = (I, i) => S.players[i].hp > 0 && invCardsLeft(I, i) > 0;
+function invSetup() {
+  const O = S.orc, A = armyStats();
+  O.inv = { t: A.t, n: A.n, avgL: A.avgL, one: A.one, maxSh: A.sh, maxHp: A.hp, sh: A.sh, hp: A.hp, deff: A.deff, atk: A.atk,
+    started: false, k: -1, pass: 0, used: {}, out: {}, dmg: {}, fight: null, res: null };
+  addLog(`🪓 ORČÍ INVAZE! Hrozba ${fmtT(orcT())}/${ORC_MAX} – místo orčí karty přichází orčí armáda (${TIER_NAME[A.t]} × ${A.n} hráčů): 🛡️ ${A.sh} štítů, ❤️ ${A.hp} životů. Bojují všichni hrdinové společně.`, true);
+}
+function invStart() { const I = S.orc && S.orc.inv; if (!I || I.started) return; I.started = true;
+  if (FORCE_INV != null) { const w = !!FORCE_INV; FORCE_INV = null; if (w) { I.sh = 0; I.hp = 0; } return invFinish(w); } // jen pro testy
+  invNext(); }
+function invNext() {
+  const I = S.orc.inv, P = S.players; if (!I || I.res) return;
+  if (I.sh + I.hp <= 0) return invFinish(true);
+  for (let s = 1; s <= P.length; s++) { const k = I.k + s, i = k % P.length;
+    if (invCan(I, i)) { I.k = k; I.pass = Math.floor(k / P.length) + 1; return invFight(i); }
+    if (!I.out[i]) I.out[i] = P[i].hp <= 0 ? 'ko' : 'cards'; }
+  invFinish(false);
+}
+function invFight(i) {
+  const I = S.orc.inv, p = S.players[i], b = armyBoss(I);
+  let pool = cardPool(p).filter(c => !(I.used[i] || []).includes(c.id));
+  if (FORCE_CARDS) { const f = FORCE_CARDS.map(id => pool.find(c => c.id === id)).filter(Boolean); FORCE_CARDS = null; pool = f.concat(shuffle(pool.filter(c => !f.includes(c)))); } else pool = shuffle(pool);
+  const cards = pool.slice(0, 3).map(cardLite), h = heroCtx(p, b); h.potions = 0; // v invazi žádné lektvary
+  const noDmg = invNoDmg(p);
+  const F = GSCombat.newFight({ hero: h, boss: b, sh: I.sh, hp: I.hp, cards, town: isSettlement(BY_ID[p.loc]), noDmg, halfCap: Math.round(I.one.hp / 2) });
+  F.potionUsed = true;
+  I.used[i] = (I.used[i] || []).concat(cards.map(c => c.id));
+  if (noDmg) F.log.unshift('💬 <b>Bez podpory domobrany:</b> charismatický hrdina mimo město a vesnici orkům nezpůsobí žádné zranění.');
+  F.log.unshift(`<b>${p.name}</b> nastupuje proti orčí armádě (${I.pass}. kolo invaze, karty: ${cards.map(c => c.name).join(', ')}).`);
+  I.fight = { pi: i, F, t0: I.sh + I.hp, done: false, dealt: 0, noDmg };
+  addLog(`⚔️ Invaze (${I.pass}. kolo): proti orčí armádě bojuje ${p.name}${noDmg ? ' – mimo město/vesnici bez podpory domobrany (0 zranění)' : ''}.`);
+}
+function invRoll(v) { const I = S.orc && S.orc.inv, f = I && I.fight; if (!f || f.done || f.F.done) return;
+  const F = f.F; GSCombat.round(F, v || nextRoll(), nextRoll(), nextRoll(), nextRoll());
+  I.sh = Math.max(0, F.boss.sh); I.hp = Math.max(0, F.boss.hp);
+  if (F.done) invEndFight();
+}
+function invEndFight() { const I = S.orc.inv, f = I.fight, F = f.F, p = S.players[f.pi];
+  p.hp = Math.max(0, F.hero.hp);
+  p.usedCards = p.usedCards || []; F.cards.slice(0, F.r).forEach(c => { if (c.once && !p.usedCards.includes(c.id)) p.usedCards.push(c.id); });
+  [...new Set(F.status)].forEach(t => { if (STATUS[t]) addStatus(p, t, t === 'disease' ? 2 : 1); });
+  if (F.delta.gold) p.gold = Math.max(0, p.gold + F.delta.gold); if (F.delta.karma) p.karma = (p.karma || 0) + F.delta.karma;
+  const d = Math.max(0, f.t0 - (I.sh + I.hp)); I.dmg[f.pi] = (I.dmg[f.pi] || 0) + d; f.dealt = d; f.done = true;
+  if (p.hp <= 0) I.out[f.pi] = 'ko'; else if (!invCardsLeft(I, f.pi)) I.out[f.pi] = 'cards';
+  addLog(`⚔️ ${p.name} způsobil orčí armádě ${d} zranění (zbývá 🛡️ ${I.sh}, ❤️ ${I.hp})${p.hp <= 0 ? ' a padl – z boje vypadává (neumírá)' : ''}.`);
+}
+function invFinish(win) {
+  const I = S.orc.inv, P = S.players, L = []; I.fight = null; I.started = true;
+  if (win) { const k = ORC_REWARDS[(S.orcWins || 0) % ORC_REWARDS.length]; S.orcWins = (S.orcWins || 0) + 1; I.reward = k;
+    P.forEach(p => { p.hp = MAX_HP; let t; if (k === 'gp') { addGp(p, 2); t = '+2 GB'; } else if (k === 'item') t = giveCompat(p, 6); else if (k === 'gold') { p.gold += 6; t = '+6 🪙'; } else t = '+1 zk.' + addXp(p, 1);
+      L.push(`🏆 ${p.name}: ❤️ plné zdraví (${MAX_HP}), ${t}`); }); }
+  else P.forEach(p => { const g = loseGp(p, 1), z = Math.min(3, p.gold); p.gold -= z; p.hp = 5; L.push(`☠️ ${p.name}: ❤️ → 5, −${g} GB, −${z} 🪙`); });
+  I.win = win; I.res = L; I.next = ORC_REWARDS[(S.orcWins || 0) % ORC_REWARDS.length];
+  S.orcInvasions = (S.orcInvasions || 0) + 1; S.orcT = 0;
+  addLog(`🪓 ORČÍ INVAZE ${win ? `ODRAŽENA! Všichni hrdinové plně vyléčeni a dostávají ${ORC_REWARD_TXT[I.reward]}` : 'PROHRÁNA: všichni hrdinové mají 5 ❤️, −1 GB a −3 🪙'}. Hrozba se vynulovala.`, true);
 }
 function orcOk() {
   const O = S.orc; if (!O || !O.spin || O.ask) return;
-  if (O.stage === 'card' && orcT() >= ORC_MAX) { O.stage = 'inv'; orcInvasion(); save(); renderAll(); return; }
+  if (O.stage === 'inv' && !(O.inv && O.inv.res)) return;
+  S.orcLast = O.stage === 'inv' ? { inv: true, round: O.round, win: O.inv.win } : { card: O.card, round: O.round, res: O.res };
   S.orc = null; S.orcRound = O.round; orcKey = null; renderOrc();
   advanceTurn();
 }
 function orcSeatOk(seat, kind, a) { const O = S.orc; if (!O) return false; const p = S.players[seat]; if (!p || p.ai) return false;
   if (kind === 'toggle') return O.ask && O.ask.k === 'contrib' && seat === a;
   if (kind === 'choose') return O.ask && O.ask.who === seat;
+  if (kind === 'roll' || kind === 'next') { const f = O.inv && O.inv.fight; return !!f && f.pi === seat; }
   return seat === O.by; }
+// kdo má teď v orčí fázi jednat (pro AI): index hráče, nebo null (čeká se na více hráčů)
+function orcActor() { const O = S && S.orc; if (!O) return null;
+  if (!O.spin) return O.by;
+  if (O.stage === 'inv') { const I = O.inv; if (!I || I.res || !I.started) return O.by; return I.fight ? I.fight.pi : null; }
+  if (O.ask) return O.ask.k === 'contrib' ? null : O.ask.who;
+  return O.by; }
 function orcAct(kind, a, b) {
   const O = S.orc; if (!O) return;
-  if (kind === 'spin') { orcSpin(); save(); renderAll(); return; }
-  if (kind === 'choose' && O.ask && O.ask.k !== 'contrib') return orcChoose(a);
-  if (kind === 'toggle' && O.ask && O.ask.k === 'contrib') { if (b && (S.players[a].gp || 0) < 1) return; O.ask.set[a] = !!b; orcContribCheck(); save(); renderAll(); return; }
-  if (kind === 'ok') return orcOk();
+  const after = () => { save(); renderAll(); aiKick(); };
+  if (kind === 'spin') { orcSpin(); return after(); }
+  if (kind === 'choose' && O.ask && O.ask.k !== 'contrib') { orcChoose(a); return aiKick(); }
+  if (kind === 'toggle' && O.ask && O.ask.k === 'contrib') { if (b && (S.players[a].gp || 0) < 1) return; O.ask.set[a] = !!b; orcContribCheck(); return after(); }
+  if (kind === 'fight' && O.stage === 'inv') { invStart(); return after(); }
+  if (kind === 'roll' && O.stage === 'inv') { invRoll(a); return after(); }
+  if (kind === 'next' && O.stage === 'inv') { const f = O.inv && O.inv.fight; if (f && f.done) { O.inv.fight = null; invNext(); } return after(); }
+  if (kind === 'ok') { orcOk(); aiKick(); }
 }
 const orcAnimating = () => !!(S.orc && S.orc.spin && orcAnimN !== S.orc.spin.n);
 const orcCan = (kind, a) => !NET.role || orcSeatOk(NET.mySeat, kind, a);
@@ -2263,18 +2335,51 @@ function renderOrc() {
     if (A && A.k === 'contrib') ask = `<div class="orc-ask">${P.map((p, i) => `<div class="orc-crow"><b>${p.name}</b> <small>(${p.gp || 0} GB)</small> ${A.set[i] != null ? (A.set[i] ? '✔ přispívá 1 GB' : '✖ nepřispívá') : orcCan('toggle', i) ? `<button class="btn btn-gold btn-sm orc-tg" data-i="${i}" data-v="1">Přispět 1 GB</button><button class="btn btn-dark btn-sm orc-tg" data-i="${i}" data-v="0">Nepřispět</button>` : '⏳'}</div>`).join('')}</div>`;
     side = `<div class="orc-head">${h.n}: <b>+${fmtT(h.v)}</b> → hrozba <b>${fmtT(orcT())}/${ORC_MAX}</b></div>
       <div class="orc-card"><img src="${c.img}" alt="${c.n}"></div><div class="orc-res"><b>${c.n}</b><br>${O.res || ''}</div>${ask}
-      ${A ? '' : orcCan('ok') ? `<button class="btn btn-gold" id="orc-ok">${orcT() >= ORC_MAX ? '🪓 Orkové útočí!' : '✔ Přečteno – další kolo'}</button>` : wait(by.name)}`; }
-  else if (O.stage === 'inv') { const I = O.inv;
-    side = `<div class="orc-inv"><img src="${ORC_IMG.invaze}" alt="Orčí invaze"></div><div class="orc-res"><b>🪓 ORČÍ INVAZE – bitva všech hrdinů</b>${orcRowsHTML(I.rows)}
-      <div class="orc-sum">Hrdinové <b>${I.sum}</b> proti orkům <b>${I.orcs}</b> (${I.per} × ${P.length} hráčů, síla bosse ${TIER_NAME[I.t]} + hod) → ${I.win ? `<b class="ok">VÍTĚZSTVÍ – všichni ${ORC_REWARD_TXT[I.reward]}</b>` : '<b class="bad">PORÁŽKA – všichni −1 GB, −3 🪙, −3 ❤️ (min 1)</b>'}</div>
-      <div class="orc-lines">${I.lines.join('<br>')}</div><small>Hrozba se vynulovala. Příští odměna za výhru: ${ORC_REWARD_TXT[I.next]}.</small></div>
-      ${orcCan('ok') ? '<button class="btn btn-gold" id="orc-ok">✔ Pokračovat – další kolo</button>' : wait(by.name)}`; }
+      ${A ? '' : orcCan('ok') ? `<button class="btn btn-gold" id="orc-ok">${'✔ Přečteno – další kolo'}</button>` : wait(by.name)}`; }
+  else if (O.stage === 'inv') side = invSideHTML(O, wait);
   o.className = 'orc-ov' + (O.stage === 'inv' ? ' inv' : '');
-  o.innerHTML = `<div class="orc-box"><div class="orc-h">👹 Orčí ruleta · konec kola ${O.round}</div>${meter}<div class="orc-cols">${O.stage === 'inv' ? '' : wheel}<div class="orc-side">${side}</div></div></div>`;
+  o.innerHTML = `<div class="orc-box"><div class="orc-h">${O.stage === 'inv' ? '🪓 Orčí invaze · konec kola ' + O.round : '👹 Orčí ruleta · konec kola ' + O.round}</div>${meter}<div class="orc-cols">${O.stage === 'inv' && !anim ? `<div class="inv-left">${invArmyHTML(O.inv)}</div>` : wheel}<div class="orc-side">${side}</div></div></div>`;
   const sp = $('orc-spin'); if (sp) sp.onclick = () => { if (!orcCan('spin')) return; orcAct('spin'); };
   const ok = $('orc-ok'); if (ok) ok.onclick = () => orcAct('ok');
+  const fb = $('orc-fight'); if (fb) fb.onclick = () => orcAct('fight');
+  const nb = $('orc-next'); if (nb) nb.onclick = () => orcAct('next');
+  const ds = $('orc-die-slot'); if (ds) { const I = O.inv, F = I.fight.F; ds.appendChild(makeDie({ id: 'orc-die', wrapId: 'orc-die-wrap', label: `👆 ${S.players[I.fight.pi].name} – kolo ${F.r + 1}/${F.cards.length}: klepni a hoď (orkové hází současně)`, onRoll: v => orcAct('roll', v) })); }
+  const lg = $('inv-log'); if (lg) lg.scrollTop = lg.scrollHeight;
   o.querySelectorAll('.orc-opt').forEach(b => b.onclick = () => { const v = b.dataset.v; orcAct('choose', /^\d+$/.test(v) ? +v : v); });
   o.querySelectorAll('.orc-tg').forEach(b => b.onclick = () => orcAct('toggle', +b.dataset.i, b.dataset.v === '1'));
+}
+function invArmyHTML(I) {
+  const pct = (a, b) => b ? Math.max(0, a) / b * 100 : 0;
+  return `<div class="inv-card"><img src="${ORC_IMG.invaze}" alt="Orčí invaze – boj"><div class="inv-badges"><span class="ib sh" title="Štíty armády">🛡️ ${I.maxSh}</span><span class="ib hp" title="Životy armády">❤️ ${I.maxHp}</span><span class="ib sw" title="Útok po kolech">⚔️ ${I.atk.join('/')}</span></div>
+    <div class="inv-cap">🪓 Orčí armáda · ${TIER_NAME[I.t]} × ${I.n} ${I.n >= 5 ? 'hráčů' : 'hráči'}</div></div>
+    <div class="cb-bars"><div class="cb-bar sh"><i style="width:${pct(I.sh, I.maxSh)}%"></i><span>🛡️ Štíty ${I.sh}/${I.maxSh}</span></div><div class="cb-bar hp"><i style="width:${pct(I.hp, I.maxHp)}%"></i><span>❤️ Životy ${I.hp}/${I.maxHp}</span></div></div>
+    <div class="cb-stats inv-stats">Obrana po kolech <b>${I.deff.join(' / ')}</b> · Útok <b>${I.atk.join(' / ')}</b> + 🎲<br><small>1 boss ${TIER_NAME[I.t]} (průměr, průměrný level hrdinů ${fmtT(I.avgL)}): 🛡️ ${I.one.sh} · ❤️ ${I.one.hp} → × ${I.n} hráčů</small></div>`;
+}
+function invTeamHTML(I) {
+  const P = S.players, f = I.fight;
+  return `<table class="orc-tab inv-team"><tr><th>Hrdina</th><th>❤️</th><th>🃏</th><th>⚔️ Zranění</th><th></th></tr>${P.map((p, i) => { const cha = isChaHero(p), nd = invNoDmg(p);
+    const st = f && f.pi === i && !f.done ? '<b class="ok">⚔️ bojuje</b>' : I.out[i] === 'ko' ? '<span class="bad">padl</span>' : I.out[i] === 'cards' ? 'bez karet' : '';
+    return `<tr class="${f && f.pi === i ? 'now' : ''}"><td><b>${p.name}</b>${cha ? `<br><small class="${nd ? 'bad' : 'ok'}">💬 ${nd ? 'mimo město/vesnici – 0 zranění' : 'domobrana ho podporuje'}</small>` : ''}</td><td>${p.hp}</td><td>${invCardsLeft(I, i)}</td><td>${I.dmg[i] || 0}</td><td>${st}</td></tr>`; }).join('')}</table>`;
+}
+const INV_RULES = () => `<div class="inv-rules">⚔️ Každý hrdina bojuje svými bojovými kartami (3 za nástup) a kostkou stejně jako proti bossovi; zranění všech se sčítá do společných štítů a životů armády. Hrdinové se střídají, dokud armáda nepadne nebo dokud mají životy a karty.<br>🚫 <b>Lektvary se v invazi nepoužívají.</b><br>💬 <b>Charismatičtí hrdinové</b> zraňují jen tehdy, když stojí ve <b>městě nebo vesnici</b> (podpora domobrany); jinde dávají 0 zranění.<br>🏆 Výhra: všichni plně vyléčeni + odměna (${ORC_REWARD_TXT[ORC_REWARDS[(S.orcWins || 0) % ORC_REWARDS.length]]}). ☠️ Prohra: všichni na 5 ❤️, −1 GB, −3 🪙.</div>`;
+function invSideHTML(O, wait) {
+  const I = O.inv, P = S.players, by = P[O.by];
+  if (I.res) return `<div class="orc-res inv-result ${I.win ? 'win' : 'loss'}"><div class="inv-head">${I.win ? '🏆 <b class="ok">ORČÍ ARMÁDA PORAŽENA!</b>' : '☠️ <b class="bad">Orčí armáda zvítězila…</b>'}</div>
+      <div class="orc-lines">${I.res.join('<br>')}</div><small>Hrozba se vynulovala. Příští odměna za výhru: ${ORC_REWARD_TXT[I.next]}.</small></div>${invTeamHTML(I)}
+      ${orcCan('ok') ? '<button class="btn btn-gold" id="orc-ok">✔ Pokračovat – další kolo</button>' : wait(by.name)}`;
+  if (!I.started) return `<div class="orc-intro inv-intro">🪓 <b>Orkové útočí!</b> Hrozba dosáhla ${ORC_MAX}. Tohle kolo se nelosuje žádná orčí karta – všichni hrdinové musí společně odrazit orčí armádu.</div>${invTeamHTML(I)}${INV_RULES()}
+      ${orcCan('fight') ? '<button class="btn btn-gold" id="orc-fight">⚔️ Do boje proti orčí armádě!</button>' : wait(by.name)}`;
+  const f = I.fight; if (!f) return wait('…');
+  const F = f.F, p = P[f.pi], c = F.done ? F.cards[F.r - 1] : F.cards[F.r];
+  return `<div class="inv-fight"><div class="inv-fh"><img class="inv-hero" src="${ASSETS[heroById(p.hero).img]}" alt=""><div><div class="cb-name">${p.name}</div>
+      <div class="cb-bars"><div class="cb-bar hp hero"><i style="width:${Math.max(0, F.hero.hp) / MAX_HP * 100}%"></i><span>❤️ ${F.hero.hp}/${MAX_HP}</span></div></div>
+      <div class="cb-stats">Útok: ${F.hero.atkName} <b>${F.hero.atk}</b> · Obrana <b>${F.hero.def}</b> · 🧪 lektvary zakázány</div></div>
+      ${c ? `<img class="inv-cardimg" src="${cardImg(c)}" alt="${c.name}" title="${c.name}">` : ''}</div>
+    ${f.noDmg ? '<div class="inv-note">💬 Mimo město a vesnici – bez podpory domobrany dává 0 zranění.</div>' : ''}
+    <div class="cb-cardrow">${F.cards.map((x, i) => `<span class="cb-mini ${i < F.r ? 'used' : i === F.r && !F.done ? 'now' : ''}" title="${x.name} (+${x.att}/+${x.deff})">${i + 1}. ${x.name}</span>`).join('')}</div>
+    <div class="cb-log inv-log" id="inv-log">${F.log.map(l => `<div>${l}</div>`).join('')}</div>
+    ${F.done ? `<div class="cb-result ${F.result}"><b>${p.name}: ${f.dealt} zranění orčí armádě${p.hp <= 0 ? ' – padl a vypadává z boje' : ''}.</b></div>${orcCan('next') ? '<button class="btn btn-gold" id="orc-next">Pokračovat – další hrdina</button>' : wait(p.name)}`
+      : orcCan('roll') ? '<div id="orc-die-slot"></div>' : wait(p.name)}</div>`;
 }
 function orcAnimate(sp) { // světlo obíhá hlavy a zpomaluje, zastaví na výsledku
   const steps = 12 + sp.idx + 6 * 1, T = ORC_ANIM; let k = 0;
@@ -2285,27 +2390,41 @@ function orcAnimate(sp) { // světlo obíhá hlavy a zpomaluje, zastaví na výs
   if (T <= 0) { orcAnimN = sp.n; return; }
   orcAnimT = setTimeout(tick, 30);
 }
+function orcShowLast() { const L = S.orcLast; if (!L || !L.card) return; let m = $('orc-last'); if (m) m.remove();
+  const c = ORC_BY_ID[L.card]; m = el('div', 'orc-ov orc-last'); m.id = 'orc-last';
+  m.innerHTML = `<div class="orc-box"><div class="orc-h">🃏 Orčí karta z konce kola ${L.round}</div><div class="orc-cols"><div class="orc-card"><img src="${c.img}" alt="${c.n}"></div><div class="orc-side"><div class="orc-res"><b>${c.n}</b><br>${L.res || ''}</div><button class="btn btn-gold" id="orc-last-close">✔ Zavřít</button></div></div></div>`;
+  document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'orc-last-close') m.remove(); }; }
 function renderOrcMeter() {
   const w = $('board-wrap'); if (!w || !S || !S.players) return; let m = $('orc-meter');
   if (!orcsOn()) { if (m) m.remove(); return; }
   if (!m) { m = el('div', 'orc-meter'); m.id = 'orc-meter'; w.appendChild(m); }
   const t = orcT(), f = S.orcFx && S.orcFx.round === S.round ? ORC_BY_ID[S.orcFx.id] : null;
   m.innerHTML = `<div class="om-h">👹 Orčí hrozba <b>${fmtT(t)}/${ORC_MAX}</b></div><div class="orc-bar"><i style="width:${Math.min(100, t / ORC_MAX * 100)}%"></i></div>${f ? `<div class="om-fx" title="Efekt orčí karty platí v tomto kole">🃏 ${f.n}</div>` : ''}`;
+  const L = S.orcLast; if (L && L.card && ORC_BY_ID[L.card]) m.insertAdjacentHTML('beforeend', `<button class="om-last" id="om-last" title="Znovu si přečíst poslední orčí kartu">🃏 Kolo ${L.round}: ${ORC_BY_ID[L.card].n}</button>`);
+  const lb = $('om-last'); if (lb) lb.onclick = orcShowLast;
   m.title = 'Na konci každého kola se točí orčí ruleta. Při 10 přijde orčí invaze.';
 }
 // ---- efekty orčích karet v kole (volané z jiných částí hry) ----
-function aiOrc() { const O = S.orc;
-  if (!isAI(S.players[O.by])) return 'orc-wait';
-  if (!O.spin) { aiLog(`${S.players[O.by].name} roztáčí orčí ruletu.`); orcAct('spin'); return 'orc'; }
+function aiOrc() { const O = S.orc, P = S.players, spAI = isAI(P[O.by]);
+  if (!O.spin) { if (!spAI) return 'orc-wait'; aiLog(`${P[O.by].name} roztáčí orčí ruletu.`); orcAct('spin'); return 'orc'; }
   if (aiDelay > 0 && orcAnimating()) return 'orc-wait';
-  if (O.ask) { if (O.ask.k !== 'contrib' && O.ask.who != null && isAI(S.players[O.ask.who])) { orcAutoAsk(); return 'orc'; } return 'orc-wait'; }
-  orcAct('ok'); return 'orc';
+  if (O.stage === 'inv') { const I = O.inv;
+    if (I.res || !I.started) { if (!spAI) return 'orc-wait'; orcAct(I.res ? 'ok' : 'fight'); return 'orc'; }
+    const f = I.fight; if (!f || !isAI(P[f.pi])) return 'orc-wait';
+    if (f.done) { orcAct('next'); return 'orc'; }
+    orcAct('roll', nextRoll()); return 'roll'; }
+  if (O.ask) { if (O.ask.k !== 'contrib' && O.ask.who != null && isAI(P[O.ask.who])) { orcAutoAsk(); return 'orc'; } return 'orc-wait'; }
+  if (!spAI) return 'orc-wait'; orcAct('ok'); return 'orc';
 }
-function orcForce() { // pojistka: dotáhni orčí fázi (AI/zaseknutí)
-  for (let k = 0; k < 6 && S.orc; k++) { const O = S.orc;
+function orcForce() { // pojistka: dotáhni orčí fázi včetně invaze (AI/zaseknutí)
+  for (let k = 0; k < 600 && S.orc; k++) { const O = S.orc;
     if (!O.spin) { orcSpin(); continue; }
+    if (O.stage === 'inv') { const I = O.inv;
+      if (I.res) { orcOk(); continue; } if (!I.started) { invStart(); continue; }
+      if (I.fight && !I.fight.done) { invRoll(nextRoll()); continue; } I.fight = null; invNext(); continue; }
     if (O.ask) { if (O.ask.k === 'contrib') { S.players.forEach((p, i) => { if (O.ask.set[i] == null) O.ask.set[i] = false; }); orcContribCheck(); } else orcAutoAsk(); continue; }
     orcOk(); }
+  if (S.orc) { S.orc = null; advanceTurn(); }
 }
 function orcVisit(p, locId) { // Dumporek: pomoc ve Větrném Dvoře
   const f = orcFx('dumporek'); if (!f || locId !== VETRNY) return ''; const i = pidx(p); if (f.done.includes(i)) return ''; f.done.push(i);
@@ -2853,7 +2972,8 @@ const AI_DIFFS = { normal: { n: 'Normální', sims: 24, thr: 0.55, noise: 0.35, 
                    hard: { n: 'Těžká', sims: 60, thr: 0.4, noise: 0.08, gbW: 16, heal: 4, pvp: true } };
 const aiCfg = () => AI_DIFFS[(S && S.aiDiff) || 'normal'] || AI_DIFFS.normal;
 const isAI = p => !!(p && p.ai);
-const aiTurnNow = () => !!(S && !S.over && S.players && isAI(cur()));
+const aiTurnNow = () => !!(S && !S.over && S.players && (S.orc ? orcActor() != null && isAI(S.players[orcActor()]) : isAI(cur())));
+let aiOrcSteps = 0;
 let aiDelay = (() => { try { return +localStorage.getItem('grumpstone_aispeed') || 650; } catch (e) { return 650; } })();
 let aiGen = 0, aiBusy = false, aiTimer = null, aiStepsThisTurn = 0, aiTurnKey = null, aiCache = {}, aiSkipKey = null, aiFreeKey = null, aiStats = { stuck: 0, forced: 0, turns: 0, errors: [], fights: 0, finales: 0, pvp: 0 };
 const aiSleep = ms => new Promise(r => setTimeout(r, ms));
@@ -3066,8 +3186,8 @@ function aiFinaleTarget(p) {
 }
 // ---- krokový automat: vždy právě jedna viditelná akce ----
 function aiStep() {
+  if (S.orc && !S.over) { const r = aiOrc(); return r === 'orc-wait' && !aiTurnNow() ? 'stop' : r; }
   const p = cur(); if (!isAI(p) || S.over) return 'stop';
-  if (S.orc) return aiOrc();
   ['mount-modal', 'ship-modal'].forEach(id => { const m = $(id); if (m) m.remove(); });
   if (S.overflow) { const it = ITEM_BY_ID[S.overflow.id]; overflowSell(); aiLog(`${p.name} neměl místo – prodal „${it.name}“.`); return 'ovf'; }
   if (!$('item-modal').classList.contains('hidden')) $('item-modal').classList.add('hidden');
@@ -3133,7 +3253,7 @@ async function aiRun() {
       if (tk !== aiTurnKey) { aiTurnKey = tk; aiStepsThisTurn = 0; aiCache = {}; aiStats.turns++; }
       if (eventOpen()) { await aiSleep(250); continue; }
       if (S.fleeAsk) { await aiSleep(250); continue; } // v27: napadený Anchelus (člověk) se rozhoduje // v26: karta osudu – AI počká, až ji hráč přečte
-      if (++aiStepsThisTurn > 90) { aiForce(); continue; }
+      if (S.orc ? ++aiOrcSteps > 400 : ++aiStepsThisTurn > 90) { aiForce(); continue; }
       let r;
       try { r = aiStep(); } catch (e) { aiStats.errors.push(String(e && e.stack || e).slice(0, 300)); console.error(e); aiForce(); continue; }
       if (r === 'stop') break;
@@ -3334,6 +3454,7 @@ function netApply(seat, a, args) {
   const ok = a === 'tradeAnswer' ? !!(S.trade && tradeSellerIdx(S.trade) === seat) : a === 'fleeAnswer' ? !!(S.fleeAsk && S.fleeAsk.b === seat && p && !p.ai) : a === 'orcAct' ? orcSeatOk(seat, args[0], args[1]) : seat === S.cur && p && !p.ai;
   if (!ok) { netSend(NET.conns[seat], { t: 'deny', msg: `Teď je na tahu ${cur().name}.` }); return netBroadcast(); }
   if (NET_DICE.has(a)) args = [nextRoll()]; // náhoda jen u hostitele
+  if (a === 'orcAct' && args[0] === 'roll') args = ['roll', nextRoll()];
   NET.applying = true;
   try { NET_REAL[a](...args.slice(0, 4)); } catch (e) { console.error('net act', a, e); } finally { NET.applying = false; }
   netBroadcast();
@@ -3741,6 +3862,6 @@ function bind() {
 }
 
 bind(); initTitle();
-window.GS = { get NET() { return NET; }, orcAct: (k, a, b) => orcAct(k, a, b), forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), flyTo: id => flyTo(id), flyWhy, isFlyer, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
+window.GS = { get NET() { return NET; }, orcAct: (k, a, b) => orcAct(k, a, b), forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), flyTo: id => flyTo(id), flyWhy, isFlyer, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
 Object.assign(window.GS, { sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight }); // v22/v23 – pro testy
 })();
