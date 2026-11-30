@@ -658,3 +658,8 @@ body:has(#combat:not(.hidden)) .ai-bar:not(.idle),body:has(#panel:not(.hidden)) 
 .title-tok{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid #d4a52a;background:rgba(30,20,6,.85);font:13px/18px sans-serif;text-align:center;cursor:pointer;z-index:6;box-shadow:0 0 6px #ffd76a,0 1px 3px #000}
 .tb-half{background:linear-gradient(#5a1a12,#2e0c08);color:#ffcf9a;border:1px solid #b5442a}
 .tb-half.hidden{display:none}
+/* v31 Pomluvy: obrázek akce v dialogu volby pomluvy + nápověda */
+.evq-art{display:block;width:150px;height:150px;object-fit:cover;border-radius:10px;margin:0 auto 8px;border:2px solid #b8892c;box-shadow:0 2px 8px #000}
+.rumor-pick{flex-wrap:wrap;gap:6px}
+.rumor-help{font-size:12px;line-height:1.35;margin-top:8px;opacity:.9}
+.pc-ev.rumor{white-space:nowrap}

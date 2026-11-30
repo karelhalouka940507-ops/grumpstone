@@ -5,7 +5,7 @@
 // ---------- ASSETY (při sestavení jednosouborové verze se nahradí base64) ----------
 const ASSETS = {
   title: 'assets/title.jpg', map: 'assets/map.jpg',
-  krcma: 'assets/t_krcma.jpg', kovarna: 'assets/t_kovarna.jpg', trziste: 'assets/t_trziste.jpg',
+  krcma: 'assets/t_krcma.jpg', pomluvy: 'assets/t_pomluvy.jpg', kovarna: 'assets/t_kovarna.jpg', trziste: 'assets/t_trziste.jpg',
   arena: 'assets/t_arena.jpg', zpoved: 'assets/t_zpoved.jpg', mucirna: 'assets/t_mucirna.jpg',
   knihovna: 'assets/t_knihovna.jpg', alchymista: 'assets/t_alchymista.jpg',
   prace2: 'assets/t_prace2.jpg', sutiny: 'assets/events/popel_trosky.jpg', pulec: 'assets/events/pulec_t.jpg', prace3: 'assets/t_prace3.jpg', mount: 'assets/t_mount.jpg',
@@ -60,7 +60,7 @@ const eventFx = t => { const e = curEvent(); return (e && (e.fx || []).find(f =>
 // Přízeň moří: karma odpovídá charakteru – kladní s kladnou, záporní se zápornou, neutrální s 0
 const karmaFits = p => { const sd = sideOf(p), k = p.karma || 0; return sd === 'good' ? k > 0 : sd === 'evil' ? k < 0 : k === 0; };
 const freeShip = p => !!p && !!eventFx('free_ship_karma') && karmaFits(p);
-const shipPrice = p => freeShip(p) ? 0 : SHIP_PRICE;
+const shipPrice = p => freeShip(p) ? 0 : px(SHIP_PRICE, p);
 const shipCostTxt = p => freeShip(p) ? `zdarma – ${curEvent().name}` : `−${SHIP_PRICE} 🪙`;
 // ---- další karty osudu (events_raw/ADDITIONS.md) – pomocníci; stav kola je v S.event (uložení i online) ----
 const evS = () => (curEvent() && S.event) || {};
@@ -94,7 +94,19 @@ const titleCan = p => !!eventFx('elections') && titleElig(p) && !p.title;
 const titleOwners = id => S.players.filter(q => q.title === id);
 const msgCan = p => !!eventFx('mayor_msg') && (!!shipOf(p) || PORTS.has(p.loc)) && !(evS().msg || []).includes(pidx(p));
 // Velké tržiště: sudá cena → polovina, lichá → −⅓ (zaokrouhleno, aspoň 1)
-const px = c => !eventFx('market_sale') ? c : c % 2 === 0 ? c / 2 : Math.max(1, Math.round(c * 2 / 3));
+const px0 = c => !eventFx('market_sale') ? c : c % 2 === 0 ? c / 2 : Math.max(1, Math.round(c * 2 / 3));
+const px = (c, p) => { const v = px0(c), q = p || (S && S.players ? cur() : null); return q && rumorOn(q, 'lakomec') ? v * 2 : v; }; // v31 Pomluva Lakomec: vše placené zlatem ×2
+// ---- v31 akce lokace Pomluvy (diplomatická, krčma): Charisma ≥ 5, 2 🪙 + akce lokace, d6 4–6 → pomluva na soupeře na 3 kola (p.rumor = { k, until, by }) ----
+const RUMOR_CHA = 5, RUMOR_COST = 2, RUMOR_ROUNDS = 3, RUMOR_HURT = 2, RUMOR_NPC = 2;
+const RUMORS = {
+  lakomec: { n: 'Lakomec', ic: '💰', t: 'vše placené zlatem (předměty, lektvary, věštby, služby) stojí dvojnásobek' },
+  zlodej: { n: 'Zloděj', ic: '🗡️', t: `při každém vstupu do města nebo vesnice ztratí ${RUMOR_HURT} životy` },
+  zbabelec: { n: 'Zbabělec', ic: '🐔', t: '−1 k Boji při soubojích' },
+  podvodnik: { n: 'Podvodník', ic: '🃏', t: `při každém vyhodnocení NPC karty zaplatí ${RUMOR_NPC} zlaté navíc` },
+};
+const rumorOn = (p, k) => !!p && !!p.rumor && !!S && S.round <= p.rumor.until && (!k || p.rumor.k === k);
+const rumorLeft = p => rumorOn(p) ? p.rumor.until - S.round + 1 : 0;
+const fightBoj = p => rumorOn(p, 'zbabelec') ? 1 : 0; // odečte se od Boje v soubojích (boss, PvP)
 const scoreOf = p => (p.gp || 0) * 1000 + (p.xp || 0); // „body“ = Grumpstone body, při shodě rozhodne méně zkušeností
 function givePotion(p) { if ((p.potions || 0) < POTION_MAX) { p.potions = (p.potions || 0) + 1; return `+1 léčivý lektvar (${p.potions}/${POTION_MAX})`; } p.gold += 2; return `lektvar se už nevešel (${POTION_MAX}/${POTION_MAX}) – místo něj +2 🪙`; }
 // Krok navíc s mountem neplatí v tahu, kdy je hrdina zdržen: vynucený odpočinek po 0 životech, Prokletí nebo nezdar (mlha).
@@ -261,7 +273,7 @@ const ABILITIES = {
   krcma: { name: 'Krčma', img: 'krcma', text: 'Za 1Z vyléčí všechny životy. Bez peněz jen polovinu.',
     req: (p, l) => tlupyVillage(p, l) ? null : p.hp >= MAX_HP && !isShell(p) ? 'Máš plné životy.' : null,
     apply: (p, l) => { if (tlupyVillage(p, l)) return tlupyHelp(p); const b = p.hp;
-      if (p.gold >= 1) { p.gold -= 1; p.hp = MAX_HP; const f = feedShell(p); return { log: `se vyspal v krčmě (−1Z, +${p.hp - b} životů, plné zdraví)${f}`, html: `🍺 Pivo, pečínka a postel! Životy ${b} → <b>${p.hp}</b>, zaplaceno 1 zlaťák.${f}` }; }
+      if (p.gold >= px(1)) { const c = px(1); p.gold -= c; p.hp = MAX_HP; const f = feedShell(p); return { log: `se vyspal v krčmě (−${c}Z, +${p.hp - b} životů, plné zdraví)${f}`, html: `🍺 Pivo, pečínka a postel! Životy ${b} → <b>${p.hp}</b>, zaplaceno 1 zlaťák.${f}` }; }
       p.hp = Math.min(MAX_HP, p.hp + MAX_HP / 2); const f = feedShell(p); return { log: `přespal v krčmě bez peněz (+${p.hp - b} životů)${f}`, html: `🍺 Hostinský tě nechal přespat ve stáji zadarmo. Životy ${b} → <b>${p.hp}</b> (bez peněz jen polovina).${f}` }; } },
   kovarna: { name: 'Kovárna', img: 'kovarna', text: 'Nabídka se mění každé kolo. Žluté 3Z, oranžové 10Z (od levelu 3), fialové 20Z (od levelu 6). ✔ = kompatibilní, 🎒 = jen do brašny. Klikni na předmět pro kartu.',
     options: (p, l) => shopView(p, l.id + ':kovarna', SHOP_SLOTS.kovarna).map(id => itemOpt(id, px(ITEM_BY_ID[id].price), p, '', ITEM_BY_ID[id].price)),
@@ -341,11 +353,20 @@ const ABILITIES = {
     apply: p => { const c = px(3); p.gold -= c; p.train.cha++; markTrain(p, 'cha'); return { log: `zazářil na společenské události (−${c}Z, +1 Charisma)`, html: '🥂 Tanec, víno a drby. <b>+1 Charisma</b> (trénink).' }; } },
   // --- nové (v5) ---
   lecitel: { name: 'Léčitel', icon: '🌿', text: 'Bylinky a obvazy za 1Z: +4 životy.',
-    req: p => p.hp >= MAX_HP ? 'Máš plné životy.' : (p.gold < 1 ? 'Potřebuješ 1 zlaťák.' : null),
-    apply: p => { p.gold -= 1; const b = p.hp; p.hp = Math.min(MAX_HP, p.hp + 4); return { log: `se nechal ošetřit u léčitele (−1Z, +${p.hp - b} životů)`, html: `🌿 Léčitel ti převázal rány. Životy ${b} → <b>${p.hp}</b>.` }; } },
+    req: p => p.hp >= MAX_HP ? 'Máš plné životy.' : (p.gold < px(1) ? `Potřebuješ ${px(1)} zlaťák(y).` : null),
+    apply: p => { p.gold -= px(1); const b = p.hp; p.hp = Math.min(MAX_HP, p.hp + 4); return { log: `se nechal ošetřit u léčitele (−1Z, +${p.hp - b} životů)`, html: `🌿 Léčitel ti převázal rány. Životy ${b} → <b>${p.hp}</b>.` }; } },
   svatyne: { name: 'Svatyně', icon: '🗿', text: 'Obětuj 1Z: požehnání = +1 k příštímu hodu v NPC úkolu.',
-    req: p => p.blessing ? 'Požehnání už máš.' : (p.gold < 1 ? 'Potřebuješ 1 zlaťák.' : null),
-    apply: p => { p.gold -= 1; p.blessing = true; return { log: 'obětoval ve svatyni (−1Z, požehnání +1 k hodu)', html: '🗿 Kadidlo stoupá k nebi. <b>Požehnání:</b> příští hod kostkou v NPC úkolu máš <b>+1</b>.' }; } },
+    req: p => p.blessing ? 'Požehnání už máš.' : (p.gold < px(1) ? `Potřebuješ ${px(1)} zlaťák(y).` : null),
+    apply: p => { p.gold -= px(1); p.blessing = true; return { log: 'obětoval ve svatyni (−1Z, požehnání +1 k hodu)', html: '🗿 Kadidlo stoupá k nebi. <b>Požehnání:</b> příští hod kostkou v NPC úkolu máš <b>+1</b>.' }; } },
+  pomluvy: { name: 'Pomluvy', img: 'pomluvy', icon: '🗣️', dice: true, text: `Opij drbany a pomluv soupeře (Charisma ≥ ${RUMOR_CHA}, ${RUMOR_COST}Z): hod 4–6 → pomluva na 3 kola.`,
+    classLock: p => stat(p, 'cha') < RUMOR_CHA ? `Pomlouvat umí jen postava s Charismou ${RUMOR_CHA} a víc (máš ${stat(p, 'cha')}).` : null,
+    options: p => S.players.map((q, i) => ({ q, i })).filter(x => x.q !== p).map(({ q, i }) => ({ id: 'tgt:' + i, label: `🗣️ ${q.name}${rumorOn(q) ? ` (${RUMORS[q.rumor.k].ic} ještě ${rumorLeft(q)})` : ''}` })),
+    req: (p, l, o) => !o ? 'Vyber protihráče, kterého pomluvíš.' : p.gold < px(RUMOR_COST) ? `Potřebuješ ${px(RUMOR_COST)} zlaťáky.` : null,
+    dieLabel: () => `${RUMOR_COST}Z drbanům – 4–6 pomluva se uchytí, 1–3 nic`,
+    resolve: (p, l, o, r) => { const c = px(RUMOR_COST), ti = +String(o).slice(4), q = S.players[ti]; p.gold -= c;
+      if (!q || r <= 3) return { log: `pomlouval v krčmě ${q ? q.name : ''}, ale nikdo mu nevěřil (hod ${r}, −${c}Z)`, html: `🗣️ Hod: <span class="dice">${r}</span> Drbani se jen smáli – <b>pomluva se neuchytila</b>. (−${c} 🪙)` };
+      S.evq = { k: 'rumor', pi: S.cur, loc: l.id, t: ti };
+      return { log: `pomlouval v krčmě ${q.name} – drbani to žerou (hod ${r}, −${c}Z)`, html: `🗣️ Hod: <span class="dice">${r}</span> <b>Drbani to žerou!</b> Vyber, co se o hrdinovi ${q.name} bude povídat. (−${c} 🪙)` }; } },
   herna: { name: 'Herna', icon: '🎲', text: 'Vsaď 2Z: padne-li 5 nebo 6, vyhraješ 5Z.', dice: true,
     classLock: p => isMole(p) ? 'Ke kostkám Chadimpetra nepustí – posledně je očichal a snědl, protože voněly jako hrášek.' : null,
     req: p => p.gold < 2 ? 'Potřebuješ 2 zlaťáky na sázku.' : null,
@@ -354,10 +375,10 @@ const ABILITIES = {
       return { log: `prohrál v herně (hod ${r}, −2Z)`, html: `🎲 Hod: <span class="dice">${r}</span> Kostky tě nemají rády. <b>−2 zlaťáky</b>.` }; } },
   vestkyne: { name: 'Věštkyně', icon: '🔮', text: 'Nahlédni na příští NPC kartu (1Z), nebo ji odlož pod balíček (2Z).',
     options: [{ id: 'look', label: 'Nahlédnout 1Z' }, { id: 'change', label: 'Změnit osud 2Z' }],
-    req: (p, l, o) => !o ? 'Vyber: nahlédnout, nebo změnit osud.' : (p.gold < (o === 'look' ? 1 : 2) ? `Potřebuješ ${o === 'look' ? 1 : 2} zlaťáky.` : null),
+    req: (p, l, o) => !o ? 'Vyber: nahlédnout, nebo změnit osud.' : (p.gold < px(o === 'look' ? 1 : 2) ? `Potřebuješ ${px(o === 'look' ? 1 : 2)} zlaťáky.` : null),
     apply: (p, l, o) => { ensureDeck(); const top = NPC_BY_ID[S.npcDeck[S.npcDeck.length - 1]];
-      if (o === 'look') { p.gold -= 1; return { log: 'nahlédl u věštkyně do osudu (−1Z)', html: `🔮 V křišťálové kouli se zjevuje: <b>${top.name}</b>${top.title ? ' – ' + top.title : ''}${top.is_boss ? ' <b style="color:#a21">(BOSS!)</b>' : ''}.` }; }
-      p.gold -= 2; S.npcDeck.unshift(S.npcDeck.pop()); return { log: 'změnil u věštkyně osud (−2Z, vrchní NPC karta pod balíček)', html: `🔮 Věštkyně zamíchala osudem: <b>${top.name}</b> zmizel(a) až na dno balíčku.` }; } },
+      if (o === 'look') { p.gold -= px(1); return { log: 'nahlédl u věštkyně do osudu (−1Z)', html: `🔮 V křišťálové kouli se zjevuje: <b>${top.name}</b>${top.title ? ' – ' + top.title : ''}${top.is_boss ? ' <b style="color:#a21">(BOSS!)</b>' : ''}.` }; }
+      p.gold -= px(2); S.npcDeck.unshift(S.npcDeck.pop()); return { log: 'změnil u věštkyně osud (−2Z, vrchní NPC karta pod balíček)', html: `🔮 Věštkyně zamíchala osudem: <b>${top.name}</b> zmizel(a) až na dno balíčku.` }; } },
   cech: { name: 'Cech dobrodruhů', icon: '📜', text: 'Vezmi zakázku: doruč zásilku do jiného sídla (odměna při doručení 2Z a 2 zkušenosti).',
     req: p => (p.quests || []).length >= 3 ? 'Máš už 3 rozpracované úkoly.' : null,
     apply: (p, l) => { const q = makeQuest(p, ['city', 'village'], 'Doruč cechovní zásilku', 'Cech dobrodruhů', { g: 2, xp: 2, gp: 0 });
@@ -409,6 +430,7 @@ const eventBadge = p => { const b = [];
   if (isJailed(p)) b.push('<span class="pc-ev bad" title="Zpytování svědomí: nevyzpovídal se – celé kolo v žaláři, tahy přeskočeny">⛓️ V žaláři</span>');
   if (isGrumpy(p)) b.push('<span class="pc-ev bad" title="Čas na dvoření: nestrávil noc v krčmě – toto kolo jen 1 pochod a 1 akce lokace">😤 Nevrlý</span>');
   if (mustConfess(p)) b.push('<span class="pc-ev warn" title="Zpytování svědomí: navštiv zpovědnici (akce Zpověď), jinak celé příští kolo v žaláři">⛪ Ke zpovědi!</span>');
+  if (rumorOn(p)) { const R0 = RUMORS[p.rumor.k], n = rumorLeft(p); b.push(`<span class="pc-ev bad rumor" title="Pomluva: ${R0.n} – ${R0.t}">${R0.ic} ${R0.n} · ${n} ${n === 1 ? 'kolo' : 'kola'}</span>`); }
   if (inBed(p)) b.push(`<span class="pc-ev" title="Zalezli do peřin: toto kolo v krčmě v posteli – 2 NPC příběhy, pak plné životy; nikdo na něj nesmí útočit">🛏️ ${(evS().bed || []).includes(pidx(p)) ? 'Vyspalý' : 'V peřinách'}</span>`);
   if (kingOpen(p)) b.push(`<span class="pc-ev" title="Král má plné zuby: skonči tah v Telgarionu → +4 🪙, nebo +1 k hlavní vlastnosti">👑 ${p.loc === KING_LOC ? 'Telgarion ✔' : 'Tah skonči v Telgarionu'}</span>`);
   if (courtFor(p) && !isJailed(p)) b.push(`<span class="pc-ev warn" title="Čas na dvoření: skonči tah v lokaci s krčmou (plné ❤️ + lektvar), jinak příští kolo nevrlý">💞 ${hasKrcma(p.loc) ? 'V krčmě ✔' : 'Večer do krčmy!'}</span>`);
@@ -1044,7 +1066,7 @@ ABILITIES.boss = { name: 'Boss', icon: '👹', combat: true, text: 'Souboj s bos
 function chaOnlyWhy(p, b) { return b && b.chaOnly && approachOf(p, b) !== 'charisma' ? `${b.name}: s nimi se dá utkat jen Charismou (diplomaté, Olgrich).` : null; }
 // Souboj s bossem
 function heroCtx(p, b) {
-  return { name: p.name, hp: p.hp, maxHp: MAX_HP, atk: stat(p, atkKeyOf(p, b)), atkName: STAT_NAME[atkKeyOf(p, b)], def: stat(p, 'obr'), approach: approachOf(p, b),
+  return { name: p.name, hp: p.hp, maxHp: MAX_HP, atk: stat(p, atkKeyOf(p, b)) - (atkKeyOf(p, b) === 'boj' ? fightBoj(p) : 0), atkName: STAT_NAME[atkKeyOf(p, b)], def: stat(p, 'obr'), approach: approachOf(p, b),
     focus: focusMatch(p, b) ? FOCUS_BONUS : 0, potions: p.potions || 0, fear: !!useFear(p), gold: p.gold, karma: p.karma || 0, side: p.side, horse: hasMount(p),
     atSea: SEA_PORTS.includes(p.loc), intel: stat(p, 'int'), cha: stat(p, 'cha'), ranged: (p.equip || []).some(id => ITEM_BY_ID[id] && ITEM_BY_ID[id].ranged),
     bag: (p.bag || []).map(id => ({ id, name: ITEM_BY_ID[id].name, price: ITEM_BY_ID[id].price || 1 })), shell: isShell(p), vampire: roleOf(p) === 'vampire' };
@@ -1214,7 +1236,7 @@ function maybeFleeAsk() {
   $('flee-fight').onclick = () => { m.remove(); fleeAnswer('fight'); };
   $('flee-fly').onclick = () => { m.remove(); fleeAnswer('fly'); };
 }
-const fighter = (p, c) => ({ name: p.name, hp: p.hp, atk: stat(p, atkKeyOf(p)), atkName: STAT_NAME[atkKeyOf(p)], def: stat(p, 'obr'), card: c, town: isSettlement(BY_ID[p.loc]), evil: p.side === 'evil', vampire: roleOf(p) === 'vampire' });
+const fighter = (p, c) => ({ name: p.name, hp: p.hp, atk: stat(p, atkKeyOf(p)) - (atkKeyOf(p) === 'boj' ? fightBoj(p) : 0), atkName: STAT_NAME[atkKeyOf(p)], def: stat(p, 'obr'), card: c, town: isSettlement(BY_ID[p.loc]), evil: p.side === 'evil', vampire: roleOf(p) === 'vampire' });
 function renderPvp() {
   const C = S.combat, A = S.players[C.a], B = S.players[C.b], box = $('combat-body');
   const side = (p, c) => `<div class="cb-pvp-side"><img class="cb-por" src="${ASSETS[heroById(p.hero).img]}" alt=""><div class="cb-name">${p.name}</div><div class="cb-stats">❤️ ${p.hp}/${MAX_HP} · ${STAT_NAME[atkKeyOf(p)]} ${stat(p, atkKeyOf(p))} · Obrana ${stat(p, 'obr')}</div>
@@ -1514,7 +1536,7 @@ function flyTo(id) {
   S.flown = true; S.usedN = (S.usedN || 0) + 1; p.loc = id; S.steps++; lastResult = null;
   S.canUse = usesLeft() > 0; S.lock = S.canUse ? null : 'cap';
   addLog(`🪽 ${p.name} roztáhl křídla a teleportoval se: ${from.name} → ${BY_ID[id].name} (stálo to pochod a jedno vyhodnocení lokace${S.canUse ? '' : ' – tady už akci nevyužije'}).`);
-  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), orcVisit(p, id)].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), orcVisit(p, id)].filter(Boolean).join('<br>');
   keeperBonus();
   const qd = completeQuests(p);
   renderAll(); save(); openPanel(id);
@@ -1683,6 +1705,11 @@ function evqAct(choice, v) {
       html = `🗡️ <b>Zloději v ulicích</b> – hod <span class="dice">${v}</span>: kapsáři tě obrali a praštili. <b>−${g} 🪙, −${b - p.hp} ❤️</b>.`; addLog(`🗡️ Zloději v ulicích: ${p.name} hodil ${v} – okraden (−${g}Z, −${b - p.hp} ❤️).`); }
     else { p.gold += 4; html = `🗡️ <b>Zloději v ulicích</b> – hod <span class="dice">${v}</span>: chytil jsi zloděje za ruku, stráž ti vyplatila odměnu. <b>+4 🪙</b>.`; addLog(`🗡️ Zloději v ulicích: ${p.name} hodil ${v} – chytil zloděje (+4Z).`); }
     cont = true; }
+  else if (Q.k === 'rumor') { if (!RUMORS[choice]) return; const q = S.players[Q.t], R0 = RUMORS[choice]; if (!q) return;
+    q.rumor = { k: choice, until: S.round + RUMOR_ROUNDS - 1, by: Q.pi };
+    html = `🗣️ <b>Pomluvy</b>: po kraji se šíří, že <b>${q.name}</b> je <b>${R0.ic} ${R0.n}</b> – ${R0.t} (kola ${S.round}–${q.rumor.until}).`;
+    const fm = FEMALE.has(p.hero) || (HEROES.find(h => h.id === p.hero) || {}).female;
+    addLog(`🗣️ Pomluvy: ${p.name} roznesl${fm ? 'a' : ''} po krčmách, že ${q.name} je ${R0.n} – ${R0.t} (do konce kola ${q.rumor.until}).`, true); }
   else if (Q.k === 'king') { if (choice !== 'gold' && choice !== 'stat') return; evArr('king').push(Q.pi);
     if (choice === 'stat') { const k = atkKeyOf(p); p.train = p.train || {}; p.train[k] = (p.train[k] || 0) + 1; html = `👑 <b>Král má plné zuby</b>: vyřešil jsi za krále pár prkotin a něco ses přiučil – <b>+1 ${STAT_NAME[k]}</b> natrvalo (teď ${stat(p, k)}).`; addLog(`👑 Král má plné zuby: ${p.name} pomohl králi v Telgarionu – +1 ${STAT_NAME[k]}.`); }
     else { p.gold += KING_GOLD; html = `👑 <b>Král má plné zuby</b>: král ti za pomoc s drobnými trably vysypal <b>+${KING_GOLD} 🪙</b>.`; addLog(`👑 Král má plné zuby: ${p.name} pomohl králi v Telgarionu – +${KING_GOLD} 🪙.`); } }
@@ -1707,10 +1734,13 @@ function maybeEvq() {
 function openEvq(key) {
   const Q = S.evq; if (!Q) return; const p = S.players[Q.pi]; let m = $('evq-modal'); if (m) m.remove();
   m = el('div', 'mount-modal evq-modal'); m.id = 'evq-modal'; m.dataset.key = key; const e = curEvent();
-  m.innerHTML = `<div class="mount-sheet"><div class="mount-h">🃏 ${e ? e.name : ''}</div><div class="evq-body" id="evq-body"></div></div>`; document.body.appendChild(m);
+  m.innerHTML = `<div class="mount-sheet"><div class="mount-h">${Q.k === 'rumor' ? '🗣️ Pomluvy' : '🃏 ' + (e ? e.name : '')}</div><div class="evq-body" id="evq-body"></div></div>`; document.body.appendChild(m);
   const body = $('evq-body');
   const die = (choice, lbl) => { body.appendChild(makeDie({ id: 'evq-die', label: '👆 Klepni na kostku · ' + lbl, onRoll: v => evqAct(choice, v) })); };
   if (Q.k === 'thief') { body.innerHTML = `<p>Ulicemi města <b>${BY_ID[Q.loc].name}</b> se plíží kapsáři. Než provedeš akci lokace, hoď kostkou:<br><b>1–3</b> ztratíš 2 🪙 a 1 ❤️ · <b>4–6</b> chytíš zloděje a dostaneš 4 🪙.</p>`; die('roll', 'd6: 1–3 okraden, 4–6 +4 🪙'); }
+  else if (Q.k === 'rumor') { const q = S.players[Q.t]; body.innerHTML = `<img class="evq-art" src="${ASSETS.pomluvy}" alt="Pomluvy"><p>Drbani v krčmě visí <b>${p.name}</b> na rtech. Co se bude o hrdinovi <b>${q.name}</b> povídat? (platí ${RUMOR_ROUNDS} kola)</p>`;
+    const row = el('div', 'mount-act rumor-pick'); Object.entries(RUMORS).forEach(([k, R0]) => { const bt = el('button', 'btn btn-gold', `${R0.ic} ${R0.n}`); bt.id = 'evq-r-' + k; bt.title = R0.t; bt.onclick = () => evqAct(k); row.appendChild(bt); });
+    body.appendChild(row); body.appendChild(el('div', 'rumor-help', Object.values(RUMORS).map(R0 => `<div>${R0.ic} <b>${R0.n}</b> – ${R0.t}</div>`).join(''))); }
   else if (Q.k === 'king') { const k = atkKeyOf(p); body.innerHTML = `<p>Král toho má plné zuby a <b>${p.name}</b> mu v Telgarionu pomohl s menšími trably. Odměna – vyber si:</p>`;
     const row = el('div', 'mount-act'), gb = el('button', 'btn btn-gold', `💰 +${KING_GOLD} zlaté`), sb = el('button', 'btn btn-gold', `📈 +1 ${STAT_NAME[k]} (teď ${stat(p, k)})`);
     gb.id = 'evq-gold'; sb.id = 'evq-stat'; gb.onclick = () => evqAct('gold'); sb.onclick = () => evqAct('stat'); row.append(gb, sb); body.appendChild(row); }
@@ -1734,6 +1764,9 @@ function buyTitle(vid) {
   addLog(`👑 Volby: ${p.name} zaplatil${fm ? 'a' : ''} ${TITLE_PRICE} 🪙 zápisného a stal${fm ? 'a' : ''} se ${fm ? 'šlechtičnou' : 'šlechticem'} ve vesnici ${v.name} – při každém vstupu sem dostane ${TITLE_INCOME} 🪙 výpalného.`, true);
   renderAll(); save(); if (panelLoc) openPanel(panelLoc);
 }
+function rumorVisit(p, loc) { if (!p || !loc || !isSettlement(loc) || !rumorOn(p, 'zlodej')) return ''; // v31 pomluva Zloděj
+  const b = p.hp; p.hp = Math.max(1, p.hp - RUMOR_HURT); addLog(`🗡️ Pomluva „Zloděj“: v lokaci ${loc.name} na ${p.name} pokřikují a hážou kamení – ${b} → ${p.hp} ❤️.`);
+  return `🗡️ Pomluva <b>Zloděj</b>: místní tě vyhnali kamením – životy ${b} → <b>${p.hp}</b>`; }
 function titleIncome(p, loc) { if (!p || !loc || p.title !== loc.id) return '';
   p.gold += TITLE_INCOME; const fm = FEMALE.has(p.hero) || (HEROES.find(h => h.id === p.hero) || {}).female; addLog(`👑 Výpalné: ${p.name} vstoupil${fm ? 'a' : ''} do své vesnice ${loc.name} – +${TITLE_INCOME} 🪙 z domovské pokladny.`);
   return `👑 Šlechtický titul: výpalné <b>+${TITLE_INCOME} 🪙</b>`; }
@@ -2101,7 +2134,7 @@ function moveTo(id) {
   if (!usesLeft()) { S.canUse = false; S.lock = extra ? 'mount' : 'cap'; }
   addLog(`${p.name} ${kind === 'ship' ? `se plaví na lodi ${SHIPS[shipOf(p)].n}` : kind === 'tunnel' ? `🕳️ se prokopal podzemím pod lokací ${BY_ID[tunnelVia({ hero: p.hero, loc: from.id }, id)].name}` : kind === 'swim' ? `🐸🌊 plave přes vodu${extra ? ` (krok navíc s mountem – ${mountName(p)} plave s ním)` : ''}` : extra ? `jede na mountovi (${mountName(p)})` : 'pochoduje'}: ${from.name} → ${BY_ID[id].name} (pochod ${S.steps}/${MAXST()})${extra ? (S.canUse ? ' – krok navíc s mountem, akci lokace tu ještě může využít (2 za kolo)' : ' – krok navíc s mountem, obě akce lokací už využil') : ''}.`);
   }
-  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), orcVisit(p, id)].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), orcVisit(p, id)].filter(Boolean).join('<br>');
   keeperBonus();
   const sb = sunBurn(p);
   const qd = completeQuests(p);
@@ -2662,6 +2695,7 @@ function giveReward(p, r) { p.gold += r.g || 0; p.gp += r.gp || 0; checkFinale(p
 function npcResolve(o, result, karma, text, dice) {
   const c = NPC_BY_ID[S.npc.id], p = cur(), boss = c.is_boss || o.boss, ch = [];
   if (dice && p.blessing) { p.blessing = false; ch.push('požehnání využito'); }
+  if (rumorOn(p, 'podvodnik')) { const g = Math.min(RUMOR_NPC, p.gold); p.gold -= g; ch.push(`🃏 pomluva Podvodník: −${g} 🪙`); addLog(`🃏 Pomluva „Podvodník“: ${p.name} musí při NPC kartě zaplatit ${g} 🪙 navíc.`); } // v31
   let lv = '';
   const canQuest = result === 'good' && o.quest && (p.quests || []).length < 3;
   if (canQuest) {
@@ -2782,6 +2816,7 @@ function knockout(p) {
 function abilitiesOf(p) { let l = isSettlement(p) ? S.abilities[p.id] : ['explore'];
   if (p.type === 'city' && eventFx('city_dark')) l = l.filter(a => a === 'krcma'); // Stíny války: ve městech funguje jen krčma (boss zůstává)
   if (p.type === 'village' && eventFx('village_rubble')) l = ['sutiny'];         // Popel a trosky: ve vesnicích jen Prohledávání sutin
+  if (l.includes('krcma') && !l.includes('pomluvy') && !(p.type === 'city' && eventFx('city_dark'))) l = [...l, 'pomluvy']; // v31 Pomluvy – všude, kde je krčma (Stíny války: ve městě jen krčma)
   if (tadAt(p.id)) l = [...l, 'pulec'];
   return bossAt(p.id) ? [...l, 'boss'] : l; }
 const tadStat = p => { const k = combatKey(p), a = stat(p, k), b = stat(p, 'int'); return a >= b ? { n: STAT_NAME[k], v: a } : { n: 'Inteligence', v: b }; };
@@ -3067,7 +3102,7 @@ function aiLog(t) { addLog(`🤖 ${t}`); }
 const aiNoise = () => 1 + (Math.random() * 2 - 1) * aiCfg().noise;
 // ---- odhad šance proti bossovi (Monte Carlo přes skutečný GSCombat, bez vedlejších efektů) ----
 function aiCtx(p, b) {
-  return { name: p.name, hp: p.hp, maxHp: MAX_HP, atk: stat(p, atkKeyOf(p, b)), atkName: STAT_NAME[atkKeyOf(p, b)], def: stat(p, 'obr'), approach: approachOf(p, b),
+  return { name: p.name, hp: p.hp, maxHp: MAX_HP, atk: stat(p, atkKeyOf(p, b)) - (atkKeyOf(p, b) === 'boj' ? fightBoj(p) : 0), atkName: STAT_NAME[atkKeyOf(p, b)], def: stat(p, 'obr'), approach: approachOf(p, b),
     focus: focusMatch(p, b) ? FOCUS_BONUS : 0, potions: p.potions || 0, fear: hasStatus(p, 'fear'), gold: p.gold, karma: p.karma || 0, side: p.side, horse: hasMount(p),
     atSea: SEA_PORTS.includes(bossLoc(b) || p.loc), intel: stat(p, 'int'), cha: stat(p, 'cha'), ranged: (p.equip || []).some(id => ITEM_BY_ID[id] && ITEM_BY_ID[id].ranged), bag: [] };
 }
@@ -3206,6 +3241,8 @@ function aiActions(p) {
       const sc = o => { const it = ITEM_BY_ID[o.item]; return ({ epic: 3, mid: 2, basic: 1 }[it.tier]) * 2 + (canWear(p, it) ? 0 : 1); };
       const so = stealOpts(p, loc).filter(o => can('trziste', o.id)).sort((a, b) => sc(b) - sc(a));
       if (so.length) { out.push({ aid, opt: so[0].id, v: 9 + sc(so[0]) / 2 }); return; } }
+    if (aid === 'pomluvy') { const me = scoreOf(p), T = S.players.map((q, i) => ({ q, i, s: scoreOf(q) })).filter(x => x.q !== p && !rumorOn(x.q)).sort((a, b) => b.s - a.s)[0]; // v31: pomluví vedoucího soupeře
+      if (T && T.s >= me && p.gold >= px(RUMOR_COST) + 2 && can('pomluvy', 'tgt:' + T.i)) out.push({ aid, opt: 'tgt:' + T.i, v: 5 + Math.min(3, (T.s - me) / 1000) / 2 }); return; }
     if (['kovarna', 'trziste', 'cerny_trh'].includes(aid)) { const s = aiShopPick(p, aid, loc); if (s && can(aid, s.opt)) out.push(s); return; }
     if (!can(aid, aid === 'zbrojmistr' ? (aiTrainOpt(p, ['zbrojmistr']) || {}).opt : aid === 'vestkyne' ? 'change' : null)) return;
     switch (aid) {
@@ -3292,6 +3329,9 @@ function aiStep() {
   }
   if (S.finalePending) { const m = $('finale-modal'); if (m) m.remove(); const t = aiFinaleTarget(p);
     if (t == null) { const fb = finaleBosses(p)[0]; aiStats.finales++; aiLog(`${p.name} nemá soupeře svého zaměření – finální výzva proti bossovi ${fb.name}!`); startFinaleBoss(fb.id); return 'finale'; } aiStats.finales++; aiLog(`${p.name} vyzývá na finální souboj: ${S.players[t].name}!`); startFinale(t); return 'finale'; }
+  if (S.evq && S.evq.k === 'rumor') { const q = S.players[S.evq.t]; // v31: AI volí pomluvu, která soupeře nejvíc bolí
+    const k = q.gold >= 8 ? 'lakomec' : roleOf(q) === 'diplomat' || q.hp <= 5 ? 'zlodej' : ['tank', 'fighter', 'assassin', 'hunter', 'hybrid'].includes(roleOf(q)) && atkKeyOf(q) === 'boj' ? 'zbabelec' : 'podvodnik';
+    evqAct(k); aiLog(`${p.name} pomlouvá: ${q.name} je ${RUMORS[k].n}.`); return 'rumor'; }
   if (S.evq && S.evq.k === 'king') { const c = p.gold < 3 ? 'gold' : 'stat'; evqAct(c); aiLog(`${p.name} pomohl králi: ${c === 'gold' ? '+4 🪙' : '+1 ' + STAT_NAME[atkKeyOf(p)]}.`); return 'king'; } // v31: trvalá vlastnost, jen chudák bere zlato
   if (S.evq) { const Q = S.evq; if (Q.k === 'guard') { const pay = p.gold >= 5 || (p.gold >= 3 && (p.karma || 0) <= 0 && Math.random() < 0.5); aiLog(`${p.name}: stráž u brány – ${pay ? 'platí clo' : 'bojuje'}.`); evqAct(pay ? 'pay' : 'fight', nextRoll()); }
     else { aiLog(`${p.name} hází kvůli zlodějům.`); evqAct('roll', nextRoll()); } return 'evq'; }
