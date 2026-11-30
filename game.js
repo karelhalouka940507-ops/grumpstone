@@ -5,7 +5,7 @@
 // ---------- ASSETY (při sestavení jednosouborové verze se nahradí base64) ----------
 const ASSETS = {
   title: 'assets/title.jpg', map: 'assets/map.jpg',
-  krcma: 'assets/t_krcma.jpg', pomluvy: 'assets/t_pomluvy.jpg', kovarna: 'assets/t_kovarna.jpg', trziste: 'assets/t_trziste.jpg',
+  krcma: 'assets/t_krcma.jpg', pomluvy: 'assets/t_pomluvy.jpg', zabrat: 'assets/t_zabrat.jpg', uhranuti: 'assets/t_uhranuti.jpg', kovarna: 'assets/t_kovarna.jpg', trziste: 'assets/t_trziste.jpg',
   arena: 'assets/t_arena.jpg', zpoved: 'assets/t_zpoved.jpg', mucirna: 'assets/t_mucirna.jpg',
   knihovna: 'assets/t_knihovna.jpg', alchymista: 'assets/t_alchymista.jpg',
   prace2: 'assets/t_prace2.jpg', sutiny: 'assets/events/popel_trosky.jpg', pulec: 'assets/events/pulec_t.jpg', prace3: 'assets/t_prace3.jpg', mount: 'assets/t_mount.jpg',
@@ -104,6 +104,61 @@ const RUMORS = {
   zbabelec: { n: 'Zbabělec', ic: '🐔', t: '−1 k Boji při soubojích' },
   podvodnik: { n: 'Podvodník', ic: '🃏', t: `při každém vyhodnocení NPC karty zaplatí ${RUMOR_NPC} zlaté navíc` },
 };
+// ---- v32 akce lokace Zabrat území (bojová): Boj nebo Obrana ≥ 5, 3 🪙 + akce lokace; S.claims = [{ loc, by, from, to }] (stav hry → uložení i online)
+// kolo 1 (from): cizí hrdina, který vstoupí na zabranou NEBO sousední lokaci → tam zavřené akce lokace a −2 ❤️; kolo 2 (to): jen vstup přímo na zabranou lokaci → zavřené akce a −1 ❤️. Vlastník bez postihu.
+const CLAIM_STAT = 5, CLAIM_COST = 2, CLAIM_HURT1 = 3, CLAIM_HURT2 = 1, CLAIM_FEE = 1, CLAIM_PUSH = 2; // v32 Zabrat území (actions_raw/zabrat_uzemi.txt)
+const CLAIM_STORY = '„Tahle lokace má odteď nového pána!“ Bojovník se rozhodl, že už nebude jen bezvýznamným poutníkem po cestách Grumpstonu. Zaplatil žoldákům, vyhnal konkurenci a zabral území pro sebe. Ostatní hrdinové si mohou stěžovat, ale nejprve budou muset zaplatit za to, že se vůbec odvážili zůstat poblíž.';
+const claimsNow = () => (S && S.claims || []).filter(c => S.round >= c.from && S.round <= c.to);
+const claimAt = id => claimsNow().find(c => c.loc === id) || null;
+const claimLeft = c => c ? c.to - S.round + 1 : 0;
+const claimCan = p => !!p && (stat(p, 'boj') >= CLAIM_STAT || stat(p, 'obr') >= CLAIM_STAT);
+function claimHit(p, id) { const i = pidx(p); // claim, který by hrdinu při vstupu na id zasáhl (nejtvrdší)
+  let best = null; claimsNow().forEach(c => { if (c.by === i) return; const r1 = S.round === c.from, on = c.loc === id, adj = r1 && ADJ[c.loc] && ADJ[c.loc].has(id);
+    if (on || adj) { const hurt = r1 ? CLAIM_HURT1 : CLAIM_HURT2; if (!best || hurt > best.hurt) best = { c, hurt, hard: r1 }; } });
+  return best; }
+function claimPushDest(q, c) { // vystěhování o 2 lokace dál od zabrané lokace (po souši, deterministicky – stejné u hostitele i hostů)
+  const D = distances(c.loc), d0 = D[q.loc] ?? 0, seen = { [q.loc]: 0 }, qq = [q.loc];
+  while (qq.length) { const a = qq.shift(); if (seen[a] >= CLAIM_PUSH) continue; (LADJ[a] || new Set()).forEach(b => { if (seen[b] == null && BY_ID[b]) { seen[b] = seen[a] + 1; qq.push(b); } }); }
+  const cand = Object.keys(seen).filter(x => x !== q.loc && (D[x] ?? 0) > d0 && x !== c.loc && !(ADJ[c.loc] && ADJ[c.loc].has(x)));
+  cand.sort((a, b) => ((D[b] ?? 0) - (D[a] ?? 0)) || (seen[b] - seen[a]) || (a < b ? -1 : 1));
+  const best = cand.find(x => (D[x] ?? 0) >= d0 + CLAIM_PUSH) || cand[0]; return best || null; }
+function claimStrike(q, c) { // 1. kolo: zaplatí 1 🪙 zabírajícímu, −3 ❤️, vystěhování o 2 lokace, příští kolo jen 1 pochod
+  const o = S.players[c.by], fee = Math.min(CLAIM_FEE, Math.max(0, q.gold)); q.gold -= fee; o.gold += fee;
+  const hb = q.hp; q.hp = Math.max(0, q.hp - CLAIM_HURT1); if (q.hp <= 0) q.restPending = true;
+  const from = q.loc, to = claimPushDest(q, c); if (to) q.loc = to; q.claimSlow = S.round + 1;
+  addLog(`🚩 Zabrané území ${BY_ID[c.loc].name} (${o.name}): ${q.name} platí ${fee} 🪙, ${hb} → ${q.hp} ❤️${to ? `, vystěhován${FEMALE.has(q.hero) ? 'a' : ''} ${BY_ID[from].name} → ${BY_ID[to].name}` : ''}; příští kolo jen 1 pochod.${q.hp <= 0 ? ' Klesá na 0 životů – odpočine si na začátku tahu.' : ''}`);
+  return { fee, hb, hp: q.hp, from, to }; }
+// v32 Uhranutí (actions_raw/uhranuti.txt): mág (Inteligence ≥ 5) na přírodní lokaci uhrane soupeře na stejné lokaci → odehraje za něj 3 pochody + 3 akce, nové zisky si nechá
+const CHARM_INT = 5, CHARM_COST = 3, CHARM_STEPS = 3, CHARM_USES = 3, CHARM_TYPES = new Set(['forest', 'mountain', 'water', 'other']);
+const charmOn = () => !!(S && S.charm);
+const charmTgt = () => charmOn() ? S.players[S.charm.tgt] : null, charmMage = () => charmOn() ? S.players[S.charm.mage] : null;
+const ctrlIdx = () => charmOn() ? S.charm.mage : S.cur; // kdo právě ovládá hrdinu na tahu (online: tento hráč posílá akce)
+const CHARM_TURN = ['steps', 'usedN', 'noMount', 'acted', 'hitched', 'canUse', 'lock', 'dayStay', 'dayLeft', 'dayDone', 'bonusUses', 'flown', 'guardBan', 'claimBan', 'npcMore', 'fleeAsk', 'bedTurn'];
+const charmTargets = (p, l) => S.players.map((q, i) => ({ q, i })).filter(x => x.q !== p && l && x.q.loc === l.id && !inBed(x.q) && !x.q.finale && (x.q.hp || 0) > 0);
+function charmStart(ti) {
+  const mi = S.cur, m = S.players[mi], q = S.players[ti]; if (!m || !q || charmOn()) return;
+  const keep = {}; CHARM_TURN.forEach(k => { keep[k] = S[k] === undefined ? null : JSON.parse(JSON.stringify(S[k])); });
+  S.charm = { mage: mi, tgt: ti, round: S.round, keep, ai0: !!q.ai, gold0: q.gold || 0, gp0: q.gp || 0, pot0: q.potions || 0, train0: JSON.parse(JSON.stringify(q.train || {})), mount0: q.mount || null, gold: 0, items: [], xp: 0 };
+  q.gold = 0; q.ai = !!m.ai; // původní zlato cíle je mimo hru – utrácí se jen nově získané
+  S.cur = ti; S.steps = 0; S.usedN = 0; S.noMount = true; S.acted = false; S.hitched = false; S.canUse = false; S.lock = 'start'; S.dayStay = false; S.dayLeft = 0; S.dayDone = []; S.bonusUses = 0; S.flown = false; S.guardBan = null; S.claimBan = null; S.npcMore = 0; S.fleeAsk = null; S.bedTurn = false;
+  S.pending = null; selAbility = null; selOpt = null;
+  addLog(`🌀 ${m.name} uhranul hrdinu ${q.name} – ovládá ho na ${CHARM_STEPS} pochody a ${CHARM_USES} akce; všechny nové zisky připadnou mágovi.`, true);
+  lastResult = `<div class="ev-free">🌀 <b>Uhranutí!</b> Teď ovládáš hrdinu <b>${q.name}</b>: ${CHARM_STEPS} pochody a ${CHARM_USES} vyhodnocení akcí. Nové zlato, předměty a odměny jsou tvoje; jeho původní majetek je nedotknutelný. Až skončíš, klepni na „Ukončit uhranutí“.</div>`;
+  renderAll(); save(); openPanel(q.loc); setTimeout(centerOnActive, 60); aiKick();
+}
+function charmEnd() {
+  const C = S.charm; if (!C) return; const m = S.players[C.mage], q = S.players[C.tgt], got = [];
+  const g = Math.max(0, q.gold || 0); m.gold += g; q.gold = C.gold0; if (g) got.push(`+${g} 🪙`);
+  const dgp = (q.gp || 0) - C.gp0; if (dgp > 0) { m.gp = (m.gp || 0) + dgp; q.gp = C.gp0; got.push(`+${dgp} GB`); } if (q.finale && (q.gp || 0) < WIN_GP) q.finale = false;
+  const dp = (q.potions || 0) - C.pot0; if (dp > 0) { q.potions = C.pot0; const before = m.potions || 0; m.potions = Math.min(POTION_MAX, before + dp); const over = before + dp - m.potions; if (over) m.gold += 2 * over; got.push(`+${dp} lektvar`); }
+  Object.keys(q.train || {}).forEach(k => { const d = (q.train[k] || 0) - (C.train0[k] || 0); if (d > 0) { m.train = m.train || {}; m.train[k] = (m.train[k] || 0) + d; q.train[k] = C.train0[k] || 0; got.push(`+${d} ${STAT_NAME[k] || k}`); } });
+  if ((q.mount || null) !== C.mount0) { const nm = q.mount; q.mount = C.mount0; q.horse = !!C.mount0; if (nm) { m.mount = nm; m.horse = true; got.push(`mount ${MOUNTS[nm] ? MOUNTS[nm].n : nm}`); } }
+  if (C.xp) got.push(`+${C.xp} XP`); C.items.forEach(id => got.push(`„${ITEM_BY_ID[id].name}“`));
+  q.ai = C.ai0; S.cur = C.mage; Object.keys(C.keep).forEach(k => { S[k] = C.keep[k]; }); S.charm = null; S.pending = null; S.evq = null; S.npc = null; selAbility = null; selOpt = null;
+  addLog(`🌀 Uhranutí skončilo: ${q.name} se probírá (${q.hp} ❤️). ${m.name} si odnáší: ${got.length ? got.join(', ') : 'nic'}.`, true);
+  lastResult = `<div class="ev-free">🌀 Uhranutí skončilo – ${q.name} se probírá. Tvoje kořist: <b>${got.length ? got.join(', ') : 'nic'}</b>. Pokračuj ve svém tahu.</div>`;
+  checkFinale(m); renderAll(); save(); openPanel(m.loc); setTimeout(centerOnActive, 60); aiKick();
+}
 const rumorOn = (p, k) => !!p && !!p.rumor && !!S && S.round <= p.rumor.until && (!k || p.rumor.k === k);
 const rumorLeft = p => rumorOn(p) ? p.rumor.until - S.round + 1 : 0;
 const fightBoj = p => rumorOn(p, 'zbabelec') ? 1 : 0; // odečte se od Boje v soubojích (boss, PvP)
@@ -112,13 +167,13 @@ function givePotion(p) { if ((p.potions || 0) < POTION_MAX) { p.potions = (p.pot
 // Krok navíc s mountem neplatí v tahu, kdy je hrdina zdržen: vynucený odpočinek po 0 životech, Prokletí nebo nezdar (mlha).
 // Dobrovolný odpočinek (např. v krčmě) je akce lokace – krok navíc platí.
 const stepsOf = p => isGrumpy(p) ? 1 : Math.max(1, STEPS + (hasMount(p) && !(S && S.noMount && S.players && p === cur()) ? 1 : 0) + (luckyFor(p) ? 1 : 0) - (p && S && p.fleeLose === S.round ? 1 : 0) + (S && orcFx('spal_jako_dudek') ? 1 : 0) - (p && S && orcFx('orci_valka') && orcFx('orci_valka').who.includes(S.players.indexOf(p)) ? 1 : 0)); // v27 Anchelus: po útěku o 1 pochod méně; v29 orčí karty
-const MAXST = () => stepsOf(S && S.players ? cur() : null);
+const MAXST = () => S && S.charm ? CHARM_STEPS : stepsOf(S && S.players ? cur() : null); // v32 Uhranutí: 3 pochody
 const isMountStep = p => hasMount(p) && S.steps > STEPS;
 // v25 Kája: s mountem (3 pochody) smí hrdina za kolo vyhodnotit celkem 2 akce lokací – kdekoli ze 3 lokací, tedy i až na konci 3. pochodu,
 // pokud jednu cestou vynechal. Bez mounta beze změny (2 pochody = nejvýš 2 akce). Počítadlo S.usedN je ve stavu hry (uložení i online).
 const MOUNT_USES = 2;
 const mountTurn = () => MAXST() > STEPS;
-const usesCap = () => isGrumpy(cur()) ? 1 : MOUNT_USES + (luckyFor(cur()) ? 1 : 0) + (S.bonusUses || 0) + (orcFx('spal_jako_dudek') ? 1 : 0); // Štěstí přeje poraženým +1, Strážce pořádku +1
+const usesCap = () => S && S.charm ? CHARM_USES : isGrumpy(cur()) ? 1 : MOUNT_USES + (luckyFor(cur()) ? 1 : 0) + (S.bonusUses || 0) + (orcFx('spal_jako_dudek') ? 1 : 0); // Štěstí přeje poraženým +1, Strážce pořádku +1
 const usesLeft = () => Math.max(0, usesCap() - (S.usedN || 0));
 const XP_PER_LEVEL = 10, MAX_LEVEL = 10; // v11: zkušenosti na level zdvojnásobeny (dřív 5·L), strop level 10
 
@@ -255,6 +310,7 @@ function markTrain(p, s) { p.trainLv = p.trainLv || {}; p.trainLv[s] = p.level |
 // Zkušenosti (v11): level L od 10·(L−1) zkušeností celkem, strop level 10 (pak MAX)
 const xpNeed = p => XP_PER_LEVEL * (p.level || 1);
 function addXp(p, n) {
+  if (S && S.charm && p === S.players[S.charm.tgt]) { p = S.players[S.charm.mage]; S.charm.xp += n; } // v32 Uhranutí: zkušenosti mágovi
   if ((p.level || 1) >= MAX_LEVEL) return ''; // MAX – zkušenosti se už nesbírají
   p.xp = (p.xp || 0) + n; const msgs = [];
   while (p.level < MAX_LEVEL && p.xp >= xpNeed(p)) { p.level++; msgs.push(p.level); addLog(`⭐ ${p.name} postoupil na level ${p.level}!`); }
@@ -282,7 +338,7 @@ const ABILITIES = {
       return { log: `koupil v kovárně „${it.name}“ (−${c}Z)`, html: `⚒️ Kovář ti podává <b>${it.name}</b> – ${r === 'equipped' ? 'hned si ho nasazuješ.' : r === 'bag' ? 'ukládáš ho do brašny.' : r === 'full' ? FULL_TXT + '.' : 'tvoje třída ho nosit nemůže, putuje do brašny.'}<div class="loot">${itemCardHTML(it, p)}</div>` }; } },
   trziste: { name: 'Tržiště', img: 'trziste', text: 'Kup (nabídka se mění každé kolo; oranžové od levelu 3, fialové od levelu 6) nebo prodej předmět za výkupní cenu: žlutý 3Z, oranžový 5Z, fialový 10Z. (Prodávat můžeš i přes kartu předmětu – nestojí to akci.)',
     options: (p, l) => [...stealOpts(p, l), ...(l ? shopView(p, l.id + ':trziste', SHOP_SLOTS.trziste) : []).map(id => itemOpt(id, px(ITEM_BY_ID[id].price), p, 'buy:', ITEM_BY_ID[id].price)),
-      ...ownedBy(p).map(id => ({ id, label: `Prodat ${ITEM_BY_ID[id].name} +${PAWN[ITEM_BY_ID[id].tier]}Z`, cls: 't-' + ITEM_BY_ID[id].tier })),
+      ...(S.charm ? [] : ownedBy(p)).map(id => ({ id, label: `Prodat ${ITEM_BY_ID[id].name} +${PAWN[ITEM_BY_ID[id].tier]}Z`, cls: 't-' + ITEM_BY_ID[id].tier })),
       ...coalOpts(p)],
     req: (p, l, o) => !o ? 'Vyber, co koupit nebo prodat.' : o.startsWith('steal:') ? (!isThief(p) ? 'Krást umí jen Rhina.' : !stealReady(p) ? `Další krádež až v kole ${p.stealAt}.` : null) : o.startsWith('coal:') ? (!isMole(p) ? 'Uhlí smí prodávat jen Chadimpetro.' : (p.coal || 0) < 1 ? 'Nemáš žádný pytel uhlí.' : null) : (o.startsWith('buy:') && p.gold < ITEM_BY_ID[o.slice(4)].price ? `Potřebuješ ${ITEM_BY_ID[o.slice(4)].price} zlaťáků.` : null),
     apply: (p, l, o) => {
@@ -358,6 +414,27 @@ const ABILITIES = {
   svatyne: { name: 'Svatyně', icon: '🗿', text: 'Obětuj 1Z: požehnání = +1 k příštímu hodu v NPC úkolu.',
     req: p => p.blessing ? 'Požehnání už máš.' : (p.gold < px(1) ? `Potřebuješ ${px(1)} zlaťák(y).` : null),
     apply: p => { p.gold -= px(1); p.blessing = true; return { log: 'obětoval ve svatyni (−1Z, požehnání +1 k hodu)', html: '🗿 Kadidlo stoupá k nebi. <b>Požehnání:</b> příští hod kostkou v NPC úkolu máš <b>+1</b>.' }; } },
+  zabrat: { name: 'Zabrat území', img: 'zabrat', icon: '🚩', dice: true, story: CLAIM_STORY, text: `Bojová akce (Boj nebo Obrana ≥ ${CLAIM_STAT}, ${CLAIM_COST}Z): hod 4–6 → lokace je tvoje na 2 kola. Cizí hrdinové tady a do 1 pochodu: −${CLAIM_FEE} 🪙 tobě, −${CLAIM_HURT1} ❤️, vystěhování o 2 lokace a příští kolo 1 pochod.`,
+    classLock: p => claimCan(p) ? null : `Zabrat území umí jen postava s Bojem nebo Obranou ${CLAIM_STAT} a víc (Boj ${stat(p, 'boj')}, Obrana ${stat(p, 'obr')}).`,
+    req: (p, l) => { const c = claimAt(l.id); return charmOn() ? 'Uhraněný hrdina území nezabírá.' : c ? (c.by === pidx(p) ? 'Tohle území už je tvoje.' : `Území už zabral ${S.players[c.by].name}.`) : p.gold < px(CLAIM_COST) ? `Potřebuješ ${px(CLAIM_COST)} zlaťáky na žoldáky.` : null; },
+    dieLabel: () => `${CLAIM_COST}Z žoldákům – 4–6 území zabráno, 1–3 neúspěch (zlato propadá)`,
+    resolve: (p, l, o, r) => { const c = px(CLAIM_COST); p.gold -= c;
+      if (r <= 3) return { log: `se pokusil zabrat území ${l.name}, ale žoldáci utekli (hod ${r}, −${c}Z)`, html: `🚩 Hod: <span class="dice">${r}</span> Žoldáci vzali peníze a zmizeli – <b>zabrání se nepovedlo</b>. (−${c} 🪙)` };
+      S.claims = (S.claims || []).filter(x => S.round <= x.to); const cl = { loc: l.id, by: pidx(p), from: S.round, to: S.round + 1 }; S.claims.push(cl);
+      const D = distances(l.id), hit = S.players.filter(q => q !== p && (D[q.loc] ?? 99) <= 1 && !inBed(q) && !q.finale).map(q => ({ q, r: claimStrike(q, cl) }));
+      const hs = hit.map(({ q, r: x }) => `<br>• <b>${q.name}</b>: −${x.fee} 🪙 (tobě), ${x.hb} → ${x.hp} ❤️${x.to ? `, vystěhován${FEMALE.has(q.hero) ? 'a' : ''} do lokace ${BY_ID[x.to].name}` : ''}, příští kolo 1 pochod`).join('');
+      return { log: `zabral území ${l.name} na kola ${S.round}–${S.round + 1} (hod ${r}, −${c}Z${hit.length ? `; vyhnal: ${hit.map(x => x.q.name).join(', ')}` : ''})`,
+        html: `🚩 Hod: <span class="dice">${r}</span> <b>Tahle lokace má odteď nového pána!</b> ${l.name} je tvoje území na <b>2 kola</b> (−${c} 🪙).${hs || '<br>Nikdo cizí poblíž nebyl.'}<br><i>Toto kolo kdo cizí vstoupí sem nebo na sousední lokaci, dopadne stejně; příští kolo platí jen vstup přímo sem (zavřené akce, −${CLAIM_HURT2} ❤️).</i>` }; } },
+  uhranuti: { name: 'Uhranutí', img: 'uhranuti', icon: '🌀', dice: true, story: 'Mág roztáhne prsty a z konečků mu vyrazí fialové nitky. Soupeř ještě stihne překvapeně zamrkat – a už tančí, jak mág píská.',
+    text: `Kouzelnická akce (Inteligence ≥ ${CHARM_INT}, jen příroda, ${CHARM_COST}Z): hod 4–6 → ovládneš soupeře na této lokaci na ${CHARM_STEPS} pochody a ${CHARM_USES} akce; nové zisky jsou tvoje.`,
+    classLock: p => stat(p, 'int') >= CHARM_INT ? null : `Uhranout umí jen postava s Inteligencí ${CHARM_INT} a víc (máš ${stat(p, 'int')}).`,
+    options: (p, l) => charmTargets(p, l).map(({ q, i }) => ({ id: 'tgt:' + i, label: `🌀 ${q.name} (${q.hp} ❤️)` })),
+    req: (p, l, o) => { if (charmOn()) return 'Uhranutí už probíhá.'; if (!o) return charmTargets(p, l).length ? 'Vyber soupeře, kterého uhraneš.' : 'Na této lokaci není soupeř, kterého bys uhranul.';
+      const q = S.players[+String(o).slice(4)]; return !q || !charmTargets(p, l).some(x => x.q === q) ? 'Cíl musí stát na stejné lokaci.' : p.gold < px(CHARM_COST) ? `Potřebuješ ${px(CHARM_COST)} zlaťáky.` : null; },
+    dieLabel: () => `${CHARM_COST}Z na kouzlo – 4–6 uhranutí, 1–3 nic`,
+    resolve: (p, l, o, r) => { const c = px(CHARM_COST), ti = +String(o).slice(4), q = S.players[ti]; p.gold -= c;
+      if (!q || r <= 3) return { log: `se pokusil uhranout ${q ? q.name : ''}, ale kouzlo se rozplynulo (hod ${r}, −${c}Z)`, html: `🌀 Hod: <span class="dice">${r}</span> Nitky se přetrhly – <b>uhranutí se nepovedlo</b>. (−${c} 🪙)` };
+      S.charmGo = ti; return { log: `uhranul ${q.name} (hod ${r}, −${c}Z)`, html: `🌀 Hod: <span class="dice">${r}</span> <b>${q.name} je uhranut${FEMALE.has(q.hero) ? 'a' : 'ý'}!</b> (−${c} 🪙)` }; } },
   pomluvy: { name: 'Pomluvy', img: 'pomluvy', icon: '🗣️', dice: true, text: `Opij drbany a pomluv soupeře (Charisma ≥ ${RUMOR_CHA}, ${RUMOR_COST}Z): hod 4–6 → pomluva na 3 kola.`,
     classLock: p => stat(p, 'cha') < RUMOR_CHA ? `Pomlouvat umí jen postava s Charismou ${RUMOR_CHA} a víc (máš ${stat(p, 'cha')}).` : null,
     options: p => S.players.map((q, i) => ({ q, i })).filter(x => x.q !== p).map(({ q, i }) => ({ id: 'tgt:' + i, label: `🗣️ ${q.name}${rumorOn(q) ? ` (${RUMORS[q.rumor.k].ic} ještě ${rumorLeft(q)})` : ''}` })),
@@ -430,6 +507,9 @@ const eventBadge = p => { const b = [];
   if (isJailed(p)) b.push('<span class="pc-ev bad" title="Zpytování svědomí: nevyzpovídal se – celé kolo v žaláři, tahy přeskočeny">⛓️ V žaláři</span>');
   if (isGrumpy(p)) b.push('<span class="pc-ev bad" title="Čas na dvoření: nestrávil noc v krčmě – toto kolo jen 1 pochod a 1 akce lokace">😤 Nevrlý</span>');
   if (mustConfess(p)) b.push('<span class="pc-ev warn" title="Zpytování svědomí: navštiv zpovědnici (akce Zpověď), jinak celé příští kolo v žaláři">⛪ Ke zpovědi!</span>');
+  if (charmOn() && p === charmTgt()) b.push(`<span class="pc-ev bad" title="Uhranutí: hrdinu teď ovládá ${charmMage().name}">🌀 Uhranut${FEMALE.has(p.hero) ? 'a' : 'ý'} · ovládá ${charmMage().name}</span>`);
+  if (p.claimSlow === S.round) b.push('<span class="pc-ev bad" title="Zabrat území: vystěhován ze zabraného území – toto kolo jen 1 pochod">🚩 Vystěhován · 1 pochod</span>');
+  claimsNow().filter(c => c.by === pidx(p)).forEach(c => { const n = claimLeft(c); b.push(`<span class="pc-ev claim" title="Zabrané území: ${BY_ID[c.loc].name}">🚩 ${BY_ID[c.loc].name} · ${n} ${n === 1 ? 'kolo' : 'kola'}</span>`); });
   if (rumorOn(p)) { const R0 = RUMORS[p.rumor.k], n = rumorLeft(p); b.push(`<span class="pc-ev bad rumor" title="Pomluva: ${R0.n} – ${R0.t}">${R0.ic} ${R0.n} · ${n} ${n === 1 ? 'kolo' : 'kola'}</span>`); }
   if (inBed(p)) b.push(`<span class="pc-ev" title="Zalezli do peřin: toto kolo v krčmě v posteli – 2 NPC příběhy, pak plné životy; nikdo na něj nesmí útočit">🛏️ ${(evS().bed || []).includes(pidx(p)) ? 'Vyspalý' : 'V peřinách'}</span>`);
   if (kingOpen(p)) b.push(`<span class="pc-ev" title="Král má plné zuby: skonči tah v Telgarionu → +4 🪙, nebo +1 k hlavní vlastnosti">👑 ${p.loc === KING_LOC ? 'Telgarion ✔' : 'Tah skonči v Telgarionu'}</span>`);
@@ -451,7 +531,7 @@ function cheatDice(p, r) { const t = Math.min(6, r) + 1; p.gold -= 2; const W = 
   return { log: `prohrál v herně i s podváděním (hod ${r}+1, −2Z)`, html: `🎲 Hod: <span class="dice">${r}</span> + 1 🃏 = <b>${t}</b> Ani kostka z rukávu nepomohla. <b>−2 zlaťáky</b>.<br><i>„To je spiknutí. Ty kostky mě nenávidí.“</i>` }; }
 const VILLAGE_POOL = ['krcma', 'prace', 'trziste', 'zpoved', 'alchymista', 'kovarna', 'lecitel', 'svatyne', 'herna', 'cech'];
 const CITY_SPECIAL = ['mount', 'zbrojmistr', 'spolecensky', 'arena', 'knihovna', 'mucirna', 'cech', 'cerny_trh', 'vestkyne'];
-const CITY_ALL = Object.keys(ABILITIES).filter(k => k !== 'explore' && !ABILITIES[k].eventOnly);
+const CITY_ALL = Object.keys(ABILITIES).filter(k => k !== 'explore' && k !== 'zabrat' && k !== 'uhranuti' && !ABILITIES[k].eventOnly); // zabrat je na každé lokaci zvlášť (abilitiesOf)
 const CITY_FIXED = { telgarion: ['mount'], lunohvezd: ['knihovna'], rudohrad: ['kovarna'], stribrny_hradec: ['trziste'],
   vetrny_dvur: ['spolecensky'], kamenity_prusmyk: ['zbrojmistr'], zelezny_brod: ['kovarna'], cernovod: ['mucirna'] };
 const N_CITY = [5, 6], N_VILLAGE = [4, 5]; // v5: města +2, vesnice +1
@@ -613,6 +693,7 @@ function unequipItem(p, id) {
 const hasRoom = (p, id) => p.bag.length < BAG_MAX || (p.equip.length < EQUIP_MAX && !canWear(p, ITEM_BY_ID[id]) && !equipConflict(p, ITEM_BY_ID[id]));
 // Nový předmět: když ho hrdina může nosit a je volné místo, rovnou si ho nasadí; jinak do brašny; když je všechno plné → volba (prodat/zahodit/vyměnit).
 function giveItem(p, id) {
+  if (S && S.charm && p === S.players[S.charm.tgt]) { p = S.players[S.charm.mage]; S.charm.items.push(id); } // v32 Uhranutí: nový předmět patří mágovi
   const it = ITEM_BY_ID[id];
   if (!canWear(p, it) && p.equip.length < EQUIP_MAX && !equipConflict(p, it)) { p.equip.push(id); return 'equipped'; }
   if (p.bag.length < BAG_MAX) { p.bag.push(id); return canWear(p, it) ? 'bag-incompatible' : 'bag'; }
@@ -670,6 +751,7 @@ function itemAct(kind, id, x) {
     overflowDone(`${p.name} zahodil „${X.name}“ a vzal si „${it.name}“.`); return null;
   }
   if (S.npc || S.pending || S.combat) return 'Teď ne – dokonči rozehranou akci.';
+  if (S.charm && (kind === 'sell' || kind === 'drop')) return 'Uhraněný hrdina: jeho původní předměty prodat ani zahodit nesmíš.';
   if (!ownedBy(me).includes(id)) return 'Předmět nemáš.';
   let r = null;
   if (kind === 'equip' || kind === 'swap') { r = equipItem(me, id, kind === 'swap' ? x : undefined); if (!r) addLog(kind === 'swap' ? `${me.name} vyměnil „${ITEM_BY_ID[x].name}“ za „${it.name}“.` : `${me.name} si nasadil „${it.name}“.`); }
@@ -847,6 +929,7 @@ const checkStat = (p, k) => k === 'combat' ? combatKey(p) : k;
 // ---------- OBCHOD MEZI HRÁČI ----------
 // Kupující dělá nabídku zlaťáků, prodávající (dává předmět) potvrzuje. Zlý ↔ dobrý obchodovat nemohou.
 function tradeBlock(a, b) {
+  if (S && S.charm) return 'Během uhranutí se neobchoduje.';
   if (a.side === 'neutral' || b.side === 'neutral' || a.side === b.side) return null;
   return `${SIDE_LABEL[a.side]} a ${SIDE_LABEL[b.side].toLowerCase()} hrdina spolu obchodovat nemohou.`;
 }
@@ -872,6 +955,7 @@ function tradeAnswer(yes) {
   renderAll(); save(); $('trade').classList.add('hidden'); toast(`Obchod uzavřen: ${it.name} → ${buyer.name}`);
 }
 function openTrade() {
+  if (S.charm) { toast('Uhraněný hrdina obchodovat nemůže.'); return; }
   if (S.npc || S.pending || S.combat) { toast('Obchodovat můžeš během svého tahu, ne uprostřed hodu nebo NPC karty.'); return; }
   TR = { partner: null, dir: 'buy', item: null, offer: 1, stage: 'form' }; if (S.trade && !NET.role) S.trade = null; renderTrade(); $('trade').classList.remove('hidden');
 }
@@ -1182,6 +1266,7 @@ function closeCombat() {
 }
 // PvP: dva hrdinové na stejném poli, každý 1 náhodná karta, jedna výměna úderů
 function pvpBlock(a, b) {
+  if (S.charm) return 'Uhraněný hrdina s hrdiny nebojuje – jen s nestvůrami.';
   if (a === b) return 'Sám se sebou bojovat nemůžeš.';
   if (a.loc !== b.loc) return 'Souboj jen na stejném poli.';
   if (a.side === b.side && a.side !== 'neutral') return `${SIDE_LABEL[a.side]} hrdinové jsou spojenci – spolu nebojují.`;
@@ -1536,10 +1621,10 @@ function flyTo(id) {
   S.flown = true; S.usedN = (S.usedN || 0) + 1; p.loc = id; S.steps++; lastResult = null;
   S.canUse = usesLeft() > 0; S.lock = S.canUse ? null : 'cap';
   addLog(`🪽 ${p.name} roztáhl křídla a teleportoval se: ${from.name} → ${BY_ID[id].name} (stálo to pochod a jedno vyhodnocení lokace${S.canUse ? '' : ' – tady už akci nevyužije'}).`);
-  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), orcVisit(p, id)].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id)].filter(Boolean).join('<br>');
   keeperBonus();
   const qd = completeQuests(p);
-  renderAll(); save(); openPanel(id);
+  renderAll(); save(); openPanel(p.loc);
   lastResult = `<div class="ev-free">🪽 Teleport: ${from.name} → <b>${BY_ID[id].name}</b>. ${S.canUse ? 'Zbývá ti tu jedno vyhodnocení lokace.' : 'Akci lokace tu už nevyužiješ.'}</div>` + (vx ? `<div class="ev-free">${vx}</div>` : '') + (qd || '');
   renderPanel(); if (qd) toast('✅ Úkol splněn!');
   maybeEvq();
@@ -1615,7 +1700,7 @@ function openShipModal(id) {
   $('ship-ok').onclick = () => { if (boardShip(id)) m.remove(); };
 }
 
-function renderAll() { renderTop(); renderBoardState(); renderPlayers(); renderLog(); netDecorate(); netBar(); maybeShowEvent(); maybeEvq(); maybeFleeAsk(); renderOrcMeter(); renderOrc(); }
+function renderAll() { renderCharmBar(); renderTop(); renderBoardState(); renderPlayers(); renderLog(); netDecorate(); netBar(); maybeShowEvent(); maybeEvq(); maybeFleeAsk(); renderOrcMeter(); renderOrc(); }
 // ---- Karta osudu: losování a překryv (obrázek → otočit → text → ✔ Přečteno) ----
 function drawEvent() {
   if (!EVENTS.length || S.round < EVENT_START_ROUND || S.eventsOn === false || window.GS_NO_EVENTS) return null;
@@ -1764,6 +1849,13 @@ function buyTitle(vid) {
   addLog(`👑 Volby: ${p.name} zaplatil${fm ? 'a' : ''} ${TITLE_PRICE} 🪙 zápisného a stal${fm ? 'a' : ''} se ${fm ? 'šlechtičnou' : 'šlechticem'} ve vesnici ${v.name} – při každém vstupu sem dostane ${TITLE_INCOME} 🪙 výpalného.`, true);
   renderAll(); save(); if (panelLoc) openPanel(panelLoc);
 }
+function claimVisit(p, loc) { if (!p || !loc) return ''; const h = claimHit(p, loc.id); if (!h) return ''; // v32 Zabrat území
+  const o = S.players[h.c.by], cl = BY_ID[h.c.loc];
+  if (h.hard) { const x = claimStrike(p, h.c); if (p === cur()) { S.steps = MAXST(); S.noMount = true; } // 1. kolo: vstup do zóny = vyhnání, pochody pro tento tah končí
+    return `🚩 <b>Zabrané území</b> ${cl.name} (${o.name}): vstoupil${FEMALE.has(p.hero) ? 'a' : ''} jsi do zóny – platíš ${x.fee} 🪙, životy ${x.hb} → <b>${x.hp}</b>${x.to ? `, žoldáci tě vystěhovali do lokace <b>${BY_ID[x.to].name}</b>` : ''}. Pochody pro tento tah končí, příští kolo jen 1 pochod.`; }
+  S.claimBan = [...new Set([...(S.claimBan || []), loc.id])]; const b = p.hp; p.hp = Math.max(1, p.hp - h.hurt);
+  addLog(`🚩 Zabrané území (${o.name}, ${cl.name}): ${p.name} vstoupil${FEMALE.has(p.hero) ? 'a' : ''} do lokace ${loc.name} – akce lokace tu má zavřené, ${b} → ${p.hp} ❤️.`);
+  return `🚩 <b>Zabrané území</b> (${o.name}): akce lokace tu máš <b>zavřené</b>, životy ${b} → <b>${p.hp}</b>`; }
 function rumorVisit(p, loc) { if (!p || !loc || !isSettlement(loc) || !rumorOn(p, 'zlodej')) return ''; // v31 pomluva Zloděj
   const b = p.hp; p.hp = Math.max(1, p.hp - RUMOR_HURT); addLog(`🗡️ Pomluva „Zloděj“: v lokaci ${loc.name} na ${p.name} pokřikují a hážou kamení – ${b} → ${p.hp} ❤️.`);
   return `🗡️ Pomluva <b>Zloděj</b>: místní tě vyhnali kamením – životy ${b} → <b>${p.hp}</b>`; }
@@ -1830,6 +1922,13 @@ function maybeShowEvent() {
   openEvent(false);
 }
 
+function renderCharmBar() { let b = $('charm-bar'); // v32 Uhranutí: jasný banner, kdo koho ovládá
+  if (!charmOn()) { if (b) b.classList.add('hidden'); document.body.classList.remove('charm-on'); return; }
+  if (!b) { b = el('div', 'charm-bar'); b.id = 'charm-bar'; document.body.appendChild(b); }
+  const q = charmTgt(), m = charmMage(), st = Math.max(0, CHARM_STEPS - (S.steps || 0)), us = usesLeft();
+  b.classList.remove('hidden'); document.body.classList.add('charm-on');
+  b.innerHTML = `<img src="${ASSETS.uhranuti}" alt=""><span>🌀 <b>Uhraněný hrdina: ${q.name}</b> – ovládá <b>${m.name}</b>, pochody <b>${st}/${CHARM_STEPS}</b>, akce <b>${us}/${CHARM_USES}</b> · kořist: ${Math.max(0, q.gold || 0)} 🪙${S.charm.items.length ? ` + ${S.charm.items.length} předm.` : ''}</span>`;
+  if (myTurnNet() && !isAI(q)) { const x = el('button', 'btn btn-sm btn-gold', 'Ukončit uhranutí'); x.id = 'charm-end'; x.onclick = () => endTurn(); b.appendChild(x); } }
 function renderTop() {
   const p = cur(), h = HEROES.find(x => x.id === p.hero);
   $('tb-round').textContent = 'Kolo ' + S.round;
@@ -1881,6 +1980,10 @@ function renderBoardState() {
   (evS().tads || []).forEach(id => { if (!tadAt(id)) return; const pl = BY_ID[id]; const d = el('div', 'tad-tok'); d.dataset.tad = id; d.style.backgroundImage = `url(${ASSETS.pulec})`;
     d.style.left = ((pl.x + 26) / MAP_W * 100) + '%'; d.style.top = ((pl.y + 26) / MAP_H * 100) + '%'; d.title = `🐸 Rybák pulec (${pl.name}) – souboj = akce lokace`;
     d.onclick = e => { e.stopPropagation(); openPanel(id); }; pw.appendChild(d); });
+  claimsNow().forEach(c => { const pl = BY_ID[c.loc], o = S.players[c.by]; if (!pl || !o) return; const n = claimLeft(c); // v32 Zabrat území: prapor s počtem zbývajících kol
+    const d = el('div', 'claim-tok', `🚩${n}`); d.dataset.claim = c.loc; d.style.borderColor = o.color; d.style.left = ((pl.x + 24) / MAP_W * 100) + '%'; d.style.top = ((pl.y - 30) / MAP_H * 100) + '%';
+    d.title = `🚩 ${o.name} zabral území ${pl.name} – ještě ${n} ${n === 1 ? 'kolo' : 'kola'}${S.round === c.from ? ' (toto kolo i sousední lokace)' : ''}`; d.onclick = e => { e.stopPropagation(); openPanel(pl.id); }; pw.appendChild(d);
+    if (S.round === c.from) ADJ[c.loc].forEach(a => { const q = BY_ID[a]; if (!q) return; const r = el('div', 'claim-ring'); r.dataset.claimAdj = a; r.style.borderColor = o.color; r.style.left = (q.x / MAP_W * 100) + '%'; r.style.top = (q.y / MAP_H * 100) + '%'; pw.appendChild(r); }); });
   S.players.forEach(q => { const pl = q.title && BY_ID[q.title]; if (!pl) return; const n = S.players.filter(x => x.title === q.title).indexOf(q); // v31 Volby: korunka majitele titulu
     const d = el('div', 'title-tok', '👑'); d.dataset.title = q.title; d.style.borderColor = q.color; d.style.left = ((pl.x - 26 + n * 16) / MAP_W * 100) + '%'; d.style.top = ((pl.y - 30) / MAP_H * 100) + '%';
     d.title = `👑 ${q.name} – šlechtický titul (${pl.name}): +${TITLE_INCOME} 🪙 při každém vstupu`; d.onclick = e => { e.stopPropagation(); openPanel(pl.id); }; pw.appendChild(d); });
@@ -2134,12 +2237,12 @@ function moveTo(id) {
   if (!usesLeft()) { S.canUse = false; S.lock = extra ? 'mount' : 'cap'; }
   addLog(`${p.name} ${kind === 'ship' ? `se plaví na lodi ${SHIPS[shipOf(p)].n}` : kind === 'tunnel' ? `🕳️ se prokopal podzemím pod lokací ${BY_ID[tunnelVia({ hero: p.hero, loc: from.id }, id)].name}` : kind === 'swim' ? `🐸🌊 plave přes vodu${extra ? ` (krok navíc s mountem – ${mountName(p)} plave s ním)` : ''}` : extra ? `jede na mountovi (${mountName(p)})` : 'pochoduje'}: ${from.name} → ${BY_ID[id].name} (pochod ${S.steps}/${MAXST()})${extra ? (S.canUse ? ' – krok navíc s mountem, akci lokace tu ještě může využít (2 za kolo)' : ' – krok navíc s mountem, obě akce lokací už využil') : ''}.`);
   }
-  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), orcVisit(p, id)].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id)].filter(Boolean).join('<br>');
   keeperBonus();
   const sb = sunBurn(p);
   const qd = completeQuests(p);
   renderAll(); save();
-  openPanel(id);
+  openPanel(p.loc); // v32: vystěhování ze zabraného území může hrdinu přesunout
   if (sb) setTimeout(() => toast(sb), 50);
   if (vx) { lastResult = `<div class="ev-free">${vx}</div>`; renderPanel(); setTimeout(() => toast('🃏 ' + vx.replace(/<[^>]+>/g, '').split('\n')[0]), 60); }
   if (qd) { lastResult = (vx ? lastResult : '') + qd; renderPanel(); toast('✅ Úkol splněn!'); }
@@ -2552,6 +2655,7 @@ function forestNight(p) {
 }
 function passTurn() {
   closePanel(true);
+  if (S.charm) return charmEnd();
   if (S.orc) { renderOrc(); return; } // v29: běží orčí ruleta – tah se posune až po ní
   forestNight(cur());
   collectCoal(cur()); // v16: Chadimpetro – pytel uhlí za každé kolo (na konci jeho tahu)
@@ -2570,15 +2674,16 @@ function bedTurn() { // v31 Zalezli do peřin: tah v posteli = 2 NPC příběhy,
 }
 function advanceTurn() {
   S.cur++;
-  if (S.cur >= S.players.length) { S.cur = 0; const prev = S.event; S.round++; eventRoundEnd(prev); bossRoundStart(); drawEvent(); }
+  if (S.cur >= S.players.length) { S.cur = 0; const prev = S.event; S.round++; if (S.claims) { (S.claims || []).filter(c => c.to === S.round - 1).forEach(c => addLog(`🚩 ${S.players[c.by].name}: zabrání území ${BY_ID[c.loc].name} skončilo – lokace se vrací do běžného režimu.`)); S.claims = S.claims.filter(c => S.round <= c.to); } eventRoundEnd(prev); bossRoundStart(); drawEvent(); }
   S.steps = 0; S.usedN = 0; S.noMount = false; S.acted = false; S.hitched = false; S.canUse = false; S.lock = 'start'; lastResult = null;
-  S.dayStay = false; S.dayLeft = 0; S.dayDone = []; S.bonusUses = 0; S.flown = false; S.fleeAsk = null; S.guardBan = null; S.evq = null; S.npcMore = 0; S.bedTurn = false;
+  S.dayStay = false; S.dayLeft = 0; S.dayDone = []; S.bonusUses = 0; S.flown = false; S.fleeAsk = null; S.guardBan = null; S.claimBan = null; S.evq = null; S.npcMore = 0; S.bedTurn = false;
   addLog(`Kolo ${S.round} – na tahu ${cur().name}.`, true);
   if (isJailed(cur()) && !S.over) { addLog(`⛓️ ${cur().name} sedí v žaláři (Zpytování svědomí) – celý tah se přeskakuje.`, true); return passTurn(); }
   if (inBed(cur()) && !S.over && !cur().finale && !(evS().bed || []).includes(S.cur)) return bedTurn();
   if (isGrumpy(cur())) addLog(`😤 ${cur().name} je nevrlý (Čas na dvoření) – toto kolo jen 1 pochod a 1 akce lokace.`);
   if (isDayFor(cur())) addLog(`${DAY_NOTE.replace('Olgrich', cur().name + ' (Olgrich)')}.`);
   if (cur().restPending) { cur().restPending = false; S.noMount = true; S.steps = 1; restHeal(cur()); }
+  if (cur().claimSlow === S.round) { S.noMount = true; S.steps = Math.max(S.steps, MAXST() - 1); addLog(`🚩 ${cur().name} se vzpamatovává z vystěhování ze zabraného území – toto kolo jen 1 pochod.`); }
   startTurnStatus(cur());
   if (cur().finale && !S.over) { S.finalePending = true; addLog(`🏁 ${cur().name} začíná svůj poslední tah – Finální výzva!`, true); setTimeout(openFinale, 250); }
   renderAll(); save();
@@ -2610,6 +2715,7 @@ function endTurn() {
   if (S.combat) { toast('Nejdřív dokonči souboj.'); openCombat(); return; }
   if (S.pending) { toast('Nejdřív dokonči hod kostkou.'); openPanel(S.pending.loc); return; }
   if (S.evq) { maybeEvq(); return; }
+  if (S.charm) return charmEnd(); // v32: konec uhranutí – NPC karta ani nic dalšího se cíli nevyhodnocuje
   if (kingCan(cur())) { S.evq = { k: 'king', pi: S.cur, loc: KING_LOC }; save(); renderAll(); maybeEvq(); return; } // v31 Král má plné zuby: volba před koncem tahu
   if (S.npcOn === false || !NPC.length) return passTurn();
   if (!S.npc) { closePanel(true); S.npc = { id: drawNpc(), pick: null, res: null }; addLog(`🃏 ${cur().name} potkává NPC: ${NPC_BY_ID[S.npc.id].name}.`);
@@ -2816,7 +2922,9 @@ function knockout(p) {
 function abilitiesOf(p) { let l = isSettlement(p) ? S.abilities[p.id] : ['explore'];
   if (p.type === 'city' && eventFx('city_dark')) l = l.filter(a => a === 'krcma'); // Stíny války: ve městech funguje jen krčma (boss zůstává)
   if (p.type === 'village' && eventFx('village_rubble')) l = ['sutiny'];         // Popel a trosky: ve vesnicích jen Prohledávání sutin
+  if (!(p.type === 'city' && eventFx('city_dark')) && !(p.type === 'village' && eventFx('village_rubble'))) l = [...l, 'zabrat']; // v32 Zabrat území – na každé lokaci
   if (l.includes('krcma') && !l.includes('pomluvy') && !(p.type === 'city' && eventFx('city_dark'))) l = [...l, 'pomluvy']; // v31 Pomluvy – všude, kde je krčma (Stíny války: ve městě jen krčma)
+  if (CHARM_TYPES.has(p.type)) l = [...l, 'uhranuti']; // v32 Uhranutí – jen přírodní lokace
   if (tadAt(p.id)) l = [...l, 'pulec'];
   return bossAt(p.id) ? [...l, 'boss'] : l; }
 const tadStat = p => { const k = combatKey(p), a = stat(p, k), b = stat(p, 'int'); return a >= b ? { n: STAT_NAME[k], v: a } : { n: 'Inteligence', v: b }; };
@@ -2837,6 +2945,9 @@ function eventBanner(loc) {
   if (eventFx('confession') && (S.abilities[loc.id] || []).includes('zpoved')) b.push('⛪ <b>Zpytování svědomí</b> – tady je zpovědnice');
   if (eventFx('cha_court') && hasKrcma(loc.id)) b.push('💞 <b>Čas na dvoření</b> – tady je krčma: skonči tu tah');
   if (eventFx('mayor_msg') && PORTS.has(loc.id)) b.push('📜 <b>Starostův vzkaz</b> – přístav: tady předáš vzkaz kapitánovi');
+  { const c = claimAt(loc.id), ca = claimsNow().find(x => x.loc !== loc.id && S.round === x.from && ADJ[x.loc].has(loc.id));
+    if (c) b.push(`🚩 <b>Zabrané území</b> (${S.players[c.by].name}, ${S.round === c.from ? `1. kolo – vstup sem nebo na sousední lokaci: −${CLAIM_FEE} 🪙 pánovi, −${CLAIM_HURT1} ❤️, vystěhování o 2 lokace, příští kolo 1 pochod` : `2. kolo – vstup sem: zavřené akce, −${CLAIM_HURT2} ❤️`})`);
+    else if (ca) b.push(`🚩 <b>Sousedí se zabraným územím</b> ${BY_ID[ca.loc].name} (${S.players[ca.by].name}) – toto kolo vstup sem: −${CLAIM_FEE} 🪙 pánovi, −${CLAIM_HURT1} ❤️, vystěhování o 2 lokace, příští kolo 1 pochod`); }
   if (loc.id === KING_LOC && eventFx('king_tired')) b.push(`👑 <b>Král má plné zuby</b> – kdo tu skončí tah, vybere si +${KING_GOLD} 🪙, nebo +1 k hlavní vlastnosti (1× za hrdinu)`);
   if (loc.type === 'village' && eventFx('elections')) b.push(`🗳️ <b>Volby</b> – diplomaté a charismatičtí (Charisma ≥ 3) tu mohou za ${TITLE_PRICE} 🪙 získat šlechtický titul (+${TITLE_INCOME} 🪙 při každém vstupu)`);
   if (tadAt(loc.id)) b.push('🐸 <b>Rybák pulec</b> – řádí tady (souboj = akce lokace)');
@@ -2885,6 +2996,7 @@ function renderPanel() {
     else if (S.lock === 'start') { stEl.className = 'panel-status lock'; stEl.innerHTML = 'Tah začínáš tady – schopnost lokace použiješ až po pochodu na další lokaci.'; }
     else if (S.dayStay) { stEl.className = 'panel-status day'; stEl.innerHTML = `☀️ Den přečkán – obě schopnosti lokace jsi využil (${(S.dayDone || []).map(x => x === 'pvp' ? 'souboj' : x === 'drain' ? 'vysátí duše' : (ABILITIES[x] || {}).name || x).join(' + ')}). Ukonči tah.`; }
     else { stEl.className = 'panel-status lock'; stEl.innerHTML = 'Tady už jsi schopnost využil – pokračuj v pochodu.' + (S.lock === 'stayed' ? '<br><small>(Zůstal jsi na místě, takže druhou schopnost tu použít nelze.)</small>' : ''); }
+    if ((S.claimBan || []).includes(loc.id)) { usable = false; stEl.className = 'panel-status lock'; stEl.innerHTML = '🚩 <b>Zabrané území</b> – vstoupil jsi na cizí území: akce lokace tu máš zavřené, pokračuj v pochodu.'; }
     if (S.guardBan === loc.id) { usable = false; stEl.className = 'panel-status lock'; stEl.innerHTML = '🛡️ <b>Podezření</b>: stráž tě v tomto městě k akci lokace nepustí – pokračuj v pochodu.'; }
     if (mustConfess(p)) stEl.innerHTML += (S.abilities[loc.id] || []).includes('zpoved') ? '<div class="mount-note">⛪ Zpytování svědomí: tady je zpovědnice – <b>vyzpovídej se</b> (akce Zpověď), jinak tě čeká žalář.</div>' : '<div class="mount-note">⛪ Zpytování svědomí: musíš toto kolo do zpovědnice (akce Zpověď ve vesnici/městě), jinak celé příští kolo v žaláři.</div>';
     if (msgCan(p)) { const mb = el('button', 'btn btn-gold ev-msg', '📜 Předat vzkaz kapitánovi'); mb.id = 'ev-msg'; mb.title = 'Starostův vzkaz – nestojí akci lokace; na konci tahu 2 NPC příběhy navíc'; mb.onclick = ev => { ev.stopPropagation(); deliverMsg(); }; stEl.appendChild(mb); }
@@ -3011,6 +3123,7 @@ function confirmAbility() {
   const loc = BY_ID[panelLoc], p = cur();
   if (!selAbility || p.loc !== loc.id || !S.canUse || S.pending || S.combat) return;
   if (S.evq) { maybeEvq(); return; }
+  if ((S.claimBan || []).includes(loc.id)) { toast('🚩 Zabrané území: akce lokace tu máš zavřené.'); return; }
   if (S.guardBan === loc.id) { toast('🛡️ Podezření: stráž tě v tomto městě k akci lokace nepustí.'); return; }
   if (S.dayStay && (S.dayDone || []).includes(selAbility)) { toast('Tuto schopnost jsi dnes už využil – vyber jinou.'); return; }
   const a = ABILITIES[selAbility];
@@ -3036,7 +3149,7 @@ function confirmAbility() {
 // ---------- HODY KOSTKOU V LOKACI (aréna, herna, hledání) ----------
 function renderPending(rb) {
   const P = S.pending, p = cur(), a = ABILITIES[P.ab];
-  rb.classList.remove('hidden'); rb.innerHTML = `<div class="pend-h">${a.icon || '🎲'} ${a.name}</div>` + (P.pre || '');
+  rb.classList.remove('hidden'); rb.innerHTML = `<div class="pend-h">${a.icon || '🎲'} ${a.name}</div>` + (a.story && P.stage === 'main' ? `<div class="ab-story">${a.story}</div>` : '') + (P.pre || '');
   if (P.stage === 'choice') {
     const o = SEARCH_BY_ID[P.out], row = el('div', 'npc-opts');
     o.choices.forEach(c => { const b = el('button', 'btn btn-dark srch-choice', c.label); b.dataset.c = c.id; b.onclick = () => choosePending(c.id); row.appendChild(b); });
@@ -3057,7 +3170,7 @@ function finishPending(log, html) {
 function rollPending(v) {
   const P = S.pending; if (!P) return;
   const p = cur(), loc = BY_ID[P.loc], a = ABILITIES[P.ab];
-  if (P.ab !== 'explore') { const r = a.resolve(p, loc, P.opt, v); return finishPending(r.log, r.html); }
+  if (P.ab !== 'explore') { const r = a.resolve(p, loc, P.opt, v); finishPending(r.log, r.html); if (S.charmGo != null) { const t = S.charmGo; S.charmGo = null; charmStart(t); } return; }
   if (P.stage === 'check') return checkResolve(v);
   const sp = stat(p, 'spec'), f = useFear(p), t = v + sp - f;
   const { s: o, band } = pickSearch(t, loc, v);
@@ -3208,7 +3321,7 @@ function aiMarch(p) {
   if (isDrainer(p) && drainReady(p) && p.hp <= 6 && !shipOf(p)) { // v27 Varkhon: zraněný jde k oběti, aby mohl vysávat
     const near = id => S.players.some(q => q !== p && q.hp >= 4 && (q.loc === id || (ADJ[id] && ADJ[id].has(q.loc))));
     const t = [...reachable()].find(near); if (t && !near(p.loc)) { aiLog(`${p.name} jde za obětí (${BY_ID[t].name}).`); moveTo(t); return true; } }
-  const pen = id => (cityTax() && BY_ID[id].type === 'city' && id !== goal ? 1 : 0) + (eventFx('forest_lure') && p.hp <= 6 && S.steps + 1 >= MAXST() && !forestSafe(id) && id !== goal ? 2 : 0) + (isSettlement(BY_ID[id]) && eventFx('karma_jail') && (p.karma || 0) <= -3 && !evArr('jailed').includes(pidx(p)) && id !== goal ? 1.5 : 0) + (BY_ID[id].type === 'city' && eventFx('city_plague') && id !== goal ? 1.5 : 0) + (isSettlement(BY_ID[id]) && eventFx('cha_toll') && chaHigh(p) && id !== goal ? 1.2 : 0);
+  const penC = id => { const h = claimHit(p, id); return h ? (h.hard ? 6 : p.hp <= 3 ? 4 : 2) : 0; }; const pen = id => penC(id) + (cityTax() && BY_ID[id].type === 'city' && id !== goal ? 1 : 0) + (eventFx('forest_lure') && p.hp <= 6 && S.steps + 1 >= MAXST() && !forestSafe(id) && id !== goal ? 2 : 0) + (isSettlement(BY_ID[id]) && eventFx('karma_jail') && (p.karma || 0) <= -3 && !evArr('jailed').includes(pidx(p)) && id !== goal ? 1.5 : 0) + (BY_ID[id].type === 'city' && eventFx('city_plague') && id !== goal ? 1.5 : 0) + (isSettlement(BY_ID[id]) && eventFx('cha_toll') && chaHigh(p) && id !== goal ? 1.2 : 0);
   const pickBest = () => { let b = null, bd = 1e9; reachable().forEach(id => { const d = (D[id] == null ? 99 : D[id]) + Math.random() * 0.3 + pen(id); if (d < bd) { bd = d; b = id; } }); return [b, bd]; };
   let [nx, nd] = pickBest();
   if ((!nx || nd >= here) && here > 0 && isCoast(p.loc) && !shipOf(p) && aiCanShip(p)) { // na moře: nalodit se
@@ -3233,7 +3346,7 @@ function aiShopPick(p, aid, loc) {
 }
 function aiActions(p) {
   const loc = BY_ID[p.loc], c = aiCfg(), out = [];
-  if (S.guardBan === loc.id) return out;
+  if (S.guardBan === loc.id || (S.claimBan || []).includes(loc.id)) return out;
   const can = (aid, opt) => { const a = ABILITIES[aid]; if (!a) return false; if (S.dayStay && (S.dayDone || []).includes(aid)) return false; if (a.classLock && a.classLock(p)) return false; return !(a.req && a.req(p, loc, opt)); };
   abilitiesOf(loc).forEach(aid => {
     if (aid === 'boss') { const b = bossAt(loc.id), w = b && can('boss') ? aiBossWorth(p, b) : 0; if (w > 0) out.push({ aid, v: 10 + w }); return; }
@@ -3241,6 +3354,12 @@ function aiActions(p) {
       const sc = o => { const it = ITEM_BY_ID[o.item]; return ({ epic: 3, mid: 2, basic: 1 }[it.tier]) * 2 + (canWear(p, it) ? 0 : 1); };
       const so = stealOpts(p, loc).filter(o => can('trziste', o.id)).sort((a, b) => sc(b) - sc(a));
       if (so.length) { out.push({ aid, opt: so[0].id, v: 9 + sc(so[0]) / 2 }); return; } }
+    if (aid === 'zabrat') { if (!can('zabrat') || p.gold < px(CLAIM_COST) + 2) return; const D = distances(loc.id); // v32: zabere, když jsou soupeři blízko (sousední lokace zasáhne hned)
+      const opp = S.players.filter(q => q !== p && !inBed(q)), hitNow = opp.filter(q => (D[q.loc] ?? 99) <= 1).length, near = opp.filter(q => (D[q.loc] ?? 99) === 2).length, lead = opp.some(q => scoreOf(q) > scoreOf(p));
+      if (hitNow || near) out.push({ aid, v: 3 + hitNow * 2.5 + near * 0.8 + (lead ? 1 : 0) }); return; } // v32: hod 4–6 (50 %) – hned zasáhne soupeře na lokaci a do 1 pochodu
+    if (aid === 'uhranuti') { if (charmOn() || p.gold < px(CHARM_COST) + 1) return; // v32: AI uhrane nejsilnějšího soupeře, který má sílu něco vybojovat
+      const T = charmTargets(p, loc).filter(x => can('uhranuti', 'tgt:' + x.i)).sort((a, b) => (b.q.hp - a.q.hp) || (scoreOf(b.q) - scoreOf(a.q)))[0];
+      if (T && T.q.hp >= 5) out.push({ aid, opt: 'tgt:' + T.i, v: 6.5 + Math.min(3, T.q.hp / 4) }); return; }
     if (aid === 'pomluvy') { const me = scoreOf(p), T = S.players.map((q, i) => ({ q, i, s: scoreOf(q) })).filter(x => x.q !== p && !rumorOn(x.q)).sort((a, b) => b.s - a.s)[0]; // v31: pomluví vedoucího soupeře
       if (T && T.s >= me && p.gold >= px(RUMOR_COST) + 2 && can('pomluvy', 'tgt:' + T.i)) out.push({ aid, opt: 'tgt:' + T.i, v: 5 + Math.min(3, (T.s - me) / 1000) / 2 }); return; }
     if (['kovarna', 'trziste', 'cerny_trh'].includes(aid)) { const s = aiShopPick(p, aid, loc); if (s && can(aid, s.opt)) out.push(s); return; }
@@ -3438,7 +3557,7 @@ const NET = { role: null, peer: null, code: null, mySeat: 0, conns: {}, seatOf: 
 const isGuest = () => NET.role === 'guest';
 const isHostNet = () => NET.role === 'host';
 const netInGame = () => !!(S && S.online && !NET.lobby);
-const myTurnNet = () => !NET.role || !S || !S.players || S.cur === NET.mySeat;
+const myTurnNet = () => !NET.role || !S || !S.players || ctrlIdx() === NET.mySeat; // v32: při uhranutí ovládá mág
 function netQuery() { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } }
 function netIce() {
   const base = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
@@ -3582,8 +3701,8 @@ const NET_REAL = {};
 function netApply(seat, a, args) {
   if (!netInGame() || S.over || !NET_REAL[a]) return;
   const p = S.players[seat];
-  const ok = a === 'tradeAnswer' ? !!(S.trade && tradeSellerIdx(S.trade) === seat) : a === 'fleeAnswer' ? !!(S.fleeAsk && S.fleeAsk.b === seat && p && !p.ai) : a === 'orcAct' ? orcSeatOk(seat, args[0], args[1]) : seat === S.cur && p && !p.ai;
-  if (!ok) { netSend(NET.conns[seat], { t: 'deny', msg: `Teď je na tahu ${cur().name}.` }); return netBroadcast(); }
+  const ok = a === 'tradeAnswer' ? !!(S.trade && tradeSellerIdx(S.trade) === seat) : a === 'fleeAnswer' ? !!(S.fleeAsk && S.fleeAsk.b === seat && p && !p.ai) : a === 'orcAct' ? orcSeatOk(seat, args[0], args[1]) : seat === ctrlIdx() && p && !p.ai;
+  if (!ok) { netSend(NET.conns[seat], { t: 'deny', msg: `Teď je na tahu ${charmOn() ? charmMage().name + ' (uhranutí)' : cur().name}.` }); return netBroadcast(); }
   if (NET_DICE.has(a)) args = [nextRoll()]; // náhoda jen u hostitele
   if (a === 'orcAct' && args[0] === 'roll') args = ['roll', nextRoll()];
   NET.applying = true;
@@ -3993,6 +4112,6 @@ function bind() {
 }
 
 bind(); initTitle();
-window.GS = { get NET() { return NET; }, buyTitle: v => buyTitle(v), inBed, titleCan, titleElig, titleOwners, orcAct: (k, a, b) => orcAct(k, a, b), forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), flyTo: id => flyTo(id), flyWhy, isFlyer, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
+window.GS = { get NET() { return NET; }, charmOn, charmTgt, charmMage, ctrlIdx, charmTargets, charmEnd: () => charmEnd(), CHARM_TYPES, buyTitle: v => buyTitle(v), inBed, claimsNow, claimAt, claimHit, titleCan, titleElig, titleOwners, orcAct: (k, a, b) => orcAct(k, a, b), forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), flyTo: id => flyTo(id), flyWhy, isFlyer, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
 Object.assign(window.GS, { sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight }); // v22/v23 – pro testy
 })();

@@ -663,3 +663,13 @@ body:has(#combat:not(.hidden)) .ai-bar:not(.idle),body:has(#panel:not(.hidden)) 
 .rumor-pick{flex-wrap:wrap;gap:6px}
 .rumor-help{font-size:12px;line-height:1.35;margin-top:8px;opacity:.9}
 .pc-ev.rumor{white-space:nowrap}
+/* v32 Zabrat území: prapor na zabrané lokaci + kroužky na sousedních (1. kolo) */
+.claim-tok{position:absolute;min-width:30px;height:22px;margin:-11px 0 0 -15px;padding:0 4px;border-radius:6px 6px 6px 0;border:2px solid #c33;background:rgba(40,8,6,.88);color:#ffd9a0;font:bold 12px/18px sans-serif;text-align:center;cursor:pointer;z-index:7;box-shadow:0 1px 5px #000}
+.claim-ring{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px dashed #c33;pointer-events:none;z-index:3;opacity:.85}
+.pc-ev.claim{white-space:nowrap}
+.ab-story{font-style:italic;font-size:12.5px;line-height:1.4;color:#5a4630;background:#f7efdc;border-left:3px solid #b8322a;padding:6px 9px;margin:4px 0 8px;border-radius:4px}
+/* v32 Uhranutí */
+.charm-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:12px;background:linear-gradient(90deg,#3b1663,#6a2aa8);color:#fff;font-size:14px;box-shadow:0 4px 18px rgba(80,20,140,.55);border:2px solid #c9a0ff;max-width:92vw}
+.charm-bar img{width:38px;height:38px;border-radius:8px;object-fit:cover}
+.charm-bar.hidden{display:none}
+body.charm-on #board-wrap,body.charm-on .board-wrap{box-shadow:inset 0 0 0 4px #8b4fd8}
