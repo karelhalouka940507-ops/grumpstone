@@ -653,3 +653,8 @@ body:has(#combat:not(.hidden)) .ai-bar:not(.idle),body:has(#panel:not(.hidden)) 
 .inv-result .inv-head{font-size:18px;margin-bottom:4px}
 .om-last{display:block;margin-top:4px;background:none;border:1px solid #8a6a2a;border-radius:6px;color:#f0c75e;font-size:12px;cursor:pointer;padding:2px 6px}
 .orc-last{z-index:840}
+
+/* v31 Volby: korunka šlechtického titulu na vesnici (rámeček v barvě majitele) */
+.title-tok{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid #d4a52a;background:rgba(30,20,6,.85);font:13px/18px sans-serif;text-align:center;cursor:pointer;z-index:6;box-shadow:0 0 6px #ffd76a,0 1px 3px #000}
+.tb-half{background:linear-gradient(#5a1a12,#2e0c08);color:#ffcf9a;border:1px solid #b5442a}
+.tb-half.hidden{display:none}

@@ -169,6 +169,20 @@
     // v25 Tříoký koláčový skřet (Boj + Magie, stupeň I)
     b38: { pre: (F, C, L) => { if (C.R === 1) { C.bDef += 1; C.notes.push('Třetí oko +1 obrana'); }
         if (C.ad <= 2) { C.raw.push([1, 'Koště pekařky']); C.bossRaw += 1; L.push(`🧹 Pekařka s koštětem (osud ${C.ad}): rána pro tebe i pro skřeta (oba −1 ❤️).`); } } },
+    // v31 Veverkoun Ořechomlat (Boj, stupeň I)
+    b40: { pre: (F, C, L) => { if (C.R === 1 && C.ad <= 3) { C.raw.push([2, 'Hod ořechem']); L.push(`🌰 Hod ořechem (osud ${C.ad}): obří vlašák letí přímo na tebe!`); } } },
+    // v31 Stromoví skřeti (Magie, stupeň I)
+    b41: { pre: (F, C, L) => { if (C.R === 3) { C.attacks = [{ v: null }, { v: 2, die: 'x', label: 'Tlupa z korun' }]; L.push('🦇 Tlupa z korun: z větví se vrhá celá skřetí tlupa!'); } } },
+    // v31 stupeň II
+    b42: { onHit: (F, C, L) => { if (C.R === 2) { L.push('🐝 Žihadlo:'); addSt(F, 'poison', L); } } },
+    b43: { pre: (F, C) => { if (C.R === 1) { C.first = true; C.notes.push('Ze zálohy'); } } },
+    b44: { end: (F, C, L) => { if (F.boss.sh <= 0 && F.boss.hp > 0 && !F.fl.reinf) { F.fl.reinf = 1; F.boss.sh = 4; L.push('🏜️ Posily z písku: z dun vylezou další skřeti – +4 štíty.'); } } },
+    b45: { end: (F, C, L) => { if (F.boss.hp > 0 && F.boss.hp < F.boss.maxHp) { F.boss.hp += 1; L.push('🌧️ Runa deště: mudrc +1 život.'); } } },
+    b46: { pre: (F, C, L) => { if (C.ad === 6) { C.raw.push([3, 'Úder blesku']); L.push(`⚡ Úder blesku (osud ${C.ad})!`); } } },
+    // v31 stupeň III
+    b47: { pre: (F, C) => { if (C.R === 3) { C.bAtk += 2; C.notes.push('Řev davu +2'); } } },
+    b48: { post: (F, C, L) => { if (C.ad <= 2) { L.push(`🍄 Jedovaté výpary (osud ${C.ad}):`); addSt(F, 'disease', L); } } },
+    b49: { pre: (F, C, L) => { if (C.R === 2) { C.attacks = [{ v: null }, { v: 4, die: 'x', label: 'Štíří ocas' }]; L.push('🦂 Štíří ocas: Škorpiena útočí i žihadlem!'); } } },
     // v25 Trojhlavý vlk z močálů (Boj + Magie, stupeň III)
     b39: { pre: (F, C, L) => { if (C.R === 1 && C.ad <= 2) { L.push(`👁️ Zelené oči (osud ${C.ad}):`); addSt(F, 'fear', L); }
         if (F.boss.hp <= 15) { C.bAtk += 2; C.notes.push('Vytí v dešti +2'); }
