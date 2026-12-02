@@ -629,6 +629,7 @@ body:has(#combat:not(.hidden)) .ai-bar:not(.idle),body:has(#panel:not(.hidden)) 
 .orc-ask{display:flex;flex-direction:column;gap:6px}.orc-ask .btn{white-space:normal;text-align:left}
 .orc-crow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:rgba(255,240,200,.08);padding:4px 8px;border-radius:8px}
 .orc-wait{color:#f0d49a;font-style:italic}
+.orc-vote-n{font-size:.92em;opacity:.9;margin-top:4px}.orc-ask .orc-vote{white-space:normal}
 .orc-meter-big{display:flex;gap:8px;align-items:center;justify-content:center;margin:0 0 8px}
 .orc-bar{position:relative;width:180px;height:12px;background:#1a0f06;border:1px solid #8a6a2a;border-radius:7px;overflow:hidden}
 .orc-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#5c9c2c,#d8a422,#c8321e);transition:width .6s}
@@ -705,3 +706,16 @@ body.charm-on #board-wrap,body.charm-on .board-wrap{box-shadow:inset 0 0 0 4px #
   .juice-toast,.cb-float,.juice-shake,.juice-flash,.pawn,.cb-bar i,.token.reach{animation:none!important;transition:none!important}
   .juice-toast{opacity:1;transform:none}
 }
+
+/* v34 Anchelus: teleport zdarma, cooldown */
+.pc-ev.fly{white-space:nowrap}
+.pc-ev.fly.good{color:#e8ffd8;background:#2a4a20;border:1px solid #7cb86a}
+.pill.tb-fly{background:linear-gradient(180deg,#fff3c4,#e9c25a);color:#3a2a08;border:1px solid #b98a1e}
+.pill.tb-fly.wait{background:linear-gradient(180deg,#ece6d6,#c9b896);color:#4a3a20;opacity:.9}
+.pawn-fly{z-index:9;animation:pawn-fly .55s ease-out}
+@keyframes pawn-fly{
+  0%{filter:brightness(2.4) drop-shadow(0 0 14px #fff4b0);transform:scale(.55)}
+  35%{filter:brightness(1.9) drop-shadow(0 0 22px #ffe27a);transform:scale(1.28)}
+  100%{filter:none;transform:none}
+}
+@media (prefers-reduced-motion: reduce){ .pawn-fly{animation:none!important} }

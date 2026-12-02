@@ -5,7 +5,7 @@
   const J = {
     vol: 0.65, mute: false, unlocked: false, ctx: null, master: null,
     played: [], last: null, toasts: [], forceReduced: false,
-    walking: {}, bars: {}, fx: [], lastLog: 0, _toastAt: {}, _res: '',
+    walking: {}, bars: {}, fx: [], lastLog: 0, _toastAt: {}, _res: '', chaTalk: null, lastVoice: null, lastBabble: null,
     _walkT: {}, _listen: false
   };
 
@@ -65,14 +65,80 @@
     coin: () => { osc('sine', 1400, 0.08, 0.22); setTimeout(() => osc('sine', 1900, 0.1, 0.18), 50); },
     step: () => { osc('triangle', 170, 0.06, 0.14, 90); noise(0.05, 0.08, 'lowpass', 500); },
     dice: () => { noise(0.04, 0.1, 'highpass', 1800); osc('square', 700, 0.04, 0.06); },
+    whoosh: () => { noise(0.18, 0.22, 'bandpass', 1400, 1.2); osc('sine', 720, 0.16, 0.14, 280); },
     slash: () => { noise(0.12, 0.32, 'bandpass', 2200, 2.2); osc('sawtooth', 900, 0.11, 0.16, 180); },
     hit: () => { osc('sine', 90, 0.14, 0.4, 40); noise(0.08, 0.28, 'lowpass', 700); },
     heal: () => { osc('sine', 523, 0.12, 0.16); setTimeout(() => osc('sine', 784, 0.14, 0.14), 80); },
     success: () => { osc('sine', 880, 0.1, 0.2); setTimeout(() => osc('sine', 1320, 0.14, 0.18), 90); },
     failure: () => { osc('square', 220, 0.14, 0.16, 110); noise(0.12, 0.12, 'lowpass', 400); },
     victory: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => osc('triangle', f, 0.22, 0.22), i * 130)); },
-    defeat: () => { [196, 155, 130].forEach((f, i) => setTimeout(() => osc('sawtooth', f, 0.32, 0.2, f * 0.7), i * 180)); }
+    defeat: () => { [196, 155, 130].forEach((f, i) => setTimeout(() => osc('sawtooth', f, 0.32, 0.2, f * 0.7), i * 180)); },
+    // v34 KMSU-20: charisma vs charisma boss – Animal-Crossing-like blablabla (no copyrighted samples)
+    talk: () => babble('talk', (J.chaTalk && J.chaTalk.gender) || 'm'),
+    laugh: () => babble('laugh', (J.chaTalk && J.chaTalk.gender) || 'm'),
+    hmph: () => babble('hmph', (J.chaTalk && J.chaTalk.gender) || 'm')
   };
+
+  function formant(t0, dur, f0, f1, f2, peak) {
+    const c = J.ctx; if (!c || !J.master) return;
+    const o = c.createOscillator(), g = c.createGain();
+    const bp1 = c.createBiquadFilter(), bp2 = c.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t0);
+    bp1.type = 'bandpass'; bp1.frequency.setValueAtTime(f1, t0); bp1.Q.value = 6;
+    bp2.type = 'bandpass'; bp2.frequency.setValueAtTime(f2, t0); bp2.Q.value = 5;
+    env(g, t0, 0.012, dur * 0.35, dur * 0.55, peak);
+    o.connect(bp1); bp1.connect(bp2); bp2.connect(g); g.connect(J.master);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  function voiceF0(gender, who) {
+    const f = gender === 'f';
+    if (who === 'boss') return f ? 190 : 95;
+    return f ? 245 : 125;
+  }
+  const VOWELS = [[750, 1200], [500, 900], [430, 800], [320, 2300], [550, 1700]];
+  function babble(kind, gender) {
+    const c = ensureCtx(); if (!c) return;
+    J.lastVoice = gender === 'f' ? 'f' : 'm';
+    J.lastBabble = kind;
+    const t0 = c.currentTime;
+    if (kind === 'talk') {
+      const f0b = voiceF0(gender, 'hero'), n = 5 + (Math.random() * 3 | 0);
+      let t = t0;
+      for (let i = 0; i < n; i++) {
+        const v = VOWELS[Math.floor(Math.random() * VOWELS.length)];
+        const dur = 0.055 + Math.random() * 0.05;
+        const f0 = f0b * (0.9 + Math.random() * 0.22);
+        const sc = gender === 'f' ? 1.22 : 1;
+        formant(t, dur, f0, v[0] * sc, v[1] * sc, 0.2);
+        t += dur + 0.018 + Math.random() * 0.03;
+      }
+      return;
+    }
+    if (kind === 'laugh') {
+      const f0b = voiceF0(gender, 'hero'), n = 3 + (Math.random() * 2 | 0);
+      for (let i = 0; i < n; i++) {
+        const t = t0 + i * 0.13;
+        const f0 = f0b * (1.05 + i * 0.08);
+        const sc = gender === 'f' ? 1.25 : 1;
+        formant(t, 0.07, f0, 700 * sc, 1400 * sc, 0.24);
+        // breathy "h"
+        const srcN = Math.max(1, Math.floor(c.sampleRate * 0.04)), buf = c.createBuffer(1, srcN, c.sampleRate), d = buf.getChannelData(0);
+        for (let k = 0; k < srcN; k++) d[k] = Math.random() * 2 - 1;
+        const src = c.createBufferSource(); src.buffer = buf;
+        const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1800 * sc, t); f.Q.value = 0.8;
+        const g = c.createGain(); env(g, t, 0.005, 0.02, 0.04, 0.12);
+        src.connect(f); f.connect(g); g.connect(J.master); src.start(t); src.stop(t + 0.06);
+      }
+      return;
+    }
+    // hmph / pfff – boss talks back (a bit lower)
+    const f0 = voiceF0(gender, 'boss');
+    formant(t0, 0.11, f0 * 0.85, 400, 900, 0.2);
+    noise(0.14, 0.16, 'bandpass', gender === 'f' ? 1600 : 900, 0.8);
+  }
+  function setChaTalk(on, gender) {
+    J.chaTalk = on ? { gender: gender === 'f' ? 'f' : 'm' } : null;
+  }
 
   function play(name) {
     J.last = name; J.played.push(name); if (J.played.length > 80) J.played.shift();
@@ -159,7 +225,7 @@
       setTimeout(() => { if (ghost.parentNode) ghost.style.width = w + '%'; }, 180);
       const max = +bar.getAttribute('data-max') || 0, v0 = max ? Math.round(prev / 100 * max) : 0, v1 = +bar.getAttribute('data-v');
       const delta = (max && !isNaN(v1)) ? (v1 - v0) : 0;
-      if (delta < 0) { floatNum(bar, delta, 'dmg'); const box = bar.closest('.cb-hero, .cb-boss, .cb-pvp-side, .inv-card, .inv-fh, .inv-fight') || bar; shake(box); flash(box); play('hit'); }
+      if (delta < 0) { floatNum(bar, delta, 'dmg'); const box = bar.closest('.cb-hero, .cb-boss, .cb-pvp-side, .inv-card, .inv-fh, .inv-fight') || bar; shake(box); flash(box); const cha = J.chaTalk, bossHit = !!(box && (box.classList.contains('cb-boss') || (box.closest && box.closest('.cb-boss')))); play(cha ? (bossHit ? 'laugh' : 'hmph') : 'hit'); }
       else if (delta > 0) { floatNum(bar, delta, 'heal'); play('heal'); }
     });
   }
@@ -249,5 +315,5 @@
 
   w.Juice = J;
   w.createJuice = () => J;
-  Object.assign(J, { boot, play, notify, unlock, setMute, setVol, reduced, plain, classify, afterCombat, scanBars, scanResult, pathBetween, walkEl, shake, flash, floatNum, netLogs, syncUi, save, load, KEY });
+  Object.assign(J, { boot, play, notify, unlock, setMute, setVol, setChaTalk, reduced, plain, classify, afterCombat, scanBars, scanResult, pathBetween, walkEl, shake, flash, floatNum, netLogs, syncUi, save, load, KEY });
 })(window);

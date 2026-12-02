@@ -221,6 +221,7 @@
     has(c, 'lowhp').forEach(f => { if (h.hp < f.below && !m.lowhp[c.id]) { m.lowhp[c.id] = 1; m.att += f.v; att += f.v; L.push(`🩸 Pod ${f.below} životy: +${f.v} útok do konce boje.`); } });
     const vb = fx1(c, 'vsboss'); if (vb) { att += vb.v; extraNote.push(`proti bossovi +${vb.v}`); }
     const buf = has(c, 'buffer').reduce((a, f) => a + f.v, 0); if (buf) { m.buffer += buf; L.push(`🛡️ Pohltíš prvních ${buf} zranění v tomto boji.`); }
+    const gg = fx1(c, 'gain_gold'); if (gg && gg.v) { F.delta.gold += gg.v; L.push(`🪙 ${c.name}: +${gg.v} zlaťák.`); }
     if (fx1(c, 'dodge')) { m.dodge++; L.push('💨 Jednomu celému útoku bosse uhneš.'); }
     const ba = fx1(c, 'boss_atk'); if (ba) { m.bossAtk -= ba.v; L.push(`😖 Boss má do konce boje útok −${ba.v}.`); }
     // v12 Houbík: toxická kouzla
@@ -407,7 +408,10 @@
     L.push(`⚔️ ${b.name}: ${b.atkName} ${b.atk} + karta ${b.card.name} ${b.card.att} + 🎲${rb} = <b>${B.t}</b> proti obraně ${B.ydef}${B.ex.length ? ' (' + B.ex.join(', ') + ')' : ''} → ${a.name} −<b>${dA}</b> ❤️${nA.length ? ' (' + nA.join(', ') + ')' : ''}`);
     const heal = (x, mg, X) => { const wh = fx1(x.card, 'win_heal'), hl = fx1(x.card, 'heal'); return (wh && mg > 0 ? wh.v : 0) + (hl ? hl.v : 0) + (X.drain || 0) + (x.vampire && !fx1(x.card, 'selfskip') ? VAMP_HEAL : 0); };
     [[a, A], [b, B]].forEach(([x]) => { if (x.vampire) L.push(`🦇 ${x.name}: upíří sání – s útokem si vysaje +${VAMP_HEAL} ❤️.`); });
-    return { dmgToA: dA, dmgToB: dB, healA: heal(a, A.mg, A), healB: heal(b, B.mg, B), lines: L, winner: dB > dA ? 'a' : dA > dB ? 'b' : null, statusToB: A.st, statusToA: B.st };
+    const goldOf = x => (fx1(x.card, 'gain_gold') || {}).v || 0, goldA = goldOf(a), goldB = goldOf(b);
+    if (goldA) L.push(`🪙 ${a.name}: +${goldA} zlaťák za útok.`);
+    if (goldB) L.push(`🪙 ${b.name}: +${goldB} zlaťák za útok.`);
+    return { dmgToA: dA, dmgToB: dB, healA: heal(a, A.mg, A), healB: heal(b, B.mg, B), goldA, goldB, lines: L, winner: dB > dA ? 'a' : dA > dB ? 'b' : null, statusToB: A.st, statusToA: B.st };
   }
   const api = { EMOTIONLESS, newFight, round, drink, pvp, total, offers, choose, needsChoice, BOSS_FX };
   if (typeof module !== 'undefined') module.exports = api; else root.GSCombat = api;
