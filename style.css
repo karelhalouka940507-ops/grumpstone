@@ -37,7 +37,7 @@ button{font-family:inherit;cursor:pointer}
 .ornate-h::before,.ornate-h::after{content:" ❦ ";color:var(--gold-dark)}
 
 /* setup */
-#screen-setup{align-items:flex-start;justify-content:center;padding:18px 10px;background:radial-gradient(ellipse at top,#2b2018,#0b0806 80%)}
+#screen-setup{align-items:flex-start;justify-content:center;padding:18px 10px;background:radial-gradient(ellipse at top,#2b2018,#0b0806 80%);overflow-y:auto;-webkit-overflow-scrolling:touch;max-height:100%}
 .setup-box{width:100%;max-width:900px;padding:18px 18px 22px}
 .setup-box h3{margin:10px 0 6px;color:#5a3a0e}
 .seg{display:flex;gap:8px}
@@ -436,6 +436,10 @@ button{font-family:inherit;cursor:pointer}
 /* v10b: příběh hrdiny */
 .hero-lore{margin:6px 0;font-size:13px}.hero-lore summary{cursor:pointer;font-weight:700}
 .hero-lore p{margin:4px 0;line-height:1.35}
+.hero-lore .lore-h{margin:10px 0 4px;font-size:14px;font-weight:700;color:#5a3a0e;font-family:inherit}
+.hero-lore .lore-h:first-child{margin-top:2px}
+.hero-lore .lore-body{max-height:min(55vh,24rem);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 8px 8px 0;margin-top:4px}
+@media (max-width:640px){.hero-lore .lore-body{max-height:min(50vh,20rem)}}
 .lore-imgs{display:flex;gap:8px;margin:6px 0}.lore-imgs img{height:150px;border-radius:6px;object-fit:cover;box-shadow:0 1px 4px #0008}.lore-imgs img.fig{background:#fff}
 /* v11 lodě */
 .ship-tok{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;padding:0;border:0;border-radius:50%;background:#123 center/cover no-repeat;cursor:pointer;pointer-events:auto;box-shadow:0 0 0 2px #000,0 3px 8px #000;z-index:6;transition:transform .15s}
