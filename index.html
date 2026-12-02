@@ -21,6 +21,7 @@
     <img id="title-img" class="title-img" alt="Grumpstone">
     <div class="title-buttons">
       <button id="btn-start" class="btn btn-gold btn-big">Začít hru</button>
+      <button id="btn-tutorial" class="btn btn-dark">🎓 Tutoriál</button>
       <button id="btn-continue" class="btn btn-dark hidden">Pokračovat v uložené hře</button>
       <button id="btn-rejoin" class="btn btn-gold hidden">🌐 Zpět do online hry</button>
       <button id="btn-install" class="btn btn-dark hidden">📲 Nainstalovat na plochu</button>
@@ -193,9 +194,9 @@
       <h3>🧰 Předměty</h3>
       <ul>
         <li><b style="color:#b8860b">Základní</b> (žlutá) +1 hlavní vlastnost, 3Z · <b style="color:#d2691e">Střední</b> (oranžová) +1 hlavní +1 Specializace, 10Z (v obchodě od levelu 3) · <b style="color:#7b3fb8">Epický</b> (fialová) +2 hlavní vlastnost, 20Z (od levelu 6). Nabídka kovárny, tržiště i černého trhu se mění každé kolo; klikni na předmět a uvidíš jeho kartu a zda je kompatibilní s tvým hrdinou.</li>
-        <li>Hlavní vlastnost: tankové Obrana, assassini a lovec Boj, diplomaté Charisma, kouzelníci Inteligence, Olgrich Inteligence nebo Charisma (nosí magické i diplomatické předměty), Chadimpetro (nosí tankové, assassinské i lovecké předměty vč. štítů) Obrana z tankových a Boj z útočných, Finn &amp; Bruine (nosí i diplomatické a magické předměty) Charisma, Inteligence, nebo Boj/Obrana – podle předmětu. Předměty dohromady dají nejvýš <b>+2</b>.</li>
+        <li>Hlavní vlastnost: tankové Obrana, assassini a lovec Boj, diplomaté Charisma, kouzelníci Inteligence, Olgrich Inteligence nebo Charisma (nosí magické i diplomatické předměty), Chadimpetro (nosí tankové, assassinské i lovecké předměty vč. štítů) Obrana z tankových a Boj z útočných, Finn &amp; Bruine (nosí i diplomatické a magické předměty) Charisma, Inteligence, nebo Boj/Obrana – podle předmětu. Všechny nasazené předměty se sčítají <b>naplno</b> (žádný společný strop).</li>
         <li><b>Specializace</b> (prozatímní): každý bod = +1 k hodům v NPC úkolech a při hledání.</li>
-        <li><b>4 místa výbavy</b> (🧍 nasazeno) + <b>4 místa v brašně</b> (🎒). Bonusy dávají jen nasazené předměty. Co nasadíš, volíš sám – tlačítky ⬆ (nasadit / vyměnit) a ⬇ (do brašny) na kartě hráče, nebo na kartě předmětu.</li>
+        <li><b>3 místa výbavy</b> (🧍 nasazeno) + <b>4 místa v brašně</b> (🎒). Bonusy dávají jen nasazené předměty, a to všechny najednou. Co nasadíš, volíš sám – tlačítky ⬆ (nasadit / vyměnit) a ⬇ (do brašny) na kartě hráče, nebo na kartě předmětu. Když jsou 3 místa výbavy plná, nový předmět jde do brašny; když je plná i brašna, musíš ho <b>prodat</b>, <b>zahodit</b>, nebo jím <b>nahradit</b> jiný předmět.</li>
         <li>Nosit lze jen kompatibilní předmět (na kartě „Mohou nosit“). <b>Stejný typ jen jednou</b>: ne dvoje boty, dvoje rukavice, dva pásy, dva prsteny, dva amulety, dva štíty… (prsten a amulet jsou různé typy).</li>
         <li><b>Ruce:</b> jedna obouruční zbraň (luk, kuše, kladivo, dvojčata dýk…), <b>nebo</b> jednoruční zbraň + štít/kniha/fetiš, <b>nebo</b> dvě jednoruční zbraně. Se štítem jen jednoruční zbraň. Talisman (Lebka) ruce nezabírá. Tankové nesmí luky a kuše.</li>
         <li>Když je všechno plné a něco najdeš nebo koupíš, musíš ho <b>prodat</b>, <b>zahodit</b>, nebo jím <b>nahradit</b> jiný předmět.</li>
@@ -256,6 +257,7 @@
 <script src="combat.js"></script>
 <script src="events.js"></script>
 <script src="juice.js"></script>
+<script src="tutorial.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

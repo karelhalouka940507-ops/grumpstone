@@ -365,7 +365,7 @@ const ABILITIES = {
     options: (p, l) => shopView(p, l.id + ':kovarna', SHOP_SLOTS.kovarna).map(id => itemOpt(id, shopPx(p, ITEM_BY_ID[id]), p, '', ITEM_BY_ID[id].price)),
     req: (p, l, o) => !o ? 'Vyber předmět.' : (p.gold < shopPx(p, ITEM_BY_ID[o]) ? `Potřebuješ ${shopPx(p, ITEM_BY_ID[o])} zlaťáků.` : null),
     apply: (p, l, o) => { const it = ITEM_BY_ID[o], c = shopPx(p, it); p.gold -= c; shopTake(l.id + ':kovarna', o); const r = giveItem(p, o);
-      return { log: `koupil v kovárně „${it.name}“ (−${c}Z)`, html: `⚒️ Kovář ti podává <b>${it.name}</b> – ${r === 'equipped' ? 'hned si ho nasazuješ.' : r === 'bag' ? 'ukládáš ho do brašny.' : r === 'full' ? FULL_TXT + '.' : 'tvoje třída ho nosit nemůže, putuje do brašny.'}<div class="loot">${itemCardHTML(it, p)}</div>` }; } },
+      return { log: `koupil v kovárně „${it.name}“ (−${c}Z)`, html: `⚒️ Kovář ti podává <b>${it.name}</b> – ${r === 'equipped' ? 'hned si ho nasazuješ.' : r === 'bag' ? 'ukládáš ho do brašny.' : r === 'full' ? FULL_TXT() + '.' : 'tvoje třída ho nosit nemůže, putuje do brašny.'}<div class="loot">${itemCardHTML(it, p)}</div>` }; } },
   trziste: { name: 'Tržiště', img: 'trziste', text: 'Kup (nabídka se mění každé kolo; oranžové od levelu 3, fialové od levelu 6) nebo prodej předmět za výkupní cenu: žlutý 3Z, oranžový 5Z, fialový 10Z. (Prodávat můžeš i přes kartu předmětu – nestojí to akci.)',
     options: (p, l) => [...stealOpts(p, l), ...(l ? shopView(p, l.id + ':trziste', SHOP_SLOTS.trziste) : []).map(id => itemOpt(id, shopPx(p, ITEM_BY_ID[id]), p, 'buy:', ITEM_BY_ID[id].price)),
       ...(S.charm ? [] : ownedBy(p)).map(id => ({ id, label: `Prodat ${ITEM_BY_ID[id].name} +${PAWN[ITEM_BY_ID[id].tier]}Z`, cls: 't-' + ITEM_BY_ID[id].tier })),
@@ -373,9 +373,9 @@ const ABILITIES = {
     req: (p, l, o) => !o ? 'Vyber, co koupit nebo prodat.' : o.startsWith('steal:') ? (!isThief(p) ? 'Krást umí jen Rhina.' : !stealReady(p) ? `Další krádež až v kole ${p.stealAt}.` : null) : o.startsWith('coal:') ? (!isMole(p) ? 'Uhlí smí prodávat jen Chadimpetro.' : (p.coal || 0) < 1 ? 'Nemáš žádný pytel uhlí.' : null) : (o.startsWith('buy:') && p.gold < shopPx(p, ITEM_BY_ID[o.slice(4)]) ? `Potřebuješ ${shopPx(p, ITEM_BY_ID[o.slice(4)])} zlaťáků.` : null),
     apply: (p, l, o) => {
       if (o.startsWith('buy:')) { const id = o.slice(4), it = ITEM_BY_ID[id], c = shopPx(p, it); p.gold -= c; shopTake(l.id + ':trziste', id); const r = giveItem(p, id);
-        return { log: `koupil na tržišti „${it.name}“ (−${c}Z)`, html: `🛒 Kupec ti podává <b>${it.name}</b>${r === 'equipped' ? ' – hned ho máš na sobě' : r === 'full' ? ' – ' + FULL_TXT : ' – do brašny'}.` }; }
+        return { log: `koupil na tržišti „${it.name}“ (−${c}Z)`, html: `🛒 Kupec ti podává <b>${it.name}</b>${r === 'equipped' ? ' – hned ho máš na sobě' : r === 'full' ? ' – ' + FULL_TXT() : ' – do brašny'}.` }; }
       if (o.startsWith('steal:')) { const id = o.slice(6), it = ITEM_BY_ID[id]; shopTake(l.id + ':trziste', id); const r = giveItem(p, id); p.stealAt = S.round + STEAL_CD; p.steals = (p.steals || 0) + 1;
-        return { log: `🤏💰 ukradla na tržišti „${it.name}“ (zdarma; další krádež v kole ${p.stealAt})`, html: `🤏💰 Rhina proklouzne mezi stánky, chvilku se kupci dívá zpříma do očí… a <b>${it.name}</b> už je její${r === 'equipped' ? ' – hned ho má na sobě' : r === 'full' ? ' – ' + FULL_TXT : ' – do brašny'}. Nikdo nic neviděl. <small>Další krádež v kole ${p.stealAt}.</small><div class="loot">${itemCardHTML(it, p)}</div>` }; }
+        return { log: `🤏💰 ukradla na tržišti „${it.name}“ (zdarma; další krádež v kole ${p.stealAt})`, html: `🤏💰 Rhina proklouzne mezi stánky, chvilku se kupci dívá zpříma do očí… a <b>${it.name}</b> už je její${r === 'equipped' ? ' – hned ho má na sobě' : r === 'full' ? ' – ' + FULL_TXT() : ' – do brašny'}. Nikdo nic neviděl. <small>Další krádež v kole ${p.stealAt}.</small><div class="loot">${itemCardHTML(it, p)}</div>` }; }
       if (o.startsWith('coal:')) return sellCoal(p, o);
       const it = ITEM_BY_ID[o], v = PAWN[it.tier]; removeItem(p, o); p.gold += v; return { log: `prodal na tržišti „${it.name}“ (+${v}Z)`, html: `💰 Prodáno: <b>${it.name}</b> za <b>${v}</b> zlaťáků.` };
     } },
@@ -397,7 +397,7 @@ const ABILITIES = {
     dieLabel: () => 'd6: 1–2 peníze · 3–4 předmět · 5–6 lektvar',
     resolve: (p, l, o, r) => { const line = `🔥 Hod: <span class="dice">${r}</span> → `;
       if (r >= 3 && r <= 4) { const it = pick(freeItems(['basic'])); if (it) { const g = giveItem(p, it.id);
-        return { log: `prohledal sutiny (hod ${r}): předmět „${it.name}“`, html: `${line}pod ohořelým trámem leží <b>${it.name}</b>${g === 'equipped' ? ' – hned ho máš na sobě' : g === 'full' ? ' – ' + FULL_TXT : ' – do brašny'}.` }; } }
+        return { log: `prohledal sutiny (hod ${r}): předmět „${it.name}“`, html: `${line}pod ohořelým trámem leží <b>${it.name}</b>${g === 'equipped' ? ' – hned ho máš na sobě' : g === 'full' ? ' – ' + FULL_TXT() : ' – do brašny'}.` }; } }
       if (r >= 5) { const g = givePotion(p); return { log: `prohledal sutiny (hod ${r}): ${g}`, html: `${line}ve sklepě přežila zaprášená baňka: <b>${g}</b>.` }; }
       p.gold += 3; return { log: `prohledal sutiny (hod ${r}): +3Z`, html: `${line}v popelu cinkají mince: <b>+3 🪙</b>.` }; } },
   pulec: { name: 'Rybák pulec', img: 'pulec', eventOnly: true, dice: true, text: 'Probuzení jeskynních vod: přemnožený rybák pulec (slabý, stupeň I). Rychlý souboj zbraní nebo magií: d6 + silnější z bojové síly a Inteligence ≥ 6 (6 vždy vyhrává, 1 vždy prohrává) → pulec poražen, +1 zkušenost; jinak −1 život a pulec tu zůstává.',
@@ -494,7 +494,7 @@ const ABILITIES = {
     options: (p, l) => shopView(p, l.id + ':cerny_trh', SHOP_SLOTS.cerny_trh).map(id => itemOpt(id, shopPx(p, ITEM_BY_ID[id], BM_PRICE(ITEM_BY_ID[id])), p, '', BM_PRICE(ITEM_BY_ID[id]))),
     req: (p, l, o) => !o ? 'Vyber předmět.' : (p.gold < shopPx(p, ITEM_BY_ID[o], BM_PRICE(ITEM_BY_ID[o])) ? `Potřebuješ ${shopPx(p, ITEM_BY_ID[o], BM_PRICE(ITEM_BY_ID[o]))} zlaťáků.` : null),
     apply: (p, l, o) => { const it = ITEM_BY_ID[o], c = shopPx(p, it, BM_PRICE(it)); p.gold -= c; p.karma -= 1; shopTake(l.id + ':cerny_trh', o); const r = giveItem(p, o);
-      return { log: `koupil na černém trhu „${it.name}“ (−${c}Z, −1 karma)`, html: `🗝️ Pod pláštěm ti podají <b>${it.name}</b>${r === 'equipped' ? ' – hned ho máš na sobě' : r === 'full' ? ' – ' + FULL_TXT : ' – do brašny'}. Nikdo se neptá, odkud je. <b>−1 karma</b>.<div class="loot">${itemCardHTML(it, p)}</div>` }; } },
+      return { log: `koupil na černém trhu „${it.name}“ (−${c}Z, −1 karma)`, html: `🗝️ Pod pláštěm ti podají <b>${it.name}</b>${r === 'equipped' ? ' – hned ho máš na sobě' : r === 'full' ? ' – ' + FULL_TXT() : ' – do brašny'}. Nikdo se neptá, odkud je. <b>−1 karma</b>.<div class="loot">${itemCardHTML(it, p)}</div>` }; } },
   explore: { name: 'Prozkoumat', text: 'Prohledej místo: hod d6 + Specializace. Nízký hod = nezdar, vysoký = nález (výjimečně předmět).', explore: true, dice: true,
     dieLabel: p => `Hledání: d6${stat(p, 'spec') ? ' + Specializace ' + stat(p, 'spec') : ''}${hasStatus(p, 'fear') ? ' − 1 strach' : ''}`,
     resolve: null }
@@ -648,12 +648,12 @@ const PRICE = { basic: 3, mid: 10, epic: 20 }, TIER_LV = { basic: 1, mid: 3, epi
 ITEMS.forEach(i => { i.price = PRICE[i.tier] || i.price; });
 const tierVisible = (p, t) => (p.level || 1) >= TIER_LV[t];
 const TIER = { basic: { n: 'Základní', c: 'yellow', bonus: '+1 hlavní vlastnost' }, mid: { n: 'Střední', c: 'orange', bonus: '+1 hlavní vlastnost, +1 Specializace' }, epic: { n: 'Epický', c: 'purple', bonus: '+2 hlavní vlastnost' } };
-// v8: 4 volná místa výbavy (nasazeno) + 4 místa v brašně. Typ předmětu smí být nasazen jen jednou; ruce řeší pravidla zbraní.
+// v8: místa výbavy (nasazeno) + místa v brašně. Typ předmětu smí být nasazen jen jednou; ruce řeší pravidla zbraní.
+// v36 KMSU-23: 3 místa výbavy, bonusy všech nasazených předmětů se sčítají naplno (dřív strop +2).
 const SLOT_NAME = { head: 'Hlava', body: 'Tělo', hands: 'Ruce', feet: 'Nohy', jewel: 'Šperk', trinket: 'Talisman', main: 'Zbraň / hlavní ruka', off: 'Druhá ruka' };
 const SLOT_IC = { head: '🪖', body: '🥋', hands: '🧤', feet: '🥾', jewel: '💍', trinket: '💀', main: '🗡️', off: '🛡️' };
 const ROLE_PL = { tank: 'Tankové', assassin: 'Assassini', hunter: 'Lovci', diplomat: 'Diplomaté', mage: 'Kouzelníci', vampire: 'Olgrich', fighter: 'Chadimpetro', hybrid: 'Finn & Bruine', demigod: 'Anchelus' };
-const ITEM_CAP = 2; // předměty dávají dohromady nejvýš +2 k hlavní vlastnosti
-const EQUIP_MAX = 4, BAG_MAX = 4;
+const EQUIP_MAX = 3, BAG_MAX = 4;
 const PAWN = { basic: 3, mid: 5, epic: 10 }; // výkupní cena (zastavárna)
 const TRADE_MULT = 2; // mezi hráči nejvýš 2× cena z karty
 // Typ = co nejde nosit dvakrát (dvoje boty, dva pásy, dva prsteny…)
@@ -672,10 +672,16 @@ function demiKey(p, it) { if (it && (it.stat === 'boj' || it.stat === 'int')) re
 function mainKeyFor(p, it) { const r = roleOf(p); if (r === 'fighter') return fighterKey(p, it); if (r === 'demigod') return demiKey(p, it); if (DUAL_MAGE.has(p.hero) && it && it.classes.includes('mage') && !it.classes.includes('tank')) return it.stat === 'obr' ? 'obr' : 'int'; return r === 'tank' ? 'obr' : (r === 'assassin' || r === 'hunter') ? 'boj' : r === 'diplomat' ? 'cha' : r === 'mage' ? 'int' : r === 'vampire' ? vampKey(p, it) : (it && it.stat === 'cha' ? 'cha' : it && it.stat === 'int' ? 'int' : combatKey(p)); }
 function equipped(p) { return (Array.isArray(p.equip) ? p.equip : []).map(id => ITEM_BY_ID[id]).filter(Boolean); }
 function itemBonus(p) {
-  const r = { boj: 0, obr: 0, int: 0, cha: 0, spec: 0, raw: 0, capped: false }; let left = ITEM_CAP;
-  equipped(p).forEach(it => { const v = it.tier === 'epic' ? 2 : 1, k = mainKeyFor(p, it), g = Math.min(v, left); r.raw += v; r[k] += g; left -= g; if (it.tier === 'mid') r.spec++; });
-  r.capped = r.raw > ITEM_CAP; return r;
+  const r = { boj: 0, obr: 0, int: 0, cha: 0, spec: 0, raw: 0, capped: false };
+  equipped(p).forEach(it => { const v = it.tier === 'epic' ? 2 : 1, k = mainKeyFor(p, it); r.raw += v; r[k] += v; if (it.tier === 'mid') r.spec++; });
+  return r;
 }
+function itemBonusLabel(ib) {
+  const parts = ['boj', 'obr', 'int', 'cha'].filter(k => ib[k]).map(k => `${STAT_NAME[k]} +${ib[k]}`);
+  if (ib.spec) parts.push(`Specializace +${ib.spec}`);
+  return parts.length ? parts.join(' · ') : 'žádný';
+}
+const invCapTxt = () => `${EQUIP_MAX} nasazené + ${BAG_MAX} v brašně`;
 function canWear(p, it) {
   const r = roleOf(p); if (it.classes.includes(r)) return null;
   if (r === 'fighter' && ['tank', 'assassin', 'hunter'].some(c => it.classes.includes(c))) return null; // v16 Chadimpetro nosí bojové předměty (tank, assassin, lovec) vč. štítů
@@ -688,7 +694,7 @@ function canWear(p, it) {
 // Platí sada nasazených předmětů? Vrací důvod, nebo null.
 function loadoutProblem(ids) {
   const its = ids.map(i => ITEM_BY_ID[i]);
-  if (its.length > EQUIP_MAX) return `Nasadit lze nejvýš ${EQUIP_MAX} předměty.`;
+  if (its.length > EQUIP_MAX) return `Nasadit lze nejvýš ${EQUIP_MAX} předmětů.`;
   const seen = {};
   for (const it of its) { const t = itemType(it); if (t === 'weapon') continue; if (seen[t]) return `Nemůžeš mít nasazené dva předměty stejného typu (${TYPE_NAME[t] || t}): ${seen[t].name} a ${it.name}.`; seen[t] = it; }
   const two = its.filter(it => it.slot === 'main' && it.hands === 2), sh = its.find(it => it.shield);
@@ -730,7 +736,7 @@ function giveItem(p, id) {
   if (p.bag.length < BAG_MAX) { p.bag.push(id); return canWear(p, it) ? 'bag-incompatible' : 'bag'; }
   S.overflow = { pi: S.players.indexOf(p), id }; setTimeout(() => renderOverflow(), 0); return 'full';
 }
-const FULL_TXT = 'všechno je plné (4 nasazené + 4 v brašně) – vyber, co s ním';
+const FULL_TXT = () => `všechno je plné (${invCapTxt()}) – vyber, co s ním`;
 function overflowDone(msg) { S.overflow = null; addLog(msg); $('item-modal').classList.add('hidden'); renderAll(); save(); }
 function overflowSell() { const o = S.overflow; if (!o) return; const p = S.players[o.pi], it = ITEM_BY_ID[o.id]; p.gold += PAWN[it.tier]; overflowDone(`${p.name} prodal „${it.name}“ za ${PAWN[it.tier]}Z (neměl místo).`); }
 function renderOverflow() {
@@ -829,7 +835,7 @@ function inventoryHTML(p, mine) {
       : `<button class="islot-btn" data-equip="${id}" title="${bad ? 'Nemůžeš nosit' : 'Nasadit / vyměnit'}"${bad ? ' disabled' : ''}>⬆</button>`;
     return `<div class="islot ${kind}">${itemChip(id, (bad ? '🚫 ' : '') + SLOT_IC[it.slot] + ' ')}${btn}</div>`; };
   const row = (arr, n, kind) => Array.from({ length: Math.max(n, arr.length) }, (_, i) => slot(arr[i], kind)).join('');
-  return `<div class="inv-box"><div class="inv-h">🧍 Nasazeno ${p.equip.length}/${EQUIP_MAX} <small>bonus: +${Math.min(ib.raw, ITEM_CAP)}/${ITEM_CAP}${ib.capped ? ' (strop)' : ''}${ib.spec ? ` · Specializace +${ib.spec}` : ''}</small></div>
+  return `<div class="inv-box"><div class="inv-h">🧍 Nasazeno ${p.equip.length}/${EQUIP_MAX} <small>bonus: ${itemBonusLabel(ib)}</small></div>
     <div class="inv-grid inv-eq">${row(p.equip, EQUIP_MAX, 'eq')}</div>
     <div class="inv-h">🎒 Brašna ${p.bag.length}/${BAG_MAX} <small>(nenasazené nic nedávají)</small></div>
     <div class="inv-grid inv-bag">${row(p.bag, BAG_MAX, 'bag')}</div></div>`;
@@ -942,7 +948,7 @@ const SEARCH = [
   { id: 'item', ic: '⚔️', n: 'Předmět!', bands: ['great'], w: 1,
     run: p => { const id = lootItem(p); if (!id) { p.gold += 3; return ['našel poklad (+3Z)', 'Všechny předměty už mají jiní – aspoň <b>+3 zlaťáky</b>.']; }
       const it = ITEM_BY_ID[id], r = giveItem(p, id);
-      const where = r === 'equipped' ? 'a hned si ho nasazuješ' : r === 'bag' ? 'a ukládáš ho do brašny' : r === 'full' ? '– ale ' + FULL_TXT : 'ale tvoje třída ho nosit nemůže – putuje do brašny (můžeš ho prodat)';
+      const where = r === 'equipped' ? 'a hned si ho nasazuješ' : r === 'bag' ? 'a ukládáš ho do brašny' : r === 'full' ? '– ale ' + FULL_TXT() : 'ale tvoje třída ho nosit nemůže – putuje do brašny (můžeš ho prodat)';
       return [`našel předmět „${it.name}“ (${TIER[it.tier].n})`, `Mezi kostmi padlého dobrodruha se něco zablýskne… Našel jsi <b>${it.name}</b> (${TIER[it.tier].n}) ${where}.<div class="loot">${itemCardHTML(it, p)}</div>`]; } }
 ];
 const SEARCH_BY_ID = Object.fromEntries(SEARCH.map(s => [s.id, s]));
@@ -1032,15 +1038,16 @@ function renderTrade() {
   const inp = el('input'); inp.type = 'number'; inp.min = 0; const cap = TRADE_MULT * ITEM_BY_ID[TR.item].price; inp.max = Math.min(buyer.gold, cap); inp.value = TR.offer; inp.id = 'trade-offer';
   inp.oninput = () => { TR.offer = Math.max(0, Math.min(cap, Math.floor(+inp.value || 0))); if (+inp.value > cap) inp.value = cap; };
   row.appendChild(inp); row.appendChild(el('span', '', `🪙 (cena z karty ${ITEM_BY_ID[TR.item].price}Z · nejvýš <b>${cap}Z</b> = 2×)`));
-  const room = hasRoom(buyer, TR.item); if (!room) box.appendChild(el('div', 'item-why', `🚫 ${buyer.name} nemá místo (4 nasazené + 4 v brašně) – nejdřív musí něco prodat nebo zahodit.`));
+  const room = hasRoom(buyer, TR.item); if (!room) box.appendChild(el('div', 'item-why', `🚫 ${buyer.name} nemá místo (${invCapTxt()}) – nejdřív musí něco prodat nebo zahodit.`));
   box.appendChild(row);
   const go = el('button', 'btn btn-gold', '📨 Poslat nabídku k potvrzení'); go.id = 'trade-send';
   go.disabled = !room; go.onclick = () => { if (TR.offer > cap) { toast(`Nejvýš ${cap}Z (2× cena z karty).`); return; } if (TR.offer > buyer.gold) { toast(`${buyer.name} nemá dost zlaťáků.`); return; } tradePropose(TR.partner, TR.dir, TR.item, TR.offer); };
   box.appendChild(go);
 }
 
-// Starý formát (sloty jako objekt) → v8: seznam nasazených (max 4, bez konfliktů), zbytek do brašny.
+// Starý formát (sloty jako objekt) → v8: seznam nasazených (bez konfliktů), zbytek do brašny.
 // v24: starý stav (uložená hra / online) může obsahovat id předmětů, které už ve hře nejsou → zahodit, ať nic nespadne
+// v36: uložená hra s 4 nasazenými (starý strop) – přebytek nad EQUIP_MAX do brašny
 function sanitizeItems() { if (!S) return;
   (S.players || []).forEach(p => { if (Array.isArray(p.equip)) p.equip = p.equip.filter(id => ITEM_BY_ID[id]); if (Array.isArray(p.bag)) p.bag = p.bag.filter(id => ITEM_BY_ID[id]); });
   if (S.shops) Object.keys(S.shops).forEach(k => { if (Array.isArray(S.shops[k])) S.shops[k] = S.shops[k].filter(id => ITEM_BY_ID[id]); });
@@ -1050,6 +1057,11 @@ function migrateGear(p) {
   if (!Array.isArray(p.equip)) { const old = Object.values(p.equip || {}).filter((v, i, a) => v && a.indexOf(v) === i); p.equip = [];
     old.forEach(id => { if (ITEM_BY_ID[id] && !canWear(p, ITEM_BY_ID[id]) && p.equip.length < EQUIP_MAX && !loadoutProblem([...p.equip, id])) p.equip.push(id); else p.bag.push(id); }); }
   p.equip = p.equip.filter(id => ITEM_BY_ID[id]); p.bag = p.bag.filter(id => ITEM_BY_ID[id] && !p.equip.includes(id));
+  if (p.equip.length > EQUIP_MAX) {
+    const keep = [], rest = [];
+    p.equip.forEach(id => { if (keep.length < EQUIP_MAX && !loadoutProblem([...keep, id])) keep.push(id); else rest.push(id); });
+    p.equip = keep; p.bag = p.bag.concat(rest);
+  }
 }
 
 // ---------- BOJ (v9): bossové na mapě, souboj se 3 kartami, PvP s 1 kartou ----------
@@ -1269,7 +1281,7 @@ function finishBossFight() {
     { const df = orcFx('dluh_korune'); if (df && df.v === 'boss' && !df.killed.includes(pidx(p))) { df.killed.push(pidx(p)); sm.push('👑 Dluh koruně splněn – na konci kola +10 🪙.'); } }
     sm.push(`Odměna: <b>+${r.gp} Grumpstone body, +${r.g} 🪙, +${r.xp} zk.</b>${r.halved ? ' <small>(🐉 Drakobijec: jen polovina)</small>' : ''}${lv}`);
     if (r.item && (FORCE_LOOT != null ? FORCE_LOOT : rnd(3) === 0)) { let f = freeItems([r.item]); if (!f.length) f = freeItems();
-      if (f.length) { const id = pick(f).id, it = ITEM_BY_ID[id], res = giveItem(p, id); sm.push(`Kořist: <b>${it.name}</b> (${TIER[it.tier].n})${res === 'equipped' ? ' – hned nasazeno' : res === 'full' ? ' – ' + FULL_TXT : ' – do brašny'}.`); } }
+      if (f.length) { const id = pick(f).id, it = ITEM_BY_ID[id], res = giveItem(p, id); sm.push(`Kořist: <b>${it.name}</b> (${TIER[it.tier].n})${res === 'equipped' ? ' – hned nasazeno' : res === 'full' ? ' – ' + FULL_TXT() : ' – do brašny'}.`); } }
     else if (r.item) sm.push('Předmět tentokrát nepadl (šance 1/3).');
     if (r.trophy) { p.gold += r.trophy.v; sm.push(`Trofej ${r.trophy.n} prodána za ${r.trophy.v} 🪙.`); }
     if (r.potion || (r.win_combat === 'potion' && ap === 'combat')) { p.potions = (p.potions || 0) + 1; sm.push('+1 léčivý lektvar.'); }
@@ -3563,7 +3575,7 @@ function aiLocValue(p, loc) {
     if (p.hp <= c.heal + 1 && (ab.includes('krcma') || (ab.includes('lecitel') && p.gold >= 1))) v = Math.max(v, 8 + (MAX_HP - p.hp) * 1.5);
     if (p.gold >= 3 && aiTrainOpt(p, ab)) v = Math.max(v, 7);
     if (ab.includes('mount') && !ABILITIES.mount.req(p) && !ABILITIES.mount.classLock(p)) v = Math.max(v, 9);
-    if (p.gold >= 3 && itemBonus(p).raw < ITEM_CAP && ab.some(a => ['kovarna', 'trziste', 'cerny_trh'].includes(a))) v = Math.max(v, 4);
+    if (p.gold >= 3 && p.equip.length < EQUIP_MAX && ab.some(a => ['kovarna', 'trziste', 'cerny_trh'].includes(a))) v = Math.max(v, 4);
     if (isMole(p) && (p.coal || 0) >= 2 && ab.includes('trziste')) v = Math.max(v, 3 + p.coal);
     if (stealReady(p) && ab.includes('trziste')) v = Math.max(v, 6);
     if (isShell(p) && ab.includes('krcma') && fatigueLeft(p) <= 2) v = Math.max(v, 11 - fatigueLeft(p)); // v23 Šnekryt: najíst se před únavou // v22 Rhina míří na tržiště, když může krást
@@ -3615,7 +3627,7 @@ function aiShopPick(p, aid, loc) {
     if (op.id.startsWith && op.id.startsWith('coal:')) { if (op.id === 'coal:all' || (p.coal || 0) === 1) { const v = 3 + (p.coal || 0); if (v > bv) { bv = v; best = op.id; } } return; }
     if (!op.item || a.req(p, loc, op.id)) return;
     const it = ITEM_BY_ID[op.item]; if (aid === 'trziste' && !op.id.startsWith('buy:')) return;
-    if (canWear(p, it) || p.equip.length >= EQUIP_MAX || equipConflict(p, it) || itemBonus(p).raw >= ITEM_CAP) return;
+    if (canWear(p, it) || p.equip.length >= EQUIP_MAX || equipConflict(p, it)) return;
     if (p.gold - op.price < 1 && p.hp < 7) return;
     const v = (it.tier === 'epic' ? 6 : it.tier === 'mid' ? 5 : 4) - (aid === 'cerny_trh' && p.side === 'good' ? 1 : 0);
     if (v > bv) { bv = v; best = op.id; } });
