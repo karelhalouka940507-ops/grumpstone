@@ -593,9 +593,9 @@ function makeDie(opts) {
   b.onclick = () => {
     if (b.disabled) return; b.disabled = true;
     if (NET.role === 'guest') { // online host: hodí hostitel, výsledek přijde se stavem hry
-      opts.onRoll(0); w.classList.add('rolling'); cap.textContent = 'Kostka se kutálí… (hází hostitel)'; let k = 0;
+      opts.onRoll(0); w.classList.add('rolling'); cap.textContent = 'Kostka se kutálí… (hází hostitel)'; if (window.Juice) Juice.play('dice'); let k = 0;
       const tt = setInterval(() => { if (!b.isConnected || ++k > 40) { clearInterval(tt); return; } b.innerHTML = dieSVG(1 + rnd(6), pick(DIE_RUNES), pick(DIE_RUNES)); }, 90); return; }
-    const v = nextRoll(); w.classList.add('rolling'); cap.textContent = 'Kostka se kutálí…';
+    const v = nextRoll(); w.classList.add('rolling'); cap.textContent = 'Kostka se kutálí…'; if (window.Juice) Juice.play('dice');
     let n = 0;
     const t = setInterval(() => {
       b.innerHTML = dieSVG(1 + rnd(6), pick(DIE_RUNES), pick(DIE_RUNES));
@@ -1133,8 +1133,8 @@ function drawCards(p, n) {
   return shuffle(pool).slice(0, n).map(cardLite);
 }
 function bossBar(b, st) {
-  return `<div class="cb-bars"><div class="cb-bar sh" title="Štíty"><i style="width:${st.sh / b.sh * 100}%"></i><span>🛡️ Štíty ${Math.max(0, st.sh)}/${b.sh}</span></div>
-    <div class="cb-bar hp" title="Životy"><i style="width:${Math.max(0, st.hp) / b.hp * 100}%"></i><span>❤️ Životy ${Math.max(0, st.hp)}/${b.hp}</span></div></div>`;
+  return `<div class="cb-bars"><div class="cb-bar sh" data-juice="boss-sh" data-v="${st.sh}" data-max="${b.sh}" title="Štíty"><i style="width:${st.sh / b.sh * 100}%"></i><span>🛡️ Štíty ${Math.max(0, st.sh)}/${b.sh}</span></div>
+    <div class="cb-bar hp" data-juice="boss-hp" data-v="${st.hp}" data-max="${b.hp}" title="Životy"><i style="width:${Math.max(0, st.hp) / b.hp * 100}%"></i><span>❤️ Životy ${Math.max(0, st.hp)}/${b.hp}</span></div></div>`;
 }
 function bossInfoHTML(b) {
   const st = bossState(b.id);
@@ -1177,13 +1177,13 @@ function renderCombat() {
   const F = C.F, b = BOSS_BY_ID[C.boss], p = cur(), st = { sh: F.boss.sh, hp: F.boss.hp };
   const c = F.done ? F.cards[F.r - 1] : F.cards[F.r];
   box.innerHTML = `<div class="cb-top">
-      <div class="cb-boss"><img src="${b.image}" alt="${b.name}">${C.finale ? '<div class="cb-fin">🏁 FINÁLNÍ VÝZVA – boss 3. stupně</div>' : ''}<div class="cb-name">👹 ${b.name}</div><div class="cb-desc">${b.desc}</div>
+      <div class="cb-boss" data-juice="boss"><img src="${b.image}" alt="${b.name}">${C.finale ? '<div class="cb-fin">🏁 FINÁLNÍ VÝZVA – boss 3. stupně</div>' : ''}<div class="cb-name">👹 ${b.name}</div><div class="cb-desc">${b.desc}</div>
         <div class="cb-tier t${b.tier}">${TIER_NAME[b.tier]} · ${focusName(b)}</div>${bossBar(b, st)}
         <div class="cb-stats">${APPROACH_NAME[F.hero.approach]}: obrana ${F.boss.deff.join('/')} · útok ${F.boss.atk.join('/')} + 🎲</div>${specHTML(b)}</div>
       <div class="cb-card">${c ? `<img id="cb-card-img" src="${cardImg(c)}" alt="${c.name}" title="${c.name}">${c.txt ? `<div class="cb-cardtxt">✨ ${c.txt}</div>` : ''}` : ''}
         <div class="cb-cardrow">${F.cards.map((x, i) => `<span class="cb-mini ${i < F.r ? 'used' : i === F.r && !F.done ? 'now' : ''}" title="${x.name} (+${x.att}/+${x.deff})${x.once ? ' · 1× za hru' : ''}${x.txt ? ' – ' + x.txt : ''}">${i + 1}. ${x.name}${x.once ? ' ①' : ''}</span>`).join('')}</div></div>
-      <div class="cb-hero"><img src="${ASSETS[heroById(p.hero).img]}" alt=""><div class="cb-name">${p.name}</div>
-        <div class="cb-bars"><div class="cb-bar hp hero"><i style="width:${F.hero.hp / MAX_HP * 100}%"></i><span>❤️ ${F.hero.hp}/${MAX_HP}</span></div></div>
+      <div class="cb-hero" data-juice="hero"><img src="${ASSETS[heroById(p.hero).img]}" alt=""><div class="cb-name">${p.name}</div>
+        <div class="cb-bars"><div class="cb-bar hp hero" data-juice="hero-hp" data-v="${F.hero.hp}" data-max="${MAX_HP}"><i style="width:${F.hero.hp / MAX_HP * 100}%"></i><span>❤️ ${F.hero.hp}/${MAX_HP}</span></div></div>
         <div class="cb-stats">Útok: ${F.hero.atkName} <b>${F.hero.atk}</b>${F.hero.focus ? ` (+${F.hero.focus} zaměření)` : ''}<br>Obrana <b>${F.hero.def}</b>${F.m.def ? ` +${F.m.def}` : ''}${F.m.buffer ? ` · pohltí ${F.m.buffer}` : ''}${F.m.dodge ? ' · 💨 úhyb' : ''}</div></div></div>
     <div class="cb-log" id="cb-log">${F.log.map(l => `<div>${l}</div>`).join('')}</div>`;
   const act = el('div', 'cb-act');
@@ -1201,9 +1201,11 @@ function renderCombat() {
   }
   box.appendChild(act);
   const lg = $('cb-log'); lg.scrollTop = lg.scrollHeight;
+  if (window.Juice) Juice.afterCombat($('combat-body'));
 }
 function combatRoll(v) {
   const C = S.combat; if (!C || C.F.done) return;
+  if (window.Juice) Juice.play('slash');
   const F = C.F, br = nextRoll(), ad = nextRoll(), xd = nextRoll();
   GSCombat.round(F, v, br, ad, xd);
   if (F.done) finishBossFight();
@@ -1324,17 +1326,19 @@ function maybeFleeAsk() {
 const fighter = (p, c) => ({ name: p.name, hp: p.hp, atk: stat(p, atkKeyOf(p)) - (atkKeyOf(p) === 'boj' ? fightBoj(p) : 0), atkName: STAT_NAME[atkKeyOf(p)], def: stat(p, 'obr'), card: c, town: isSettlement(BY_ID[p.loc]), evil: p.side === 'evil', vampire: roleOf(p) === 'vampire' });
 function renderPvp() {
   const C = S.combat, A = S.players[C.a], B = S.players[C.b], box = $('combat-body');
-  const side = (p, c) => `<div class="cb-pvp-side"><img class="cb-por" src="${ASSETS[heroById(p.hero).img]}" alt=""><div class="cb-name">${p.name}</div><div class="cb-stats">❤️ ${p.hp}/${MAX_HP} · ${STAT_NAME[atkKeyOf(p)]} ${stat(p, atkKeyOf(p))} · Obrana ${stat(p, 'obr')}</div>
+  const side = (p, c, tag) => `<div class="cb-pvp-side" data-juice="${tag}"><img class="cb-por" src="${ASSETS[heroById(p.hero).img]}" alt=""><div class="cb-name">${p.name}</div><div class="cb-bars"><div class="cb-bar hp hero" data-juice="${tag}-hp" data-v="${p.hp}" data-max="${MAX_HP}"><i style="width:${p.hp / MAX_HP * 100}%"></i><span>❤️ ${p.hp}/${MAX_HP}</span></div></div><div class="cb-stats">${STAT_NAME[atkKeyOf(p)]} ${stat(p, atkKeyOf(p))} · Obrana ${stat(p, 'obr')}</div>
     <img class="cb-pvp-card" src="${cardImg(c)}" alt="${c.name}" title="${c.name}"><div class="cb-stats"><b>${c.name}</b> (+${c.att} / +${c.deff})${c.once ? ' · ① 1× za hru' : ''}${c.txt ? `<br><small>✨ ${c.txt}</small>` : ''}</div></div>`;
-  box.innerHTML = `<h3 class="cb-h">${C.finale ? `🏁 FINÁLNÍ SOUBOJ o vítězství – výměna ${C.ex}` : `⚔️ Souboj hrdinů – ${BY_ID[A.loc].name}`}</h3><div class="cb-pvp">${side(A, C.ca)}<div class="cb-vs">VS</div>${side(B, C.cb)}</div>
+  box.innerHTML = `<h3 class="cb-h">${C.finale ? `🏁 FINÁLNÍ SOUBOJ o vítězství – výměna ${C.ex}` : `⚔️ Souboj hrdinů – ${BY_ID[A.loc].name}`}</h3><div class="cb-pvp">${side(A, C.ca, "a")}<div class="cb-vs">VS</div>${side(B, C.cb, "b")}</div>
     <div class="cb-log" id="cb-log">${C.lines.map(l => `<div>${l}</div>`).join('')}</div>`;
   const act = el('div', 'cb-act');
   if (!C.done) act.appendChild(makeDie({ id: 'cb-die', wrapId: 'cb-die-wrap', label: C.finale ? `👆 Klepni a hoď – ${A.name} útočí první` : `👆 Klepni a hoď (${B.name} hází současně)`, onRoll: v => pvpRoll(v) }));
   else { act.appendChild(el('div', 'cb-result', C.summary)); const ok = el('button', 'btn btn-gold', 'Pokračovat'); ok.id = 'cb-close'; ok.onclick = () => closeCombat(); act.appendChild(ok); }
   box.appendChild(act);
+  if (window.Juice) Juice.afterCombat(box);
 }
 function pvpRoll(v) {
   const C = S.combat; if (!C || C.done) return;
+  if (window.Juice) Juice.play('slash');
   if (C.finale) return finaleRoll(v);
   const A = S.players[C.a], B = S.players[C.b], rb = nextRoll();
   const r = GSCombat.pvp(fighter(A, C.ca), fighter(B, C.cb), v, rb);
@@ -1618,6 +1622,7 @@ function flyTo(id) {
   if (!BY_ID[id]) return;
   const why = flyWhy(p, id); if (why) { toast(why); return; }
   const from = BY_ID[p.loc];
+  if (window.Juice) { Juice._move = Juice._move || {}; Juice._move[pidx(p)] = { from: from.id, to: id, kind: 'fly' }; }
   S.flown = true; S.usedN = (S.usedN || 0) + 1; p.loc = id; S.steps++; lastResult = null;
   S.canUse = usesLeft() > 0; S.lock = S.canUse ? null : 'cap';
   addLog(`🪽 ${p.name} roztáhl křídla a teleportoval se: ${from.name} → ${BY_ID[id].name} (stálo to pochod a jedno vyhodnocení lokace${S.canUse ? '' : ' – tady už akci nevyužije'}).`);
@@ -1950,6 +1955,7 @@ function renderTop() {
   $('btn-stay').disabled = S.steps >= MAXST();
 }
 
+let juiceKeptPawns = [];
 function renderBoardState() {
   const r = reachable(), here = cur().loc;
   document.querySelectorAll('.token').forEach(t => {
@@ -1967,7 +1973,10 @@ function renderBoardState() {
     l.classList.toggle('tunnel', !!tun);
   });
   // pěšáci + bossové
-  const pw = $('pawns'); pw.innerHTML = '';
+  const pw = $('pawns');
+  juiceKeptPawns = [...pw.querySelectorAll('.pawn[data-pi]')];
+  juiceKeptPawns.forEach(d => d.remove());
+  pw.innerHTML = ''; // v33: hráčské figurky se odloží a vrátí – animace chůze přežije překreslení
   activeBosses().forEach(b => { const st = bossState(b.id); const pl = BY_ID[st.loc]; if (!pl) return;
     const d = el('div', `boss-tok t${b.tier}`); d.style.backgroundImage = `url(${b.token})`; d.dataset.boss = b.id;
     d.style.left = ((pl.x - 30) / MAP_W * 100) + '%'; d.style.top = ((pl.y + 26) / MAP_H * 100) + '%';
@@ -1992,26 +2001,56 @@ function renderBoardState() {
     d.style.left = (sh.x / MAP_W * 100) + '%'; d.style.top = (sh.y / MAP_H * 100) + '%';
     d.title = ok ? `⛵ ${sh.n} – nalodit se (${shipCostTxt(me)}) na celé kolo` : `${sh.n}: ${shipWhy(me, sid)}`; d.setAttribute('aria-label', sh.n);
     d.disabled = !ok; d.onclick = e => { e.stopPropagation(); if (ok) openShipModal(sid); }; pw.appendChild(d); });
-  const groups = {};
-  S.players.forEach((p, i) => (groups[p.loc] = groups[p.loc] || []).push(i));
-  Object.entries(groups).forEach(([loc, idx]) => {
-    const pl = BY_ID[loc];
-    idx.forEach((i, k) => {
-      const p = S.players[i], h = HEROES.find(x => x.id === p.hero);
-      const ang = -Math.PI / 2 + (k - (idx.length - 1) / 2) * 1.2;
-      const R = 44;
-      const d = el('div', 'pawn' + (i === S.cur ? ' active' : ''));
-      d.style.borderColor = p.color; d.style.backgroundImage = `url(${ASSETS[h.img]})`;
-      d.style.left = ((pl.x + Math.cos(ang) * R + 22) / MAP_W * 100) + '%';
-      d.style.top = ((pl.y + Math.sin(ang) * R) / MAP_H * 100) + '%';
-      d.title = `${p.name} (${h.name})${hasMount(p) ? ' · ' + mountName(p) : ''}${shipOf(p) ? ' · ⛵ ' + SHIPS[shipOf(p)].n : ''}`;
-      if (shipOf(p)) { const sb = el('i', 'pawn-ship'); sb.style.backgroundImage = `url(${SHIPS[shipOf(p)].tok})`; d.appendChild(sb); }
-      if (mountOf(p)) { const mb = el('i', 'pawn-mount'); mb.style.backgroundImage = `url(${MOUNTS[mountOf(p)].tok})`; d.appendChild(mb); }
-      if (isShell(p) && fatigueLeft(p) <= 1) { const fb = el('i', 'pawn-fat'); fb.textContent = '😴'; fb.title = 'Únava příští kolo – do krčmy!'; d.appendChild(fb); }
-      if (stealReady(p)) { const sb = el('i', 'pawn-steal'); sb.textContent = '🤏💰'; sb.title = 'Krádež na Tržišti připravena'; d.appendChild(sb); d.title += ' · 🤏💰 krádež připravena'; }
-      pw.appendChild(d);
-    });
+  renderHeroPawns();
+}
+function pawnSpot(i, loc, lone) {
+  const pl = BY_ID[loc]; if (!pl) return { left: '0%', top: '0%' };
+  const here = lone ? [i] : S.players.map((q, j) => q.loc === loc ? j : -1).filter(j => j >= 0);
+  const k = Math.max(0, here.indexOf(i)), ang = -Math.PI / 2 + (k - (here.length - 1) / 2) * 1.2, R = 44;
+  return { left: ((pl.x + Math.cos(ang) * R + 22) / MAP_W * 100) + '%', top: ((pl.y + Math.sin(ang) * R) / MAP_H * 100) + '%' };
+}
+function fillPawn(d, i) {
+  const p = S.players[i], h = HEROES.find(x => x.id === p.hero);
+  d.className = 'pawn' + (i === S.cur ? ' active' : '') + (d.classList.contains('pawn-walk') ? ' pawn-walk' : '');
+  d.dataset.pi = i; d.style.borderColor = p.color; d.style.backgroundImage = `url(${ASSETS[h.img]})`;
+  d.title = `${p.name} (${h.name})${hasMount(p) ? ' · ' + mountName(p) : ''}${shipOf(p) ? ' · ⛵ ' + SHIPS[shipOf(p)].n : ''}`;
+  d.innerHTML = '';
+  if (shipOf(p)) { const sb = el('i', 'pawn-ship'); sb.style.backgroundImage = `url(${SHIPS[shipOf(p)].tok})`; d.appendChild(sb); }
+  if (mountOf(p)) { const mb = el('i', 'pawn-mount'); mb.style.backgroundImage = `url(${MOUNTS[mountOf(p)].tok})`; d.appendChild(mb); }
+  if (isShell(p) && fatigueLeft(p) <= 1) { const fb = el('i', 'pawn-fat'); fb.textContent = '😴'; fb.title = 'Únava příští kolo – do krčmy!'; d.appendChild(fb); }
+  if (stealReady(p)) { const sb = el('i', 'pawn-steal'); sb.textContent = '🤏💰'; sb.title = 'Krádež na Tržišti připravena'; d.appendChild(sb); d.title += ' · 🤏💰 krádež připravena'; }
+}
+function renderHeroPawns() { // v33: žetony zůstanou v #pawns (testy i animace), jen se nepřepisují
+  const box = $('pawns') || $('heroes'); if (!box) return;
+  if (!S || !S.players) { box.querySelectorAll('.pawn').forEach(d => d.remove()); return; }
+  const keep = new Set();
+  S.players.forEach((p, i) => {
+    keep.add(String(i));
+    let d = box.querySelector(`.pawn[data-pi="${i}"]`) || (juiceKeptPawns || []).find(x => x.dataset.pi === String(i));
+    if (!d) { d = el('div', 'pawn'); }
+    if (d.parentNode !== box) box.appendChild(d);
+    fillPawn(d, i);
+    const dest = pawnSpot(i, p.loc, false);
+    const mv = window.Juice && Juice._move && Juice._move[i];
+    const from = mv && mv.from, to = mv && mv.to === p.loc ? p.loc : (Juice._at && Juice._at[i] !== p.loc ? Juice._at[i] : null);
+    const start = from || (Juice._at && Juice._at[i] !== p.loc ? Juice._at[i] : null);
+    if (window.Juice) { Juice._at = Juice._at || {}; Juice._at[i] = p.loc; if (mv && mv.to === p.loc) delete Juice._move[i]; }
+    if (start && start !== p.loc && window.Juice && !Juice.reduced()) {
+      const kind = (mv && mv.kind) || 'land';
+      let ids = (kind === 'fly' || kind === 'hitch') ? [start, p.loc] : Juice.pathBetween(ADJ, BY_ID, start, p.loc, 80);
+      if (ids.length > 8) ids = [start, p.loc];
+      const spots = ids.map((id, n) => pawnSpot(i, id, n < ids.length - 1));
+      spots[spots.length - 1] = dest;
+      const fast = (typeof aiDelay === 'number' && aiDelay <= 150 && isAI(p)) || (NET.role && !myTurnNet());
+      const step = fast ? 160 : 300;
+      Juice.lastPath = { i, ids, kind };
+      Juice.walkEl(i, d, spots, step, () => Juice.play('step'));
+    } else if (!(window.Juice && Juice.walking[i])) {
+      d.style.left = dest.left; d.style.top = dest.top;
+    }
   });
+  [...box.querySelectorAll('.pawn')].forEach(d => { if (!keep.has(d.dataset.pi)) d.remove(); });
+  juiceKeptPawns = [];
 }
 
 function renderPlayers() {
@@ -2037,14 +2076,14 @@ function renderPlayers() {
   });
 }
 
-function addLog(t, round) { S.log.push({ t, r: !!round }); if (S.log.length > 200) S.log.shift(); }
+function addLog(t, round) { S.log.push({ t, r: !!round }); if (S.log.length > 200) S.log.shift(); if (window.Juice) Juice.notify(t); } // v33 hlášky i pro ostatní hráče (log jde online se stavem)
 function renderLog() {
   const ol = $('log'); ol.innerHTML = '';
   S.log.slice().reverse().forEach(e => ol.appendChild(el('li', e.r ? 'r' : '', e.t)));
 }
 
 let toastT = 0;
-function toast(t) { const d = $('toast'); d.textContent = t; d.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => d.classList.remove('show'), 2200); }
+function toast(t) { if (window.Juice) { Juice.notify(t); return; } const d = $('toast'); d.textContent = t; d.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => d.classList.remove('show'), 2200); }
 
 function centerOnActive() {
   const w = $('board-scroll'), b = $('board'), p = BY_ID[cur().loc];
@@ -2170,7 +2209,8 @@ function finaleRoll(v) {
 function declareWinner(p, note) {
   S.over = S.over || { winner: S.players.indexOf(p), round: S.round, note }; save(); renderAll(); showVictory();
 }
-function showVictory() {
+function showVictory() { if (window.Juice) Juice.play('victory');
+
   if (!S || !S.over) return; const w = S.players[S.over.winner], h = heroById(w.hero);
   let v = $('victory'); if (v) v.remove();
   v = el('div', ''); v.id = 'victory';
@@ -2228,6 +2268,7 @@ function moveTo(id) {
   if (S.steps >= MAXST()) return;
   const kind = moveKind(p, id); if (!kind) { const w = seaWhy(p, id); if (w) toast(w); return; }
   const from = BY_ID[p.loc];
+  if (window.Juice) { Juice._move = Juice._move || {}; Juice._move[pidx(p)] = { from: from.id, to: id, kind }; }
   p.loc = id; S.steps++; S.canUse = true; S.lock = null; lastResult = null;
   if (kind === 'hitch') { // nouzový stop = zdržení: pochody končí, akce lokace jen pokud v tahu ještě žádná nebyla
     S.hitched = true; S.noMount = true; S.steps = MAXST(); S.canUse = !S.acted; S.lock = S.acted ? 'hitch' : null;
@@ -2512,7 +2553,7 @@ function orcAct(kind, a, b) {
   if (kind === 'choose' && O.ask && O.ask.k !== 'contrib') { orcChoose(a); return aiKick(); }
   if (kind === 'toggle' && O.ask && O.ask.k === 'contrib') { if (b && (S.players[a].gp || 0) < 1) return; O.ask.set[a] = !!b; orcContribCheck(); return after(); }
   if (kind === 'fight' && O.stage === 'inv') { invStart(); return after(); }
-  if (kind === 'roll' && O.stage === 'inv') { invRoll(a); return after(); }
+  if (kind === 'roll' && O.stage === 'inv') { if (window.Juice) Juice.play('slash'); invRoll(a); return after(); }
   if (kind === 'next' && O.stage === 'inv') { const f = O.inv && O.inv.fight; if (f && f.done) { O.inv.fight = null; invNext(); } return after(); }
   if (kind === 'ok') { orcOk(); aiKick(); }
 }
@@ -2550,6 +2591,7 @@ function renderOrc() {
   const nb = $('orc-next'); if (nb) nb.onclick = () => orcAct('next');
   const ds = $('orc-die-slot'); if (ds) { const I = O.inv, F = I.fight.F; ds.appendChild(makeDie({ id: 'orc-die', wrapId: 'orc-die-wrap', label: `👆 ${S.players[I.fight.pi].name} – kolo ${F.r + 1}/${F.cards.length}: klepni a hoď (orkové hází současně)`, onRoll: v => orcAct('roll', v) })); }
   const lg = $('inv-log'); if (lg) lg.scrollTop = lg.scrollHeight;
+  if (window.Juice) Juice.afterCombat($('orc'));
   o.querySelectorAll('.orc-opt').forEach(b => b.onclick = () => { const v = b.dataset.v; orcAct('choose', /^\d+$/.test(v) ? +v : v); });
   o.querySelectorAll('.orc-tg').forEach(b => b.onclick = () => orcAct('toggle', +b.dataset.i, b.dataset.v === '1'));
 }
@@ -2557,7 +2599,7 @@ function invArmyHTML(I) {
   const pct = (a, b) => b ? Math.max(0, a) / b * 100 : 0;
   return `<div class="inv-card"><img src="${ORC_IMG.invaze}" alt="Orčí invaze – boj"><div class="inv-badges"><span class="ib sh" title="Štíty armády">🛡️ ${I.maxSh}</span><span class="ib hp" title="Životy armády">❤️ ${I.maxHp}</span><span class="ib sw" title="Útok po kolech">⚔️ ${I.atk.join('/')}</span></div>
     <div class="inv-cap">🪓 Orčí armáda · ${TIER_NAME[I.t]} × ${I.n} ${I.n >= 5 ? 'hráčů' : 'hráči'}</div></div>
-    <div class="cb-bars"><div class="cb-bar sh"><i style="width:${pct(I.sh, I.maxSh)}%"></i><span>🛡️ Štíty ${I.sh}/${I.maxSh}</span></div><div class="cb-bar hp"><i style="width:${pct(I.hp, I.maxHp)}%"></i><span>❤️ Životy ${I.hp}/${I.maxHp}</span></div></div>
+    <div class="cb-bars"><div class="cb-bar sh" data-juice="inv-sh" data-v="${I.sh}" data-max="${I.maxSh}"><i style="width:${pct(I.sh, I.maxSh)}%"></i><span>🛡️ Štíty ${I.sh}/${I.maxSh}</span></div><div class="cb-bar hp" data-juice="inv-hp" data-v="${I.hp}" data-max="${I.maxHp}"><i style="width:${pct(I.hp, I.maxHp)}%"></i><span>❤️ Životy ${I.hp}/${I.maxHp}</span></div></div>
     <div class="cb-stats inv-stats">Obrana po kolech <b>${I.deff.join(' / ')}</b> · Útok <b>${I.atk.join(' / ')}</b> + 🎲<br><small>1 boss ${TIER_NAME[I.t]} (průměr, průměrný level hrdinů ${fmtT(I.avgL)}): 🛡️ ${I.one.sh} · ❤️ ${I.one.hp} → × ${I.n} hráčů</small></div>`;
 }
 function invTeamHTML(I) {
@@ -2577,7 +2619,7 @@ function invSideHTML(O, wait) {
   const f = I.fight; if (!f) return wait('…');
   const F = f.F, p = P[f.pi], c = F.done ? F.cards[F.r - 1] : F.cards[F.r];
   return `<div class="inv-fight"><div class="inv-fh"><img class="inv-hero" src="${ASSETS[heroById(p.hero).img]}" alt=""><div><div class="cb-name">${p.name}</div>
-      <div class="cb-bars"><div class="cb-bar hp hero"><i style="width:${Math.max(0, F.hero.hp) / MAX_HP * 100}%"></i><span>❤️ ${F.hero.hp}/${MAX_HP}</span></div></div>
+      <div class="cb-bars"><div class="cb-bar hp hero" data-juice="inv-hero-hp" data-v="${F.hero.hp}" data-max="${MAX_HP}"><i style="width:${Math.max(0, F.hero.hp) / MAX_HP * 100}%"></i><span>❤️ ${F.hero.hp}/${MAX_HP}</span></div></div>
       <div class="cb-stats">Útok: ${F.hero.atkName} <b>${F.hero.atk}</b> · Obrana <b>${F.hero.def}</b> · 🧪 lektvary zakázány</div></div>
       ${c ? `<img class="inv-cardimg" src="${cardImg(c)}" alt="${c.name}" title="${c.name}">` : ''}</div>
     ${f.noDmg ? '<div class="inv-note">💬 Mimo město a vesnici – bez podpory domobrany dává 0 zranění.</div>' : ''}
@@ -3763,7 +3805,9 @@ function netGuestMsg(m) {
     setupTab = m.you; if (!$('screen-setup').classList.contains('active') && !(S && $('screen-game').classList.contains('active'))) show('screen-setup'); renderSetup(); return; }
   if (m.t === 'state') {
     const first = !S || !S.online || !$('screen-game').classList.contains('active');
+    const prevLog = S && S.log ? S.log.slice() : [];
     S = JSON.parse(m.json); sanitizeItems(); NET.ui = m.ui || {}; NET.onList = m.on || [];
+    if (window.Juice && !first) Juice.netLogs(prevLog, S.log);
     if (first) { panelLoc = null; startGame(); }
     netSync();
   }
@@ -4103,7 +4147,8 @@ function bind() {
   $('btn-zoom-out').onclick = () => setZoom(zoom - 0.5);
   $('btn-labels').onclick = () => $('board').classList.toggle('hide-labels');
   $('btn-here').onclick = () => centerOnActive();
-  $('btn-menu').onclick = () => $('menu').classList.remove('hidden');
+  $('btn-menu').onclick = () => { $('menu').classList.remove('hidden'); if (window.Juice) Juice.syncUi(); };
+  if (window.Juice) Juice.boot();
   $('menu-close').onclick = () => $('menu').classList.add('hidden');
   $('menu-new').onclick = () => { netLeave(); aiGen++; clearTimeout(aiTimer); document.body.classList.remove('ai-turn'); if ($('ai-bar')) $('ai-bar').classList.add('hidden'); $('menu').classList.add('hidden'); $('npc').classList.add('hidden'); closePanel(true); initSetup(); show('screen-setup'); };
   $('menu-title').onclick = () => { netLeave(); aiGen++; clearTimeout(aiTimer); document.body.classList.remove('ai-turn'); if ($('ai-bar')) $('ai-bar').classList.add('hidden'); $('menu').classList.add('hidden'); $('npc').classList.add('hidden'); closePanel(true); initTitle(); show('screen-title'); };
@@ -4112,6 +4157,6 @@ function bind() {
 }
 
 bind(); initTitle();
-window.GS = { get NET() { return NET; }, charmOn, charmTgt, charmMage, ctrlIdx, charmTargets, charmEnd: () => charmEnd(), CHARM_TYPES, buyTitle: v => buyTitle(v), inBed, claimsNow, claimAt, claimHit, titleCan, titleElig, titleOwners, orcAct: (k, a, b) => orcAct(k, a, b), forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), flyTo: id => flyTo(id), flyWhy, isFlyer, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
+window.GS = { get NET() { return NET; }, get Juice() { return window.Juice; }, pawnSpot, renderHeroPawns, MAP_W, MAP_H, renderCombat, openCombat, charmOn, charmTgt, charmMage, ctrlIdx, charmTargets, charmEnd: () => charmEnd(), CHARM_TYPES, buyTitle: v => buyTitle(v), inBed, claimsNow, claimAt, claimHit, titleCan, titleElig, titleOwners, orcAct: (k, a, b) => orcAct(k, a, b), forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), flyTo: id => flyTo(id), flyWhy, isFlyer, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
 Object.assign(window.GS, { sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight }); // v22/v23 – pro testy
 })();

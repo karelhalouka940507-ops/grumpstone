@@ -673,3 +673,35 @@ body:has(#combat:not(.hidden)) .ai-bar:not(.idle),body:has(#panel:not(.hidden)) 
 .charm-bar img{width:38px;height:38px;border-radius:8px;object-fit:cover}
 .charm-bar.hidden{display:none}
 body.charm-on #board-wrap,body.charm-on .board-wrap{box-shadow:inset 0 0 0 4px #8b4fd8}
+
+/* v33 šťáva: hlášky, souboj, chůze, zvuky */
+#juice-toasts{position:absolute;left:12px;bottom:14px;z-index:70;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(380px,72%);align-items:flex-start}
+.juice-toast{background:rgba(20,12,6,.92);border:2px solid var(--gold);color:var(--gold2);padding:7px 12px;border-radius:10px;font-size:13.5px;line-height:1.3;box-shadow:0 4px 14px #0008;opacity:0;transform:translateY(8px);animation:juice-in .25s ease-out forwards}
+.juice-toast.ok{border-color:#8bd16a;color:#e8ffd8}
+.juice-toast.bad{border-color:#e07060;color:#ffd4cc}
+.juice-toast.out{animation:juice-out .25s ease-in forwards}
+@keyframes juice-in{to{opacity:1;transform:none}}
+@keyframes juice-out{to{opacity:0;transform:translateY(8px)}}
+.cb-bar{position:relative}
+.cb-bar i.fill{z-index:1;transition:width .28s ease-out}
+.cb-bar i.ghost{z-index:0;background:rgba(255,255,255,.32);transition:width .7s ease-out}
+.cb-bar.hp i.ghost{background:rgba(255,90,70,.42)}
+.cb-bar.hero i.ghost{background:rgba(160,255,140,.42)}
+.cb-hero,.cb-boss,.cb-pvp-side,.inv-fh,.inv-card{position:relative}
+.cb-float{position:absolute;left:50%;top:8px;z-index:8;font-weight:800;font-size:22px;line-height:1;pointer-events:none;text-shadow:0 1px 2px #000,0 0 8px #0008;animation:juice-float .9s ease-out forwards}
+.cb-float.dmg{color:#ff5a4a}
+.cb-float.heal{color:#6cff7a}
+@keyframes juice-float{0%{transform:translate(-50%,8px);opacity:1}100%{transform:translate(-50%,-38px);opacity:0}}
+.juice-shake{animation:juice-shake .35s ease-in-out}
+@keyframes juice-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px) rotate(-1.2deg)}40%{transform:translateX(6px) rotate(1.2deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.juice-flash{animation:juice-flash .35s ease}
+@keyframes juice-flash{0%{filter:brightness(1.8) saturate(1.4);box-shadow:0 0 18px 4px rgba(255,40,30,.7)}100%{filter:none;box-shadow:none}}
+#heroes{position:absolute;inset:0;pointer-events:none;z-index:6}
+#heroes .pawn{pointer-events:auto;will-change:left,top}
+.pawn-walk{z-index:8;filter:drop-shadow(0 4px 4px #0008)}
+.juice-vol{display:flex;align-items:center;gap:8px}
+.juice-vol input[type=range]{flex:1;accent-color:#d9b25a}
+@media (prefers-reduced-motion: reduce){
+  .juice-toast,.cb-float,.juice-shake,.juice-flash,.pawn,.cb-bar i,.token.reach{animation:none!important;transition:none!important}
+  .juice-toast{opacity:1;transform:none}
+}

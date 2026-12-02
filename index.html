@@ -72,6 +72,7 @@
         <svg id="paths" viewBox="0 0 1600 895" preserveAspectRatio="none"></svg>
         <div id="tokens"></div>
         <div id="pawns"></div>
+        <div id="heroes"></div>
       </div>
      </div>
       <div id="board-tools">
@@ -81,6 +82,7 @@
         <button id="btn-here" class="btn btn-dark btn-round" title="Kde stojím">◎</button>
       </div>
       <div id="toast"></div>
+      <div id="juice-toasts" aria-live="polite"></div>
     </div>
     <aside id="side">
       <button id="btn-trade" class="btn btn-dark btn-sm trade-btn" title="Obchod s ostatními hráči">🤝 Obchod mezi hráči</button>
@@ -234,6 +236,10 @@
     <button id="menu-new" class="btn btn-dark">Nová hra</button>
     <button id="menu-title" class="btn btn-dark">Úvodní obrazovka</button>
     <button id="menu-help" class="btn btn-dark">Nápověda / pravidla</button>
+    <div class="juice-vol" id="juice-vol-row">
+      <button id="menu-mute" class="btn btn-dark" type="button" title="Zapnout nebo ztlumit zvuky" aria-pressed="false">🔊 Zvuky</button>
+      <input id="menu-vol" type="range" min="0" max="100" value="65" aria-label="Hlasitost zvuků">
+    </div>
     <button id="menu-npc" class="btn btn-dark">NPC karty: zapnuto</button>
     <button id="menu-install" class="btn btn-dark hidden">📲 Nainstalovat hru</button>
     <button id="menu-close" class="btn btn-gold">Zavřít</button>
@@ -249,6 +255,7 @@
 <script src="combat_data.js"></script>
 <script src="combat.js"></script>
 <script src="events.js"></script>
+<script src="juice.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
