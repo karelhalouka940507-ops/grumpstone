@@ -216,10 +216,12 @@
     let att = h.atk + (noCard ? 0 : c.att) + m.att, def = h.def + c.deff + m.def, extraNote = [];
     if (noCard) extraNote.push('bez bonusu karty (pirátská finta)');
     if (h.focus) { att += h.focus; extraNote.push(`zaměření +${h.focus}`); }
+    if (h.eggPen) extraNote.push(`🥚 vajíčko −${h.eggPen} (už v Boji)`); // v37 Zyrasha: tíha nevyzvednutého vajíčka
     const buff = fx1(c, 'buff'); if (buff) { m.att += buff.att; m.def += buff.def; att += buff.att; def += buff.def; L.push(`✨ Do konce boje +${buff.att} útok, +${buff.def} obrana.`); }
     const rest = fx1(c, 'rest'); if (rest) { m.att += rest.att; m.def += rest.def; att += rest.att; def += rest.def; L.push(`✨ Do konce boje ${rest.att ? '+' + rest.att + ' útok, ' : ''}+${rest.def} obrana.`); }
     has(c, 'lowhp').forEach(f => { if (h.hp < f.below && !m.lowhp[c.id]) { m.lowhp[c.id] = 1; m.att += f.v; att += f.v; L.push(`🩸 Pod ${f.below} životy: +${f.v} útok do konce boje.`); } });
     const vb = fx1(c, 'vsboss'); if (vb) { att += vb.v; extraNote.push(`proti bossovi +${vb.v}`); }
+    const apl = fx1(c, 'atk_plus'); if (apl) { att += apl.v; extraNote.push(`${c.name} +${apl.v} k Boji`); } // v37 Zyrasha: Ocasový protiútok
     const buf = has(c, 'buffer').reduce((a, f) => a + f.v, 0); if (buf) { m.buffer += buf; L.push(`🛡️ Pohltíš prvních ${buf} zranění v tomto boji.`); }
     const gg = fx1(c, 'gain_gold'); if (gg && gg.v) { F.delta.gold += gg.v; L.push(`🪙 ${c.name}: +${gg.v} zlaťák.`); }
     if (fx1(c, 'dodge')) { m.dodge++; L.push('💨 Jednomu celému útoku bosse uhneš.'); }
@@ -359,7 +361,7 @@
     const L = [];
     const side = (x, y, r) => {
       const c = x.card, yc = y.card;
-      let att = x.atk + c.att + (fx1(c, 'buff') ? fx1(c, 'buff').att : 0) + (fx1(c, 'rest') ? fx1(c, 'rest').att : 0) + (fx1(c, 'opener') ? fx1(c, 'opener').v : 0);
+      let att = x.atk + c.att + (fx1(c, 'atk_plus') ? fx1(c, 'atk_plus').v : 0) + (fx1(c, 'buff') ? fx1(c, 'buff').att : 0) + (fx1(c, 'rest') ? fx1(c, 'rest').att : 0) + (fx1(c, 'opener') ? fx1(c, 'opener').v : 0);
       has(c, 'lowhp').forEach(f => { if (x.hp < f.below) att += f.v; });
       const wk = fx1(yc, 'weaken'); if (wk) att -= wk.v; // toxický oblak soupeře
       const ym = fx1(yc, 'immune'); if (ym) att -= ym.v; // v15 Imunita poškození soupeře: útok −3
