@@ -736,3 +736,36 @@ body.charm-on #board-wrap,body.charm-on .board-wrap{box-shadow:inset 0 0 0 4px #
 .pc-stone.ready{opacity:1;font-weight:700;color:#cfd8dc}
 .cb-rr{margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(60,48,30,.85);border:1px solid #b8a06a;color:#f3e6c4;font-size:14px}
 .cb-egg{color:#ff9a86;font-size:.85em;font-weight:700}
+/* v38 ZMRZLEJ KRAJ, ZMRZLEJ MRAV! – výběr módu, hod o stranu, mráz, Guldarin */
+.gtype{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}
+.gtile{display:flex;flex-direction:column;padding:0;border:3px solid var(--gold-dark);border-radius:14px;overflow:hidden;background:#e5d3a8;color:var(--ink);text-align:left;cursor:pointer;transition:transform .15s}
+.gtile img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.gtile span{padding:6px 9px 9px;display:flex;flex-direction:column;gap:2px}.gtile b{font-size:15px}.gtile small{font-size:11.5px;line-height:1.3;opacity:.85}
+.gtile.on{border-color:#f6dc8f;box-shadow:0 0 0 2px #c9962e,0 0 16px rgba(201,150,46,.8);background:linear-gradient(#fbecc0,#e9cf86)}
+.gtile[data-gmode="frozen"].on{border-color:#bfe6ff;box-shadow:0 0 0 2px #5fb2e6,0 0 18px rgba(120,200,255,.85);background:linear-gradient(#eef8ff,#c9e6f8)}
+.gtile:disabled{cursor:default}.gtile:not(:disabled):hover{transform:translateY(-2px)}
+.fz-setup{margin:8px 0;padding:10px;border-radius:12px;background:linear-gradient(#eaf6ff,#cfe6f5);border:2px solid #7fb8dd}
+.fz-setup h3{margin:0 0 4px}.fz-setup .seg button{max-width:none;font-size:14px}
+.side-roll{margin:6px 0;font-size:14px}.sr-row{margin:3px 0;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.sr-die{display:inline-block;padding:2px 8px;border-radius:8px;background:#fff8;border:1px solid #7fb8dd;font-weight:bold}.sr-die.win{background:#ffe7a0;border-color:#c9962e;box-shadow:0 0 8px #ffd34d}
+.sr-win{margin:6px 0 4px}
+.hero.off-side{filter:grayscale(1) brightness(.5) sepia(.2) hue-rotate(170deg)}
+.pill.tb-ships{background:#123a5c;color:#d5ecff;border-color:#6fb6e8}.pill.tb-ships.ice{background:#dff1ff;color:#1b4a72;border-color:#8cc8f0}
+.pill.tb-fz{background:linear-gradient(180deg,#e9f7ff,#9fd3f3);color:#0f3553;border:1px solid #5aa6d6;cursor:pointer;font-weight:bold}
+.ship-tok.ice{filter:grayscale(.6) brightness(1.15) hue-rotate(170deg);cursor:not-allowed}
+.ship-tok.ice::after{content:'🧊';position:absolute;right:-6px;top:-8px;font-size:16px}
+.gul-tok{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;border:3px solid #bfe9ff;background:#123 center/cover no-repeat;cursor:pointer;z-index:7;box-shadow:0 0 0 2px #0b2a44,0 0 16px 5px rgba(140,215,255,.85);animation:gulPulse 2.2s ease-in-out infinite}
+@keyframes gulPulse{0%,100%{box-shadow:0 0 0 2px #0b2a44,0 0 12px 3px rgba(140,215,255,.7)}50%{box-shadow:0 0 0 2px #0b2a44,0 0 24px 9px rgba(170,230,255,.95)}}
+.fz-ice{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;pointer-events:none;z-index:2;display:flex;align-items:flex-start;justify-content:flex-end;font-size:15px;background:radial-gradient(circle,rgba(210,240,255,.55) 0,rgba(150,210,255,.35) 55%,rgba(150,210,255,0) 72%);border:2px solid rgba(120,200,255,.9);box-shadow:0 0 14px rgba(150,220,255,.9)}
+.fz-ice.gul{width:74px;height:74px;margin:-37px 0 0 -37px;border-width:3px}
+.fz-near{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px dashed rgba(70,160,230,.95);pointer-events:none;z-index:2}
+body.frozen-mode .token .tlabel,body.frozen-mode .token span{text-shadow:0 0 3px #000,0 0 6px #000}
+body.frozen-mode #paths line{stroke:rgba(30,70,110,.55)}
+.orc-ov.gul .orc-box{background:linear-gradient(#e6f5ff,#b7dbf2);border-color:#5aa6d6}
+.orc-meter-big.fz .orc-bar i{background:linear-gradient(90deg,#8fd3ff,#e8f8ff)}
+.gul-card img{aspect-ratio:3/2;object-fit:cover}
+.vic-box.fz-vic .vic-h{color:#bfe9ff;text-shadow:0 0 12px #5fb2e6}.vic-box.fz-vic.loss .vic-h{color:#ffb3a8;text-shadow:0 0 12px #a21}
+.vic-gul{border-color:#bfe9ff!important}
+.fz-rules-body{font-size:14px;line-height:1.4;max-height:60vh;overflow:auto;text-align:left}.fz-rules-body p{margin:6px 0}
+.give-gold{max-width:none!important;font-size:15px!important;padding:6px 10px!important}
+.ev-banner.fz-banner{background:linear-gradient(#eef8ff,#d2eaf8);border-color:#7fb8dd;color:#123a5c}
