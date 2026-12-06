@@ -781,3 +781,61 @@ body.frozen-mode #paths line{stroke:rgba(30,70,110,.55)}
 .fz-sup .btn{font-size:12px;padding:6px 8px;background:#1d3550;border:1px solid #8fd3ff;color:#e6f6ff}
 .fz-sup .btn.fz-kn{background:#3a2c10;border-color:#f2c94c;color:#ffe9a8}
 .fz-sup .btn[disabled]{opacity:.45}
+/* ===== v40: hlasování o stranu, barva hráče místo hrdiny ===== */
+.fz-votes{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.fz-vrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(0,0,0,.18);border-radius:10px;padding:5px 8px}
+.fz-vrow.voted{box-shadow:inset 0 0 0 1px rgba(140,210,255,.5)}
+.fz-vwho{display:flex;align-items:center;gap:6px;min-width:120px}.fz-vwho img{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.6)}
+.fz-vseg{flex:1 1 auto}.fz-vseg button{min-width:88px}
+.fz-vseg button.side-good.on{background:#2f7a3a;color:#fff}.fz-vseg button.side-evil.on{background:#8a2323;color:#fff}.fz-vseg button.side-neutral.on{background:#6a6a6a;color:#fff}
+.fz-vst{font-size:13px;opacity:.9}
+.fz-tie{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,200,80,.12);border:1px solid rgba(255,200,80,.5);text-align:center}
+.fz-tie-h{margin-bottom:4px}.fz-tie-legend{font-size:13px;opacity:.85;margin-bottom:6px}
+.fz-side-res{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
+.fz-tie-die{position:relative;width:54px;height:54px;display:flex;align-items:center;justify-content:center;background:#f4ead2;color:#2a1d12;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.5);font:bold 28px Georgia,serif}
+.fz-tie-die .fz-die{position:absolute;top:-10px;right:-10px;font-size:18px}
+.fz-side-res.rolling .fz-tie-die{animation:fzDieRoll .36s linear infinite}
+.fz-side-res.rolled .fz-tie-die{animation:fzDieLand .5s ease-out}
+@keyframes fzDieRoll{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(90deg) translateY(-8px)}50%{transform:rotate(180deg) translateY(0)}75%{transform:rotate(270deg) translateY(-6px)}100%{transform:rotate(360deg) translateY(0)}}
+@keyframes fzDieLand{0%{transform:scale(1.35)}60%{transform:scale(.92)}100%{transform:scale(1)}}
+.ptab.nohero img{filter:saturate(1.1)}
+.nohero-pick{display:flex;align-items:center;gap:10px}.nohero-pick img{width:56px;height:56px;border-radius:12px}
+/* ===== v40: Kolo osudu Ledového krále ===== */
+.wheel-ov{position:fixed;inset:0;z-index:830;background:rgba(2,8,16,.88);display:flex;align-items:center;justify-content:center;padding:8px;overflow:auto}
+.wh-box{background:linear-gradient(#0f2740,#173a5c 60%,#1d4a72);border:2px solid #8fd0f5;border-radius:14px;box-shadow:0 0 26px rgba(140,210,255,.45);padding:10px 12px;max-width:min(980px,98vw);max-height:97vh;overflow:auto;color:#e8f4ff;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-start}
+.wh-title{flex:1 1 100%;text-align:center;font:bold 18px Georgia,serif;color:#cfeaff;letter-spacing:.5px}
+.wh-wheel{position:relative;width:min(430px,92vw,62vh);aspect-ratio:1/1;flex:0 0 auto;border-radius:12px;overflow:hidden}
+.wh-wheel img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+.wh-ring{transform-origin:50% 50%;will-change:transform}
+.wh-head{position:absolute;left:25.3%;top:25.3%;width:49.4%;height:49.4%;border-radius:50%;transform-origin:50% 60%}
+.wh-head img{position:static;width:100%;height:100%}
+.wh-head.spin{animation:whGrowl .5s ease-in-out infinite}
+.wh-head.roar{animation:whRoar .18s linear 0s 10,whRoarGlow 1.8s ease-out forwards}
+.wh-head.laugh{animation:whLaugh .32s ease-in-out 0s 8}
+.wh-head.roar::after,.wh-head.laugh::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.wh-head.roar::after{box-shadow:0 0 0 3px rgba(255,70,50,.75),0 0 40px 14px rgba(255,40,30,.55),inset 0 0 40px rgba(255,40,30,.45);animation:whPulse .45s ease-in-out infinite alternate}
+.wh-head.laugh::after{box-shadow:0 0 0 3px rgba(150,230,255,.7),0 0 34px 10px rgba(120,220,255,.5),inset 0 0 30px rgba(170,240,255,.35)}
+@keyframes whGrowl{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}
+@keyframes whRoar{0%{transform:translate(0,0) scale(1.06)}25%{transform:translate(-3px,1px) scale(1.08) rotate(-1.5deg)}50%{transform:translate(2px,-2px) scale(1.07)}75%{transform:translate(3px,2px) scale(1.08) rotate(1.5deg)}100%{transform:translate(0,0) scale(1.06)}}
+@keyframes whRoarGlow{0%{filter:brightness(1)}30%{filter:brightness(1.35) saturate(1.6) hue-rotate(-25deg)}100%{filter:brightness(1.1) saturate(1.2)}}
+@keyframes whLaugh{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-6px) rotate(-3deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes whPulse{from{opacity:.55}to{opacity:1}}
+.wh-pin{position:absolute;left:50%;top:0;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:18px solid #ffd34d;filter:drop-shadow(0 0 6px rgba(255,210,80,.9));z-index:3}
+.wh-hl{position:absolute;left:50%;top:12.6%;width:19.5%;aspect-ratio:1/1.1;transform:translate(-50%,-50%);opacity:0;pointer-events:none;z-index:2;background:no-repeat center/100% 100% url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'><polygon points='50,4 95,30 95,80 50,106 5,80 5,30' fill='none' stroke='%23ffd34d' stroke-width='6'/></svg>");filter:drop-shadow(0 0 8px rgba(255,210,80,.95)) drop-shadow(0 0 16px rgba(255,170,40,.8))}
+.wh-hl.on{opacity:1;animation:whHl 1s ease-in-out infinite alternate}
+@keyframes whHl{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.07)}}
+.wh-side{flex:1 1 300px;max-width:480px;display:flex;flex-direction:column;gap:8px}
+.wh-intro{font-size:15px;line-height:1.4}
+.wh-res{display:flex;gap:10px;align-items:flex-start;background:rgba(0,0,0,.25);border-radius:12px;padding:8px;border:1px solid rgba(140,210,255,.4)}
+.wh-res.good{border-color:rgba(255,110,90,.7)}.wh-res.bad{border-color:rgba(140,220,255,.7)}
+.wh-res img{width:74px;height:74px;border-radius:10px;flex:0 0 auto}
+.wh-res b{font:bold 18px Georgia,serif;color:#fff;display:block}.wh-res small{display:block;opacity:.85;margin:2px 0}.wh-res p{margin:4px 0 0;font-size:14px;line-height:1.35}
+.wh-ask{display:flex;flex-direction:column;gap:5px;background:rgba(0,0,0,.18);border-radius:10px;padding:6px 8px;font-size:14px}
+.wh-vrow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.wh-sum{margin:0;padding-left:18px;font-size:13px;line-height:1.35}
+.wq-tok{position:absolute;transform:translate(-50%,-50%);z-index:6;min-width:28px;height:28px;border-radius:50%;border:3px solid #fff;background:radial-gradient(#fff6c8,#e8b730);color:#3a2400;font:bold 16px/22px Georgia,serif;text-align:center;box-shadow:0 0 10px rgba(255,210,80,.9);cursor:pointer;animation:whHlTok 1.2s ease-in-out infinite alternate}
+.wq-tok i{position:absolute;right:-8px;bottom:-6px;font:bold 11px/16px sans-serif;background:#123150;color:#fff;border-radius:8px;padding:0 4px;font-style:normal}
+@keyframes whHlTok{from{box-shadow:0 0 6px rgba(255,210,80,.6)}to{box-shadow:0 0 16px rgba(255,210,80,1)}}
+@media (max-width:600px){.wh-box{padding:8px}.wh-title{font-size:16px}.wh-side{flex-basis:100%}}
+/* v40: výsledek hodu o stranu se ukáže až po dokutálení kostky */
+.fz-side-res.rolling .sr-win { visibility: hidden; }
