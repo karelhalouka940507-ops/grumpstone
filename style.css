@@ -761,7 +761,7 @@ body.charm-on #board-wrap,body.charm-on .board-wrap{box-shadow:inset 0 0 0 4px #
 .fz-near{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px dashed rgba(70,160,230,.95);pointer-events:none;z-index:2}
 body.frozen-mode .token .tlabel,body.frozen-mode .token span{text-shadow:0 0 3px #000,0 0 6px #000}
 body.frozen-mode #paths line{stroke:rgba(30,70,110,.55)}
-.orc-ov.gul .orc-box{background:linear-gradient(#e6f5ff,#b7dbf2);border-color:#5aa6d6}
+.orc-ov.gul .orc-box{background:linear-gradient(#123150,#1f4f75 55%,#2a6a94);border-color:#8fd0f5;box-shadow:0 0 24px rgba(140,210,255,.45)}
 .orc-meter-big.fz .orc-bar i{background:linear-gradient(90deg,#8fd3ff,#e8f8ff)}
 .gul-card img{aspect-ratio:3/2;object-fit:cover}
 .vic-box.fz-vic .vic-h{color:#bfe9ff;text-shadow:0 0 12px #5fb2e6}.vic-box.fz-vic.loss .vic-h{color:#ffb3a8;text-shadow:0 0 12px #a21}
