@@ -34,6 +34,7 @@
     try {
       const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(J.master); s.start(0);
     } catch (e) {}
+    preloadRoleSfx();
   }
 
   function env(g, t, a, d, r, peak) {
@@ -140,7 +141,54 @@
     J.chaTalk = on ? { gender: gender === 'f' ? 'f' : 'm' } : null;
   }
 
+  // v38: bojové nahrávky podle role (diplomat teď; mág, bojovník/asasín a tank, až přijdou soubory)
+  const ROLE_COMBAT_SFX = {
+    diplomat: ['assets/sfx/diplomat_combat.mp3', 'assets/sfx/diplomat_combat.m4a']
+  };
+  const CLIP = { bufs: {}, loading: {}, src: null, playing: null, pending: null, fightKey: null };
+
+  function fetchBuf(url) {
+    return fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); })
+      .then(ab => { const c = ensureCtx(); if (!c) throw new Error('noctx'); return c.decodeAudioData(ab.slice(0)); });
+  }
+  function preloadRoleSfx() {
+    if (!ensureCtx()) return;
+    Object.keys(ROLE_COMBAT_SFX).forEach(role => {
+      if (CLIP.bufs[role] || CLIP.loading[role]) return;
+      const urls = ROLE_COMBAT_SFX[role];
+      const tryN = i => {
+        if (i >= urls.length) { CLIP.loading[role] = false; return Promise.resolve(null); }
+        return fetchBuf(urls[i]).then(b => { CLIP.bufs[role] = b; CLIP.loading[role] = false; return b; }).catch(() => tryN(i + 1));
+      };
+      CLIP.loading[role] = true;
+      CLIP._load = (CLIP._load || Promise.resolve()).then(() => tryN(0));
+    });
+  }
+  function stopCombatSfx() {
+    try { if (CLIP.src) { CLIP.src.onended = null; CLIP.src.stop(); } } catch (e) {}
+    CLIP.src = null; CLIP.playing = null; CLIP.pending = null; CLIP.fightKey = null;
+  }
+  function playCombatRole(role, fightKey) {
+    if (fightKey && CLIP.fightKey === fightKey) return; // jednou za souboj – nepřekrývat ani neopakovat
+    J.last = role; J.played.push(role); if (J.played.length > 80) J.played.shift();
+    if (fightKey) CLIP.fightKey = fightKey;
+    if (J.mute || !J.unlocked) return;
+    const start = buf => {
+      if (!buf || J.mute || !J.unlocked) return;
+      if (CLIP.src) { try { CLIP.src.onended = null; CLIP.src.stop(); } catch (e) {} }
+      const src = J.ctx.createBufferSource(); src.buffer = buf; src.connect(J.master);
+      src.onended = () => { if (CLIP.src === src) { CLIP.src = null; CLIP.playing = null; } };
+      CLIP.src = src; CLIP.playing = role;
+      try { src.start(0); } catch (e) {}
+    };
+    preloadRoleSfx();
+    if (CLIP.bufs[role]) return start(CLIP.bufs[role]);
+    CLIP.pending = role;
+    (CLIP._load || Promise.resolve()).then(() => { if (CLIP.pending === role) { CLIP.pending = null; start(CLIP.bufs[role]); } });
+  }
+
   function play(name) {
+    if (ROLE_COMBAT_SFX[name]) { playCombatRole(name, null); return; }
     J.last = name; J.played.push(name); if (J.played.length > 80) J.played.shift();
     if (J.mute || !J.unlocked) return;
     if (!ensureCtx()) return;
@@ -315,5 +363,5 @@
 
   w.Juice = J;
   w.createJuice = () => J;
-  Object.assign(J, { boot, play, notify, unlock, setMute, setVol, setChaTalk, reduced, plain, classify, afterCombat, scanBars, scanResult, pathBetween, walkEl, shake, flash, floatNum, netLogs, syncUi, save, load, KEY });
+  Object.assign(J, { boot, play, notify, unlock, setMute, setVol, setChaTalk, reduced, plain, classify, afterCombat, scanBars, scanResult, pathBetween, walkEl, shake, flash, floatNum, netLogs, syncUi, save, load, KEY, ROLE_COMBAT_SFX, playCombatRole, stopCombatSfx, preloadRoleSfx, combatSfxPlaying: () => CLIP.playing || null });
 })(window);
