@@ -769,3 +769,15 @@ body.frozen-mode #paths line{stroke:rgba(30,70,110,.55)}
 .fz-rules-body{font-size:14px;line-height:1.4;max-height:60vh;overflow:auto;text-align:left}.fz-rules-body p{margin:6px 0}
 .give-gold{max-width:none!important;font-size:15px!important;padding:6px 10px!important}
 .ev-banner.fz-banner{background:linear-gradient(#eef8ff,#d2eaf8);border-color:#7fb8dd;color:#123a5c}
+/* v39 Zmrzlej kraj II */
+.cb-bar span{z-index:2;color:#fff;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000}
+.kn-tok{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:6px;border:2px solid #f2c94c;background:#2b2140 center/cover no-repeat;cursor:pointer;z-index:5;box-shadow:0 0 0 2px #000,0 0 8px 2px rgba(242,201,76,.6);display:flex;align-items:center;justify-content:center;font-size:16px}
+.kn-tok.gone{opacity:.55;border-color:#888;box-shadow:0 0 0 2px #000}
+.fz-mil{position:absolute;margin:-12px 0 0 -12px;font-size:20px;z-index:6;filter:drop-shadow(0 0 4px #ffd36b);pointer-events:none}
+.pc-ev.knight{display:inline-flex;align-items:center;gap:3px;background:#3a2c10;border:1px solid #f2c94c;color:#ffe9a8}
+.kn-mini{width:16px;height:16px;border-radius:3px;object-fit:cover}
+.kn-perk{margin:4px 0;font-size:12px;color:#ffe9a8}
+.fz-sup{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.fz-sup .btn{font-size:12px;padding:6px 8px;background:#1d3550;border:1px solid #8fd3ff;color:#e6f6ff}
+.fz-sup .btn.fz-kn{background:#3a2c10;border-color:#f2c94c;color:#ffe9a8}
+.fz-sup .btn[disabled]{opacity:.45}

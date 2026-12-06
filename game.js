@@ -5,7 +5,7 @@
 // ---------- ASSETY (při sestavení jednosouborové verze se nahradí base64) ----------
 const ASSETS = {
   title: 'assets/title.jpg', map: 'assets/map.jpg', map_frozen: 'assets/map_frozen.jpg',
-  krcma: 'assets/t_krcma.jpg', pomluvy: 'assets/t_pomluvy.jpg', zabrat: 'assets/t_zabrat.jpg', uhranuti: 'assets/t_uhranuti.jpg', kovarna: 'assets/t_kovarna.jpg', trziste: 'assets/t_trziste.jpg',
+  krcma: 'assets/t_krcma.jpg', gilda: 'assets/t_gilda.webp', pomluvy: 'assets/t_pomluvy.jpg', zabrat: 'assets/t_zabrat.jpg', uhranuti: 'assets/t_uhranuti.jpg', kovarna: 'assets/t_kovarna.jpg', trziste: 'assets/t_trziste.jpg',
   arena: 'assets/t_arena.jpg', zpoved: 'assets/t_zpoved.jpg', mucirna: 'assets/t_mucirna.jpg',
   knihovna: 'assets/t_knihovna.jpg', alchymista: 'assets/t_alchymista.jpg',
   prace2: 'assets/t_prace2.jpg', sutiny: 'assets/events/popel_trosky.jpg', pulec: 'assets/events/pulec_t.jpg', prace3: 'assets/t_prace3.jpg', mount: 'assets/t_mount.jpg',
@@ -180,7 +180,7 @@ const isMountStep = p => hasMount(p) && S.steps > baseSteps();
 // pokud jednu cestou vynechal. Bez mounta beze změny (2 pochody = nejvýš 2 akce). Počítadlo S.usedN je ve stavu hry (uložení i online).
 const MOUNT_USES = 2;
 const mountTurn = () => MAXST() > baseSteps();
-const usesCap = () => S && S.charm ? CHARM_USES : isGrumpy(cur()) ? 1 : MOUNT_USES + (luckyFor(cur()) ? 1 : 0) + (S.bonusUses || 0) + (orcFx('spal_jako_dudek') ? 1 : 0); // Štěstí přeje poraženým +1, Strážce pořádku +1
+const usesCap = () => S && S.charm ? CHARM_USES : isGrumpy(cur()) ? 1 : (isFrozen() ? FZ_USES : MOUNT_USES) + (luckyFor(cur()) ? 1 : 0) + (S.bonusUses || 0) + (orcFx('spal_jako_dudek') ? 1 : 0); // Štěstí přeje poraženým +1, Strážce pořádku +1
 const usesLeft = () => Math.max(0, usesCap() - (S.usedN || 0));
 const XP_PER_LEVEL = 10, MAX_LEVEL = 10; // v11: zkušenosti na level zdvojnásobeny (dřív 5·L), strop level 10
 
@@ -329,7 +329,7 @@ const roleOf = p => ROLE[p.hero] || 'hybrid';
 const isMain = (p, s) => TRAIN_ALLOW[roleOf(p)].includes(s);
 // Vedlejší vlastnosti rostou samy: +1 za každé 2 levely (L3, L5, L7…), jen celá čísla.
 const autoBonus = (p, s) => (s === 'spec' || isMain(p, s)) ? 0 : Math.floor(((p.level || 1) - 1) / 2);
-function stat(p, s) { const base = s === 'spec' ? 0 : (HSTAT[p.hero] || [1, 1, 1, 1])[STAT_IDX[s]]; return base + ((p.train && p.train[s]) || 0) + autoBonus(p, s) + (p.equip ? itemBonus(p)[s] : 0) + (s === 'int' ? (p.evInt || 0) : 0) + tankBuff(p, s); }
+function stat(p, s) { const base = s === 'spec' ? 0 : (HSTAT[p.hero] || [1, 1, 1, 1])[STAT_IDX[s]]; return base + ((p.train && p.train[s]) || 0) + autoBonus(p, s) + (p.equip ? itemBonus(p)[s] : 0) + (s === 'int' ? (p.evInt || 0) : 0) + tankBuff(p, s) + knightBonus(p, s); }
 // v31 karta osudu Těžkooděnci: tankové +1 Síla (Boj) a +1 Obrana jen v kole karty – bonus mizí sám s koncem kola (curEvent hlídá kolo)
 function tankBuff(p, s) { if (s !== 'boj' && s !== 'obr') return 0; const f = roleOf(p) === 'tank' && eventFx('tank_buff'); return f ? (f.v || 1) : 0; }
 function baseStat(p, s) { return (HSTAT[p.hero] || [1, 1, 1, 1])[STAT_IDX[s]] + ((p.train && p.train[s]) || 0) + autoBonus(p, s) + (s === 'int' ? (p.evInt || 0) : 0); }
@@ -585,6 +585,7 @@ const eventBadge = p => { const b = [];
   if (luckyFor(p)) b.push('<span class="pc-ev good" title="Štěstí přeje poraženým: +1 pochod a +1 akce lokace">🍀 Štěstí</span>');
   if (eventFx('mage_tower') && roleOf(p) === 'mage' && !(evS().tower || []).includes(pidx(p))) b.push(`<span class="pc-ev good" title="Čarodějná věž: projdi 2 přírodními lokacemi → +1 Inteligence natrvalo">🗼 ${((evS().nat || {})[pidx(p)] || []).length}/2</span>`);
   if (eventFx('mayor_msg') && (evS().msg || []).includes(pidx(p))) b.push('<span class="pc-ev good" title="Starostův vzkaz předán – na konci tahu 2 NPC navíc">📜 Vzkaz ✔</span>');
+  b.push(...knightBadges(p));
   return b.length ? ' · ' + b.join(' ') : ''; };
 const fatigueBadge = p => { if (!isShell(p)) return ''; const n = fatigueLeft(p);
   return ` · <span class="pc-fat${n <= 1 ? ' warn' : ''}" title="Únava: každé ${FATIGUE_EVERY}. kolo bez jídla v krčmě −${FATIGUE_HP} ❤️">🐌😴 Únava ${n <= 1 ? 'příští kolo!' : `za ${n} kola`}</span>`; };
@@ -1119,7 +1120,7 @@ const BOSS_START_ROUND = 2, BOSSES_PER_PLAYER = 1;
 const tierForLevel = L => L <= 2 ? 1 : L <= 5 ? 2 : 3;
 const FOCUS_OF_ROLE = { mage: 'magic', diplomat: 'charisma', hybrid: null, vampire: null, demigod: null };
 const focusOfHero = p => FOCUS_OF_ROLE[roleOf(p)] !== undefined ? FOCUS_OF_ROLE[roleOf(p)] : 'combat';
-const activeBosses = () => CB.bosses.filter(b => { const st = S.bosses && S.bosses[b.id]; return st && st.active && !st.dead; });
+const activeBosses = () => bossList().filter(b => { const st = S.bosses && S.bosses[b.id]; return st && st.active && !st.dead; });
 const bossLoc = b => (S.bosses && S.bosses[b.id] && S.bosses[b.id].loc) || null;
 const bossAt = locId => activeBosses().find(b => bossLoc(b) === locId);
 function spawnBossFor(pi) {
@@ -1143,7 +1144,7 @@ function spawnBossFor(pi) {
 // Uprchlý boss (útěk) se nevrací. Je-li jeho místo zrovna obsazené jiným bossem, počká, až se uvolní.
 const BOSS_RESPAWN = 8;
 const respawnLoc = b => b.loc;
-function pendingRespawns() { return CB.bosses.filter(b => { const st = S.bosses && S.bosses[b.id]; return st && st.dead && st.back != null; }); }
+function pendingRespawns() { return bossList().filter(b => { const st = S.bosses && S.bosses[b.id]; return st && st.dead && st.back != null; }); }
 function bossRespawnAt(locId) { return pendingRespawns().find(b => respawnLoc(b) === locId) || null; }
 function bossRespawnTick() {
   const out = [];
@@ -1246,6 +1247,7 @@ function startBossFight(p, b) {
     addLog(`🌑 Pakt Temnoty: ${b.name} má podporu temných bytostí – útok i obrana o 1/3 vyšší.`); }
   const F = GSCombat.newFight({ hero: heroCtx(p, b), boss: b, sh: st.sh, hp: st.hp, cards, town });
   if (bratBonus(p) === 'dice') { F.m.rollMod += 2; addLog(`🗡️ Bratrstvo stínů: ${p.name} má +2 ke hodům v boji.`); }
+  if (knightDice(p)) { F.m.rollMod += knightDice(p); F.log.unshift(`🐦 Rytíř Drozd: +${knightDice(p)} ke všem hodům v tomto boji.`); }
   F.extra = hand[3] || null;
   S.combat = { type: 'boss', boss: b.id, F, lines: [], hp0: p.hp };
   addLog(`⚔️ ${p.name} vyzval na souboj bosse ${b.name} (${BY_ID[p.loc].name}).`);
@@ -1329,6 +1331,7 @@ function combatChoose(id) {
 }
 function finishBossFight() {
   if (S.combat && S.combat.finale) return finishFinaleBoss(); // v27
+  if (S.combat && S.combat.recruit) return finishRecruit(); // v39 verbování rytíře
   const C = S.combat, F = C.F, p = cur(), b = BOSS_BY_ID[C.boss], st = bossState(b.id), sm = [];
   p.hp = F.hero.hp; p.potions = F.hero.potions;
   if (isShell(p) && F.result !== 'win' && C.hp0 != null && p.hp < C.hp0) { sm.push(`🐌 Ulita: boj jsi nevyhrál, ale nepřišel jsi o žádné životy (${p.hp} → ${C.hp0}).`); addLog(`🐌 ${p.name} se po prohraném boji vyhrabal z ulity bez škrábnutí (${C.hp0} ❤️).`); p.hp = C.hp0; }
@@ -1345,9 +1348,9 @@ function finishBossFight() {
   if (F.result === 'loss' && D.loseBagItem && p.bag.length) { const id = pick(p.bag); removeItem(p, id); sm.push(`Boss ti vzal z brašny: ${ITEM_BY_ID[id].name}.`); }
   if (D.potionsLost) sm.push(`Přišel jsi o ${D.potionsLost} lektvar(y).`);
   if (F.result === 'win') {
-    st.dead = true; st.by = p.name; st.killed = S.round; st.back = S.round + BOSS_RESPAWN; const gbOk = !isFrozen() || b.tier === 3, lv = giveReward(p, { g: r.g, xp: r.xp, gp: gbOk ? r.gp : 0, gbOk });
+    st.dead = true; st.by = p.name; st.killed = S.round; st.back = b.ice ? null : S.round + BOSS_RESPAWN; if (b.ice) { S.fz.iceKills = (S.fz.iceKills || 0) + 1; sm.push(`🧊 Ledové srdce roztříštěno: Guldarin bude ve finále slabší o ${ICE_CUT} štíty (celkem −${S.fz.iceKills * ICE_CUT}).`); addLog(`🧊 ${p.name} porazil ledového bosse ${b.name} – Guldarin ztrácí ve finále ${ICE_CUT} štíty (celkem −${S.fz.iceKills * ICE_CUT}).`, true); } const fzGb = isFrozen() ? fzBossGb(p, b) : null, gbOk = fzGb == null || fzGb > 0, gpW = fzGb != null ? fzGb : r.gp, lv = giveReward(p, { g: r.g, xp: r.xp, gp: gpW, gbOk }); // v39: GB podle stupně a levelu
     { const df = orcFx('dluh_korune'); if (df && df.v === 'boss' && !df.killed.includes(pidx(p))) { df.killed.push(pidx(p)); sm.push('👑 Dluh koruně splněn – na konci kola +10 🪙.'); } }
-    sm.push(`Odměna: <b>+${gbOk ? r.gp : 0} Grumpstone body${gbOk ? '' : ' (Zmrzlej kraj: GB jen za 3. stupeň)'}, +${r.g} 🪙, +${r.xp} zk.</b>${r.halved ? ' <small>(🐉 Drakobijec: jen polovina)</small>' : ''}${lv}`);
+    sm.push(`Odměna: <b>+${gbOk ? gpW : 0} Grumpstone body${gbOk ? '' : ` (Zmrzlej kraj: za boss ${b.tier}. stupně už na levelu ${p.level || 1} GB nejsou)`}, +${r.g} 🪙, +${r.xp} zk.</b>${r.halved ? ' <small>(🐉 Drakobijec: jen polovina)</small>' : ''}${lv}`);
     if (r.item && (FORCE_LOOT != null ? FORCE_LOOT : rnd(3) === 0)) { let f = freeItems([r.item]); if (!f.length) f = freeItems();
       if (f.length) { const id = pick(f).id, it = ITEM_BY_ID[id], res = giveItem(p, id); sm.push(`Kořist: <b>${it.name}</b> (${TIER[it.tier].n})${res === 'equipped' ? ' – hned nasazeno' : res === 'full' ? ' – ' + FULL_TXT() : ' – do brašny'}.`); } }
     else if (r.item) sm.push('Předmět tentokrát nepadl (šance 1/3).');
@@ -1361,8 +1364,8 @@ function finishBossFight() {
     if (k) { p.karma = (p.karma || 0) + k; sm.push(`+${k} karma.`); }
     if (b.id === 'b27' && !F.potionUsed) { sm.push(`Bez lektvaru: +1 zk.${addXp(p, 1)}`); }
     [ap === 'charisma' && r.cha_text, ap === 'magic' && r.win_magic_text, r.extra].filter(Boolean).forEach(t => sm.push(`📝 ${t}`));
-    sm.push(`↻ ${b.name} se vrátí na své místo (${BY_ID[respawnLoc(b)].name}) v kole ${st.back}.`);
-    addLog(`🏆 ${p.name} porazil bosse ${b.name}! +${r.gp} GB, +${r.g}Z, +${r.xp} zk.${r.halved ? ' (🐉 Drakobijec: poloviční odměna)' : ''} (Vrátí se v kole ${st.back}.)`);
+    if (!b.ice) sm.push(`↻ ${b.name} se vrátí na své místo (${BY_ID[respawnLoc(b)].name}) v kole ${st.back}.`);
+    addLog(`🏆 ${p.name} porazil bosse ${b.name}! +${gbOk ? gpW : 0} GB, +${r.g}Z, +${r.xp} zk.${r.halved ? ' (🐉 Drakobijec: poloviční odměna)' : ''}${b.ice ? ' (ledový boss – nevrací se)' : ` (Vrátí se v kole ${st.back}.)`}`);
   } else if (F.result === 'timeout') addLog(`⏳ ${p.name} bojoval s bossem ${b.name} – boss přežil (štíty ${st.sh}, životy ${st.hp}).`);
   else if (F.result === 'fled') { const g = F.fleeGold || 0; p.gold += g; st.dead = true; st.by = null; sm.push(`Boss utekl a už se nevrátí${g ? `; získáváš ${g} 🪙` : ''}.`); addLog(`💨 ${b.name} utekl před hrdinou ${p.name}.`); }
   else if (F.result === 'left' || F.result === 'passed') addLog(`🤝 ${p.name} a ${b.name} se rozešli bez boje do konce.`);
@@ -1639,6 +1642,7 @@ function newGame() {
   S.aiDiff = setup.diff || 'normal';
   S.mode = setup.gmode === 'frozen' ? 'frozen' : 'classic'; // v38 herní mód
   if (S.mode === 'frozen') { const st = setup.froll || {}; S.orcsOn = false; S.fz = { side: st.side || null, roll: st.rounds || [], rollWinner: st.winner == null ? null : st.winner, gul: null, trail: [], gulMoves: 0 };
+    fzGuildSetup();
     addLog(`❄️ Zmrzlej kraj, zmrzlej mrav! Kooperace – ${st.winner != null && S.players[st.winner] ? S.players[st.winner].name + ' hodil nejvíc a vybral' : 'zvolená'} strana: ${S.fz.side ? SIDE_GROUP[S.fz.side] : '?'}. Po ${FZ_FINAL_ROUND}. kole přijde ${GUL.name}.`, true); }
   addLog('Výprava vyráží z Telgarionu! Schopnosti měst a vesnic byly náhodně rozdány.', true);
   if (S.players.some(isAI)) addLog(`🤖 Počítačoví soupeři: ${S.players.filter(isAI).map(q => q.name).join(', ')} – obtížnost ${aiCfg().n}.`, true);
@@ -1650,6 +1654,7 @@ function startGame() {
   if (S.mode !== 'frozen') S.mode = 'classic'; // v38: starší uložení = Classic
   if (S.tutorial && S.mode === 'frozen') { S.mode = 'classic'; delete S.fz; delete S.orcsOn; S.log = (S.log || []).filter(l => !/^❄️/.test(l.t || '')); } // v38: tutoriál je vždy Classic
   if (isFrozen() && !S.fz) S.fz = { side: null, roll: [], gul: null, trail: [], gulMoves: 0 };
+  if (isFrozen() && !S.fz.guilds) fzGuildSetup(); // v39 starší uložení
   if (!S.gid) S.gid = Date.now().toString(36) + rnd(1000); // v26: id hry – kartu osudu ukáže každý klient jednou za kolo
   sanitizeItems();
   S.players.forEach(p => { migrateGear(p); p.mount = mountOf(p); p.horse = !!p.mount; if (p.potions > POTION_MAX) p.potions = POTION_MAX; if (!p.bag) p.bag = []; if (!p.status) p.status = []; delete p.items; });
@@ -1721,6 +1726,7 @@ const taxWhy = (p, to) => { const t = cityTax(); return t && BY_ID[to] && BY_ID[
 function moveKind(p, to) { return (S && S.bedTurn) || taxWhy(p, to) ? null : moveKindRaw(p, to); }
 function moveKindRaw(p, to) {
   if (!BY_ID[to] || to === p.loc) return null;
+  if (fzVillageBlock(to)) return null; // v39 Guldarin zuří: do vesnic ani přes ně
   if (isMole(p)) return LADJ[p.loc] && LADJ[p.loc].has(to) ? 'land' : tunnelVia(p, to) && !OFFSHORE.has(to) ? 'tunnel' : null;
   if (LADJ[p.loc].has(to)) return 'land';
   const seaEdge = SEA.has(p.loc + '|' + to);
@@ -1739,6 +1745,7 @@ function flyLabel(p) { const n = flyLeft(p); return n ? `Teleport za ${n} ${n ==
 function flyWhy(p, to) {
   if (!isFlyer(p)) return 'Teleportovat se umí jen Anchelus Papa.';
   if (to && to === p.loc) return 'Tady už stojíš.';
+  if (to && fzVillageBlock(to)) return '🧊 Guldarin zuří: toto kolo nelze cestovat do vesnic.';
   if (to && taxWhy(p, to)) return taxWhy(p, to);
   if (!flyReady(p)) return p.flyR === S.round ? `Teleport už v tomto kole použil – ${flyLabel(p)}.` : `🪽 ${flyLabel(p)} – létání ho v této dimenzi vyčerpává.`;
   if (S.dayStay || S.hitched || S.bedTurn) return 'V tomto tahu už se nehýbe.';
@@ -1846,9 +1853,9 @@ function renderAll() { renderCharmBar(); renderTop(); renderBoardState(); render
 function drawEvent() {
   if (!EVENTS.length || S.round < EVENT_START_ROUND || S.eventsOn === false || window.GS_NO_EVENTS) return null;
   // ADDITIONS 1: každá karta nejvýš 1× za hru, náhodné pořadí – zamíchaný balíček ve stavu hry (uložení i online); po vyčerpání už žádné události
-  if (!Array.isArray(S.eventDeck)) S.eventDeck = shuffle(EVENTS.map(e => e.id));
+  if (!Array.isArray(S.eventDeck)) S.eventDeck = shuffle(evPool().map(e => e.id));
   S.eventUsed = S.eventUsed || [];
-  EVENTS.forEach(e => { if (!S.eventUsed.includes(e.id) && !S.eventDeck.includes(e.id)) S.eventDeck.splice(rnd(S.eventDeck.length + 1), 0, e.id); }); // nové karty v rozehrané hře
+  evPool().forEach(e => { if (!S.eventUsed.includes(e.id) && !S.eventDeck.includes(e.id)) S.eventDeck.splice(rnd(S.eventDeck.length + 1), 0, e.id); }); // nové karty v rozehrané hře
   S.eventDeck = S.eventDeck.filter(id => EVENT_BY_ID[id]);
   let id = null;
   if (FORCE_EVENT && EVENT_BY_ID[FORCE_EVENT]) { id = FORCE_EVENT; S.eventDeck = S.eventDeck.filter(x => x !== id); } else id = S.eventDeck.pop() || null;
@@ -1858,6 +1865,7 @@ function drawEvent() {
   S.event = { id, round: S.round };
   const e = EVENT_BY_ID[id], has = t => (e.fx || []).some(f => f.t === t);
   addLog(`🃏 Karta osudu – kolo ${S.round}: ${e.name}.`, true);
+  fzEventDraw(e); // v39 Guldarinovy karty
   if (has('hunt')) huntSpawn((e.fx.find(f => f.t === 'hunt').tiers) || [1, 2, 3]); // ADDITIONS 22: Čas na lov
   if (has('gold_all')) { const v = (e.fx.find(f => f.t === 'gold_all').v) || 3; S.players.forEach(p => { p.gold += v; }); S.event.gold = v; // ADDITIONS 19: Krásný to den!
     addLog(`☀️ Krásný to den! Každý hráč dostává ${v} 🪙 (${S.players.map(p => p.name).join(', ')}).`); }
@@ -2420,7 +2428,7 @@ function moveTo(id) {
   if (S.pending) { toast('Nejdřív dokonči hod kostkou.'); openPanel(S.pending.loc); return; }
   if (S.evq) { maybeEvq(); return; }
   if (S.steps >= MAXST()) return;
-  const kind = moveKind(p, id); if (!kind) { const w = seaWhy(p, id); if (w) toast(w); return; }
+  const kind = moveKind(p, id); if (!kind) { const w = fzVillageBlock(id) ? '🧊 Guldarin zuří: toto kolo nelze cestovat do vesnic ani přes ně.' : seaWhy(p, id); if (w) toast(w); return; }
   const from = BY_ID[p.loc];
   if (window.Juice) { Juice._move = Juice._move || {}; Juice._move[pidx(p)] = { from: from.id, to: id, kind }; }
   p.loc = id; S.steps++; S.canUse = true; S.lock = null; lastResult = null;
@@ -2432,7 +2440,7 @@ function moveTo(id) {
   if (!usesLeft()) { S.canUse = false; S.lock = extra ? 'mount' : 'cap'; }
   addLog(`${p.name} ${kind === 'ship' ? `se plaví na lodi ${SHIPS[shipOf(p)].n}` : kind === 'tunnel' ? `🕳️ se prokopal podzemím pod lokací ${BY_ID[tunnelVia({ hero: p.hero, loc: from.id }, id)].name}` : kind === 'swim' ? `🐸🌊 plave přes vodu${extra ? ` (krok navíc s mountem – ${mountName(p)} plave s ním)` : ''}` : extra ? `jede na mountovi (${mountName(p)})` : 'pochoduje'}: ${from.name} → ${BY_ID[id].name} (pochod ${S.steps}/${MAXST()})${extra ? (S.canUse ? ' – krok navíc s mountem, akci lokace tu ještě může využít (2 za kolo)' : ' – krok navíc s mountem, obě akce lokací už využil') : ''}.`);
   }
-  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), fzCold(p)].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), fzCold(p), mrakVisit(p, id)].filter(Boolean).join('<br>');
   keeperBonus();
   const sb = sunBurn(p);
   const qd = completeQuests(p);
@@ -2782,7 +2790,7 @@ const armyBoss = I => ({ id: I.gul ? GUL.id : ARMY_ID, name: I.gul ? GUL.name : 
 const isChaHero = p => approachOf(p, { focus: 'combat' }) === 'charisma';
 const invNoDmg = p => isChaHero(p) && !isSettlement(BY_ID[p.loc]) && !(S.orc && S.orc.gul); // v38: proti Guldarinovi zraňují všichni
 const invCardsLeft = (I, i) => cardPool(S.players[i]).filter(c => !(I.used[i] || []).includes(c.id)).length;
-const invCan = (I, i) => S.players[i].hp > 0 && invCardsLeft(I, i) > 0;
+const invCan = (I, i) => S.players[i].hp > 0 && (I.gul || invCardsLeft(I, i) > 0); // v39 finále: karty se po vyčerpání zamíchají znovu
 function invSetup() {
   const O = S.orc, A = armyStats();
   let sh = A.sh, cut = 0;
@@ -2799,18 +2807,24 @@ function invNext() {
   const I = S.orc.inv, P = S.players; if (!I || I.res) return;
   if (I.sh + I.hp <= 0) return invFinish(true);
   for (let s = 1; s <= P.length; s++) { const k = I.k + s, i = k % P.length;
-    if (invCan(I, i)) { I.k = k; I.pass = Math.floor(k / P.length) + 1; return invFight(i); }
+    if (invCan(I, i)) { I.k = k; I.pass = Math.floor(k / P.length) + 1; if (I.gul && I.pass > (I.max || FZ_FIN_MAX)) { addLog(`⏳ ${GUL.name} vydržel ${I.max || FZ_FIN_MAX} kol finále – hrdinové umrzli únavou.`); return invFinish(false); } return invFight(i); }
     if (!I.out[i]) I.out[i] = P[i].hp <= 0 ? 'ko' : 'cards'; }
   invFinish(false);
 }
 function invFight(i) {
-  const I = S.orc.inv, p = S.players[i], b = armyBoss(I);
+  const I = S.orc.inv, p = S.players[i], gk = Math.min((I.pass || 1) - 1, I.deff.length - 1), b = I.gul ? Object.assign(armyBoss(I), { deff: [I.deff[gk]], atk: [I.atk[gk]] }) : armyBoss(I);
   let pool = cardPool(p).filter(c => !(I.used[i] || []).includes(c.id));
+  if (I.gul && !pool.length) { I.used[i] = []; pool = cardPool(p); } // v39: vyčerpané karty se zamíchají znovu
   if (FORCE_CARDS) { const f = FORCE_CARDS.map(id => pool.find(c => c.id === id)).filter(Boolean); FORCE_CARDS = null; pool = f.concat(shuffle(pool.filter(c => !f.includes(c)))); } else pool = shuffle(pool);
-  const cards = pool.slice(0, 3).map(cardLite), h = heroCtx(p, b); h.potions = 0; // v invazi žádné lektvary
+  const cards = pool.slice(0, I.gul ? 1 : 3).map(cardLite), h = heroCtx(p, b); h.potions = 0; // v invazi žádné lektvary; v39 finále: 1 útok za kolo
+  if (I.gul) gulHeroAtk(I, i, p, h);
+  const defCut = I.gul && FZ_DEF_CAP != null && h.def > FZ_DEF_CAP ? h.def - FZ_DEF_CAP : 0; if (defCut) h.def = FZ_DEF_CAP; // v39 Mrazivý dech: zbroj nad limit nechrání
   const noDmg = invNoDmg(p);
   const F = GSCombat.newFight({ hero: h, boss: b, sh: I.sh, hp: I.hp, cards, town: isSettlement(BY_ID[p.loc]), noDmg, halfCap: Math.round(I.one.hp / 2) });
   if (bratBonus(p) === 'dice') { F.m.rollMod += 2; }
+  if (defCut) F.log.push(`🥶 Mrazivý dech: Guldarinův mráz prostoupí každou zbroj – Obrana se počítá nejvýš ${FZ_DEF_CAP} (−${defCut}).`);
+  if (I.gul && knightDice(p)) { F.m.rollMod += knightDice(p); F.log.push(`🐦 Rytíř Drozd: +${knightDice(p)} k hodu.`); }
+  if (I.gul && I.shield && I.shield[i]) { F.m.buffer += I.shield[i] * FZ_SHIELD_ABS; F.log.push(`🔮 Ochranný štít: pohltí ${I.shield[i] * FZ_SHIELD_ABS} zranění v tomto kole.`); I.shield[i] = 0; }
   F.potionUsed = true;
   I.used[i] = (I.used[i] || []).concat(cards.map(c => c.id));
   if (noDmg) F.log.unshift('💬 <b>Bez podpory domobrany:</b> charismatický hrdina mimo město a vesnici orkům nezpůsobí žádné zranění.');
@@ -2829,7 +2843,7 @@ function invEndFight() { const I = S.orc.inv, f = I.fight, F = f.F, p = S.player
   [...new Set(F.status)].forEach(t => { if (STATUS[t]) addStatus(p, t, t === 'disease' ? 2 : 1); });
   if (F.delta.gold) p.gold = Math.max(0, p.gold + F.delta.gold); if (F.delta.karma) p.karma = (p.karma || 0) + F.delta.karma;
   const d = Math.max(0, f.t0 - (I.sh + I.hp)); I.dmg[f.pi] = (I.dmg[f.pi] || 0) + d; f.dealt = d; f.done = true;
-  if (p.hp <= 0) I.out[f.pi] = 'ko'; else if (!invCardsLeft(I, f.pi)) I.out[f.pi] = 'cards';
+  if (p.hp <= 0) I.out[f.pi] = 'ko'; else if (!I.gul && !invCardsLeft(I, f.pi)) I.out[f.pi] = 'cards';
   addLog(`⚔️ ${p.name} způsobil ${armyN(I)} ${d} zranění (zbývá 🛡️ ${I.sh}, ❤️ ${I.hp})${p.hp <= 0 ? ' a padl – z boje vypadává (neumírá)' : ''}.`);
 }
 function invFinish(win) {
@@ -2855,7 +2869,7 @@ function orcSeatOk(seat, kind, a) { const O = S.orc; if (!O) return false; const
   if (kind === 'toggle') return O.ask && (O.ask.k === 'contrib' || O.ask.k === 'pledge') && seat === a;
   if (kind === 'vote') return O.ask && O.ask.k === 'vote' && O.ask.who.includes(seat) && O.ask.votes[seat] == null && seat === a;
   if (kind === 'choose') return O.ask && O.ask.k !== 'vote' && O.ask.k !== 'contrib' && O.ask.who === seat;
-  if (kind === 'roll' || kind === 'next') { const f = O.inv && O.inv.fight; return !!f && f.pi === seat; }
+  if (kind === 'roll' || kind === 'next' || kind === 'knight' || kind === 'shield') { const f = O.inv && O.inv.fight; return !!f && f.pi === seat; }
   return seat === O.by; }
 // kdo má teď v orčí fázi jednat (pro AI): index hráče, nebo null (čeká se na více hráčů)
 function orcActor() { const O = S && S.orc; if (!O) return null;
@@ -2875,6 +2889,7 @@ function orcAct(kind, a, b) {
   if (kind === 'choose' && O.ask && O.ask.k !== 'contrib' && O.ask.k !== 'vote') { orcChoose(a); return aiKick(); }
   if (kind === 'toggle' && O.ask && (O.ask.k === 'contrib' || O.ask.k === 'pledge')) { if (O.ask.k === 'contrib' && b && (S.players[a].gp || 0) < 1) return; if (O.ask.k === 'pledge' && b && (S.players[a].gold || 0) < 3) return; O.ask.set[a] = !!b; if (O.ask.k === 'pledge') orcPledgeCheck(); else orcContribCheck(); return after(); }
   if (kind === 'fight' && O.stage === 'inv') { invStart(); return after(); }
+  if ((kind === 'knight' || kind === 'shield') && O.stage === 'inv') { gulSupport(kind, a); return after(); } // v39
   if (kind === 'roll' && O.stage === 'inv') { if (window.Juice) Juice.play('slash'); invRoll(a); return after(); }
   if (kind === 'next' && O.stage === 'inv') { const f = O.inv && O.inv.fight; if (f && f.done) { O.inv.fight = null; invNext(); } return after(); }
   if (kind === 'ok') { orcOk(); aiKick(); }
@@ -2917,6 +2932,7 @@ function renderOrc() {
   const ok = $('orc-ok'); if (ok) ok.onclick = () => orcAct('ok');
   const fb = $('orc-fight'); if (fb) fb.onclick = () => orcAct('fight');
   const nb = $('orc-next'); if (nb) nb.onclick = () => orcAct('next');
+  o.querySelectorAll('.fz-kn').forEach(b => b.onclick = () => orcAct('knight')); o.querySelectorAll('.fz-sh').forEach(b => b.onclick = () => orcAct('shield', +b.dataset.t)); // v39
   const ds = $('orc-die-slot'); if (ds) { const I = O.inv, F = I.fight.F; ds.appendChild(makeDie({ id: 'orc-die', wrapId: 'orc-die-wrap', label: `👆 ${S.players[I.fight.pi].name} – kolo ${F.r + 1}/${F.cards.length}: klepni a hoď (${O.gul ? 'Guldarin hází' : 'orkové hází'} současně)`, onRoll: v => orcAct('roll', v) })); }
   const lg = $('inv-log'); if (lg) lg.scrollTop = lg.scrollHeight;
   if (window.Juice) Juice.afterCombat($('orc'));
@@ -2951,9 +2967,9 @@ function invArmyHTML(I) {
 }
 function invTeamHTML(I) {
   const P = S.players, f = I.fight;
-  return `<table class="orc-tab inv-team"><tr><th>Hrdina</th><th>❤️</th><th>🃏</th><th>⚔️ Zranění</th><th></th></tr>${P.map((p, i) => { const cha = isChaHero(p) && !I.gul, nd = invNoDmg(p);
+  return `<table class="orc-tab inv-team"><tr><th>Hrdina</th><th>❤️</th><th>${I.gul ? '🔷' : '🃏'}</th><th>⚔️ Zranění</th><th></th></tr>${P.map((p, i) => { const cha = isChaHero(p) && !I.gul, nd = invNoDmg(p), gx = I.gul ? gulTeamNote(I, i, p) : '';
     const st = f && f.pi === i && !f.done ? '<b class="ok">⚔️ bojuje</b>' : I.out[i] === 'ko' ? '<span class="bad">padl</span>' : I.out[i] === 'cards' ? 'bez karet' : '';
-    return `<tr class="${f && f.pi === i ? 'now' : ''}"><td><b>${p.name}</b>${cha ? `<br><small class="${nd ? 'bad' : 'ok'}">💬 ${nd ? 'mimo město/vesnici – 0 zranění' : 'domobrana ho podporuje'}</small>` : ''}</td><td>${p.hp}</td><td>${invCardsLeft(I, i)}</td><td>${I.dmg[i] || 0}</td><td>${st}</td></tr>`; }).join('')}</table>`;
+    return `<tr class="${f && f.pi === i ? 'now' : ''}"><td><b>${p.name}</b>${cha ? `<br><small class="${nd ? 'bad' : 'ok'}">💬 ${nd ? 'mimo město/vesnici – 0 zranění' : 'domobrana ho podporuje'}</small>` : ''}${gx}</td><td>${p.hp}</td><td>${I.gul ? `${p.gp || 0} GB` : invCardsLeft(I, i)}</td><td>${I.dmg[i] || 0}</td><td>${st}</td></tr>`; }).join('')}</table>`;
 }
 const INV_RULES = () => `<div class="inv-rules">⚔️ Každý hrdina bojuje svými bojovými kartami (3 za nástup) a kostkou stejně jako proti bossovi; zranění všech se sčítá do společných štítů a životů armády. Hrdinové se střídají, dokud armáda nepadne nebo dokud mají životy a karty.<br>🚫 <b>Lektvary se v invazi nepoužívají.</b><br>💬 <b>Charismatičtí hrdinové</b> zraňují jen tehdy, když stojí ve <b>městě nebo vesnici</b> (podpora domobrany); jinde dávají 0 zranění.<br>🏆 Výhra: všichni plně vyléčeni + odměna (${ORC_REWARD_TXT[ORC_REWARDS[(S.orcWins || 0) % ORC_REWARDS.length]]}). ☠️ Prohra: všichni na 5 ❤️, −1 GB, −3 🪙.</div>`;
 function invSideHTML(O, wait) {
@@ -2975,7 +2991,7 @@ function invSideHTML(O, wait) {
     <div class="cb-cardrow">${F.cards.map((x, i) => `<span class="cb-mini ${i < F.r ? 'used' : i === F.r && !F.done ? 'now' : ''}" title="${x.name} (+${x.att}/+${x.deff})">${i + 1}. ${x.name}</span>`).join('')}</div>
     <div class="cb-log inv-log" id="inv-log">${F.log.map(l => `<div>${l}</div>`).join('')}</div>
     ${F.done ? `<div class="cb-result ${F.result}"><b>${p.name}: ${f.dealt} zranění ${armyN(I)}${p.hp <= 0 ? ' – padl a vypadává z boje' : ''}.</b></div>${orcCan('next') ? '<button class="btn btn-gold" id="orc-next">Pokračovat – další hrdina</button>' : wait(p.name)}`
-      : orcCan('roll') ? '<div id="orc-die-slot"></div>' : wait(p.name)}</div>`;
+      : (I.gul ? gulSupHTML(I, f) : '') + (orcCan('roll') ? '<div id="orc-die-slot"></div>' : wait(p.name))}</div>`;
 }
 function orcAnimate(sp) { // světlo obíhá hlavy a zpomaluje, zastaví na výsledku
   const steps = 12 + sp.idx + 6 * 1, T = ORC_ANIM; let k = 0;
@@ -3008,6 +3024,7 @@ function aiOrc() { const O = S.orc, P = S.players, spAI = isAI(P[O.by]);
     if (I.res || !I.started) { if (!spAI) return 'orc-wait'; orcAct(I.res ? 'ok' : 'fight'); return 'orc'; }
     const f = I.fight; if (!f || !isAI(P[f.pi])) return 'orc-wait';
     if (f.done) { orcAct('next'); return 'orc'; }
+    if (O.gul && aiGulSupport(f)) return 'orc'; // v39 rytíři / magické štíty
     orcAct('roll', nextRoll()); return 'roll'; }
   if (O.ask) { if (O.ask.k === 'vote') { orcVoteCheck(); return O.ask && O.ask.k === 'vote' ? 'orc-wait' : 'orc'; } if (O.ask.k === 'pledge') { orcPledgeCheck(); return O.ask && O.ask.k === 'pledge' ? 'orc-wait' : 'orc'; } if (O.ask.k !== 'contrib' && O.ask.who != null && isAI(P[O.ask.who])) { orcAutoAsk(); return 'orc'; } return 'orc-wait'; }
   if (!spAI) return 'orc-wait'; orcAct('ok'); return 'orc';
@@ -3087,11 +3104,11 @@ function advanceTurn() {
 // S.mode = 'classic' | 'frozen' (starší uložení = classic). Stav módu: S.fz = { side, roll, gul, trail, gulMoves, finalDone }.
 // Pravidla: 3 pochody za kolo; pochod (i Zůstat) mimo město/vesnici = −1 ❤️ mrazem (v sídle se hrdinové ohřejí u krbu);
 // Ohniště (akce na přírodních lokacích) +4 ❤️; lodě jen v lichých kolech (led praská); žádní orkové; žádné obchodování – jen Darovat;
-// Grumpstone body jen za bosse 3. stupně (ve finále oslabí Guldarinovy štíty); Ledový Goblin Guldarin se objeví na konci 1. kola,
+// v39: Grumpstone body podle stupně bosse a levelu (fzBossGb) (ve finále oslabí Guldarinovy štíty); Ledový Goblin Guldarin se objeví na konci 1. kola,
 // každé kolo se náhodně přesune, kde zastaví, tam zamrzne (+ jeho předchozí zastávka); kdo stojí na jeho lokaci nebo vedle, ztrácí ❤️ navíc.
 // Po 30. kole společný boj všech hrdinů s Guldarinem (35 ❤️ a 39 🛡️ × počet hráčů) – vyhrají všichni, nebo prohrají všichni.
-const FZ_STEPS = 3, FZ_FIRE_HP = 4, FZ_FINAL_ROUND = 30, FZ_GB_CUT = 2, FZ_SPAWN_ROUND = 1;
-const GUL = { id: 'guldarin', name: 'Ledový Goblin Guldarin', tier: 4, hp: 35, sh: 39, deff: [3, 3, 4], atk: [10, 11, 12],
+const FZ_STEPS = 3, FZ_FIRE_HP = 4, FZ_GB_CUT = 2, FZ_SPAWN_ROUND = 1; let FZ_FINAL_ROUND = 30;
+const GUL = { id: 'guldarin', name: 'Ledový Goblin Guldarin', tier: 4, hp: 49, sh: 57, deff: [4, 4, 5], atk: [9, 10, 11],
   img: 'assets/bosses/guldarin.webp', token: 'assets/bosses/guldarin_t.webp' };
 const GMODES = {
   classic: { n: 'Classic game', img: 'assets/mode_classic.webp', d: 'Původní hra: soupeření o Grumpstone body, orkové, obchod, finální výzva.' },
@@ -3108,15 +3125,16 @@ const fzTeamGb = () => S.players.reduce((a, p) => a + (p.gp || 0), 0);
 // mráz po pochodu (moveTo, stay; ne teleport): mimo sídlo −1 ❤️, u Guldarina (jeho lokace / sousední) −1 ❤️ navíc; nikdy pod 1 ❤️
 function fzCold(p) {
   if (!isFrozen() || !p || S.over) return '';
-  const loc = BY_ID[p.loc], cold = fzWarm(loc) ? 0 : 1, gul = gulNear(p.loc) ? 1 : 0; if (!cold && !gul) return '';
+  const loc = BY_ID[p.loc], cold = fzWarm(loc) ? 0 : eventFx('gul_wind') && !isSettlement(loc) ? 2 : 1, gul = gulNear(p.loc) ? 1 : 0; if (!cold && !gul) return '';
   const b = p.hp; p.hp = Math.max(1, p.hp - cold - gul);
-  const why = [cold ? (fzFrozenAt(loc.id) ? 'zamrzlá lokace – krb nehřeje' : 'mráz v divočině') : '', gul ? 'ledový dech Guldarina' : ''].filter(Boolean).join(' + ');
+  const why = [cold ? (fzFrozenAt(loc.id) ? 'zamrzlá lokace – krb nehřeje' : cold === 2 ? 'ledový vítr v divočině (−2)' : 'mráz v divočině') : '', gul ? 'ledový dech Guldarina' : ''].filter(Boolean).join(' + ');
   addLog(`❄️ ${p.name} (${loc.name}): ${why} – životy ${b} → ${p.hp}.`);
   return `❄️ <b>Mráz</b>: ${why} – ❤️ ${b} → <b>${p.hp}</b>.`;
 }
 // konec kola: Guldarin se objeví (po 1. kole) / náhodně přesune; kde zastaví, zamrzne; kdo je u něj, dostane ledový dech (−1 ❤️)
 function gulRoundEnd(prev) {
   if (!isFrozen() || S.over) return;
+  fzBuffEnd(prev); // v39
   S.fz = S.fz || {}; const F = S.fz, land = PLACES.filter(x => x.type !== 'water');
   if (!F.gul) { if (prev < FZ_SPAWN_ROUND) return;
     const far = land.filter(x => !S.players.some(q => q.loc === x.id || (ADJ[x.id] && ADJ[x.id].has(q.loc))));
@@ -3215,12 +3233,13 @@ function aiGive(p) {
 }
 // ---- finální boj: všichni hrdinové proti Guldarinovi (sdílená mechanika orčí invaze) ----
 function gulFinalStart() {
-  const n = S.players.length, gb = fzTeamGb(), sh0 = GUL.sh * n, cut = Math.min(sh0 - 1, gb * FZ_GB_CUT), sh = sh0 - cut, hp = GUL.hp * n;
+  const n = S.players.length, gb = fzTeamGb(), sc = fzScale(n), sh0 = Math.round(GUL.sh * sc), ice = (S.fz.iceKills || 0) * ICE_CUT, cut = Math.min(sh0, gb * FZ_GB_CUT + ice), sh = sh0 - cut, hp = Math.round(GUL.hp * sc);
+  const mil = milLocs(), milP = S.players.map((p, i) => isChaFz(p) && mil.includes(p.loc) ? i : -1).filter(i => i >= 0);
   S.players.forEach(p => { p.hp = MAX_HP; p.restPending = false; });
   S.orc = { round: S.round, by: Math.max(0, S.players.findIndex(q => !isAI(q))), stage: 'inv', spin: { n: -1, idx: 0, v: 0 }, card: null, ask: null, res: '', gul: true,
-    inv: { t: 4, n, avgL: 0, one: { sh: GUL.sh, hp: GUL.hp, deff: GUL.deff, atk: GUL.atk }, maxSh: sh, maxHp: hp, sh, hp, deff: GUL.deff, atk: GUL.atk, sh0, gb,
-      started: false, k: -1, pass: 0, used: {}, out: {}, dmg: {}, fight: null, res: null, cut, gul: true } };
-  addLog(`🧊⚔️ Po ${S.round}. kole přichází poslední bitva! Všichni hrdinové (plně ohřátí a vyléčení) se spojují proti ${GUL.name}ovi: 🛡️ ${sh} štítů${cut ? ` (${sh0} − ${cut} za ${gb} Grumpstone bodů týmu)` : ''}, ❤️ ${hp} životů.`, true);
+    inv: { t: 4, n, avgL: 0, one: { sh: GUL.sh, hp: GUL.hp, deff: GUL.deff, atk: GUL.atk }, maxSh: sh, maxHp: hp, sh, hp, deff: GUL.deff.slice(), atk: GUL.atk.slice(), sh0, gb, ice,
+      started: false, k: -1, pass: 0, used: {}, out: {}, dmg: {}, fight: null, res: null, cut, gul: true, mil, milP, kn: {}, sd: {}, shield: {}, max: FZ_FIN_MAX } };
+  addLog(`🧊⚔️ Po ${S.round}. kole přichází poslední bitva! Všichni hrdinové (plně ohřátí a vyléčení) se spojují proti ${GUL.name}ovi: 🛡️ ${sh} štítů${cut ? ` (${sh0} − ${cut}: ${gb} GB týmu × ${FZ_GB_CUT}${ice ? ` + ${S.fz.iceKills} ledových bossů × ${ICE_CUT}` : ''})` : ''}, ❤️ ${hp} životů. Domobrana: ${mil.map(id => BY_ID[id].name).join(', ') || '–'}${milP.length ? ` (${milP.map(i => S.players[i].name).join(', ')} útočí Charismou)` : ''}.`, true);
   save(); renderAll();
 }
 function gulFinish(win) {
@@ -3232,13 +3251,16 @@ function gulFinish(win) {
 const fzIceWhy = () => `🧊 Led praská – toto kolo lodě nevyplouvají a na moře se nedostaneš. Lodě poplují v kole ${fzNextShip()}.`;
 const FZ_OFF = new Set(['zabrat', 'pomluvy', 'uhranuti']); // soupeřivé akce v kooperaci nedávají smysl
 const armyN = I => I && I.gul ? GUL.name + 'ovi' : 'orčí armádě';
-function fzPen(p, id) { if (!isFrozen()) return 0; return (gulNear(id) ? 4 : 0) + (fzFrozenAt(id) ? 1 : 0) + (!fzWarm(BY_ID[id]) && p.hp <= 3 ? 1.2 : 0); }
+function fzPen(p, id) { if (!isFrozen()) return 0; if (fzMilGoal(p) && milLocs().includes(id)) return 0; return (gulNear(id) ? 4 : 0) + (fzFrozenAt(id) ? 1 : 0) + (!fzWarm(BY_ID[id]) && p.hp <= 3 ? 1.2 : 0); }
 function fzBanner(loc) {
   if (!isFrozen()) return [];
   const b = [];
   if (fzFrozenAt(loc.id)) b.push(`🧊 <b>Zamrzlá lokace</b> – ${gulLoc() === loc.id ? 'stojí tu' : 'prohnal se tudy'} Guldarin: žádné akce lokace a krb nehřeje (pochod sem −1 ❤️).`);
   else if (isSettlement(loc)) b.push('🔥 <b>Krb</b> – tady se ohřeješ: pochod sem tě mrazem nestojí ❤️.');
   else b.push(`❄️ <b>Divočina</b> – každý pochod sem (i Zůstat) −1 ❤️ mrazem.${loc.type !== 'water' ? ' 🔥 Ohniště tu vyléčí +4 ❤️ (akce lokace).' : ''}`);
+  if (guildKnight(loc.id)) b.push(`🛡️ <b>Cech bratrstva dobrodruhů</b> – čeká tu ${KNIGHT_BY_ID[guildKnight(loc.id)].name} (${KNIGHT_BY_ID[guildKnight(loc.id)].txt}); charismatičtí diplomaté ho mohou za ${GUILD_COST} 🪙 přemlouvat.`);
+  else if (guildCity(loc.id)) b.push('🛡️ Cech bratrstva dobrodruhů – rytíř už odešel s jiným hrdinou.');
+  if (S.round >= FZ_FINAL_ROUND - 2 && milLocs().includes(loc.id)) b.push(`🏰 <b>Domobrana pro finále</b> – charismatický hrdina, který tu skončí ${FZ_FINAL_ROUND}. kolo, bojuje s Guldarinem Charismou.`);
   if (gulNear(loc.id)) b.push('🥶 <b>Guldarin je blízko</b> – na jeho lokaci a vedle ní −1 ❤️ navíc za každý pochod.');
   return b;
 }
@@ -3247,9 +3269,9 @@ function gulArmyHTML(I) {
   return `<div class="inv-card gul-card"><img src="${GUL.img}" alt="${GUL.name}"><div class="inv-badges"><span class="ib sh" title="Štíty">🛡️ ${I.maxSh}</span><span class="ib hp" title="Životy">❤️ ${I.maxHp}</span><span class="ib sw" title="Útok po kolech">⚔️ ${I.atk.join('/')}</span></div>
     <div class="inv-cap">🧊 ${GUL.name} · ${TIER_NAME[4] || '4. stupeň'} × ${I.n} ${I.n === 1 ? 'hráč' : I.n >= 5 ? 'hráčů' : 'hráči'}</div></div>
     <div class="cb-bars"><div class="cb-bar sh" data-juice="inv-sh" data-v="${I.sh}" data-max="${I.maxSh}"><i style="width:${pct(I.sh, I.maxSh)}%"></i><span>🛡️ Štíty ${I.sh}/${I.maxSh}</span></div><div class="cb-bar hp" data-juice="inv-hp" data-v="${I.hp}" data-max="${I.maxHp}"><i style="width:${pct(I.hp, I.maxHp)}%"></i><span>❤️ Životy ${I.hp}/${I.maxHp}</span></div></div>
-    <div class="cb-stats inv-stats">Obrana po kolech <b>${I.deff.join(' / ')}</b> · Útok <b>${I.atk.join(' / ')}</b> + 🎲<br><small>1 hráč: 🛡️ ${GUL.sh} · ❤️ ${GUL.hp} → × ${I.n}${I.cut ? ` · 🔷 ${I.gb} GB týmu = −${I.cut} štítů` : ''}</small></div>`;
+    <div class="cb-stats inv-stats">Obrana po kolech <b>${I.deff.join(' / ')}</b> · Útok <b>${I.atk.join(' / ')}</b> + 🎲<br><small>1 hráč: 🛡️ ${GUL.sh} · ❤️ ${GUL.hp} → × ${String(+fzScale(I.n).toFixed(2)).replace('.', ',')} (${I.n} ${I.n === 1 ? 'hráč' : I.n >= 5 ? 'hráčů' : 'hráči'})${I.cut ? ` · 🔷 ${I.gb} GB týmu${I.ice ? ` + 🧊 ${I.ice / ICE_CUT} ledoví bossové` : ''} = −${I.cut} štítů` : ''}${FZ_DEF_CAP != null ? ` · 🥶 Obrana max. ${FZ_DEF_CAP}` : ''}</small></div>`;
 }
-const GUL_RULES = () => `<div class="inv-rules">⚔️ Bojují <b>všichni hrdinové</b> – bojoví, charismatičtí i mágové – svými kartami (3 za nástup) a kostkou jako proti bossovi; zranění se sčítá do společných štítů a životů Guldarina. Hrdinové se střídají, dokud Guldarin nepadne nebo dokud mají životy a karty.<br>🚫 Lektvary se ve finále nepoužívají.<br>🔷 Každý Grumpstone bod týmu (za bosse 3. stupně) ubral Guldarinovi ${FZ_GB_CUT} štíty.<br>🏆 Padne-li Guldarin, <b>vyhrávají všichni</b>. Přežije-li, <b>prohrávají všichni</b>.</div>`;
+const GUL_RULES = () => `<div class="inv-rules">⚔️ Bojují <b>všichni hrdinové</b>: v každém kole finále má každý <b>jeden útok</b> (1 bojová karta + kostka) a Guldarin mu jednou odpoví; zranění se sčítá do společných štítů a životů. Max. ${FZ_FIN_MAX} kol.<br>💬 <b>Charismatičtí</b> (diplomati, Olgrich) útočí Charismou, jen když skončili ${FZ_FINAL_ROUND}. kolo v sídle nejblíž Guldarinovi (domobrana); jinak diplomat Bojem a Olgrich Inteligencí.<br>🛡️ Charismatický hrdina s rytíři: za 1 GB je povolá (+${FZ_KNIGHT_HELP} útok za útočného, +${FZ_KNIGHT_HELP} obrana za obranného rytíře).<br>🔮 Mágové, Olgrich a Anchelus: za 1 GB nabijí ochranný štít (pohltí ${FZ_SHIELD_ABS} zranění) sobě nebo spojenci.<br>🔷 GB týmu (za bosse 3. stupně) ubraly na začátku ${FZ_GB_CUT} štíty za bod, každý poražený ledový boss ${ICE_CUT} štíty. 🚫 Žádné lektvary.${FZ_DEF_CAP != null ? `<br>🥶 <b>Mrazivý dech</b>: Obrana hrdiny se proti Guldarinovi počítá nejvýš ${FZ_DEF_CAP} (rytíři a magické štíty pomáhají navíc).` : ''}<br>🏆 Padne-li Guldarin, <b>vyhrávají všichni</b>. Přežije-li, <b>prohrávají všichni</b>.</div>`;
 function gulIntroHTML(O, wait) { const I = O.inv, by = S.players[O.by];
   return `<div class="orc-intro inv-intro">🧊 <b>Poslední bitva!</b> Uplynulo ${O.round} kol a ${GUL.name} se řítí na křišťálovém voze. Všichni hrdinové jsou ohřátí, vyléčení a bojují spolu.</div>${invTeamHTML(I)}${GUL_RULES()}
     ${orcCan('fight') ? '<button class="btn btn-gold" id="orc-fight">⚔️ Do boje proti Guldarinovi!</button>' : wait(by.name)}`; }
@@ -3274,17 +3296,19 @@ function openFzRules() {
   m = el('div', 'mount-modal fz-rules'); m.id = 'fz-rules';
   m.innerHTML = `<div class="mount-sheet"><div class="mount-h">❄️ Zmrzlej kraj, zmrzlej mrav!</div><div class="fz-rules-body">
     <p>🤝 <b>Kooperace</b> – všichni hrají za stranu <b>${S.fz && S.fz.side ? SIDE_GROUP[S.fz.side] : '?'}</b> a vyhrají nebo prohrají společně.</p>
-    <p>🥾 <b>3 pochody</b> za kolo. ❄️ Každý pochod (i Zůstat), který skončí <b>mimo město nebo vesnici</b>, stojí <b>−1 ❤️</b>. V sídle se hrdinové ohřejí u krbu.</p>
+    <p>🥾 <b>3 pochody a na každé zastávce akce lokace</b> (nejvýš 3 akce za kolo; s jízdním zvířetem 4 pochody, pořád 3 akce). ❄️ Každý pochod (i Zůstat), který skončí <b>mimo město nebo vesnici</b>, stojí <b>−1 ❤️</b>. V sídle se hrdinové ohřejí u krbu.</p>
     <p>🔥 <b>Ohniště</b> (akce lokace na přírodních lokacích, ne na moři): +${FZ_FIRE_HP} ❤️.</p>
     <p>⛵ <b>Lodě jen v lichých kolech</b> – v sudých led praská a na moře se nedá (${fzShipsOn() ? 'teď plují' : 'teď stojí, poplují v kole ' + fzNextShip()}).</p>
     <p>🧊 <b>${GUL.name}</b> se objeví na konci 1. kola a každé kolo se náhodně přesune o 1–2 lokace. Jeho lokace a předchozí zastávka <b>zamrznou</b> (žádné akce, krb nehřeje). Kdo stojí na jeho lokaci nebo vedle, ztratí při jeho příchodu 1 ❤️ a za každý pochod tam −1 ❤️ navíc. Do kola ${FZ_FINAL_ROUND} se s ním bojovat nedá.</p>
-    <p>⚔️ <b>Po ${FZ_FINAL_ROUND}. kole</b> společný boj: Guldarin má 35 ❤️ a 39 🛡️ × počet hráčů; bojují všichni hrdinové.</p>
-    <p>🔷 <b>Grumpstone body</b> jen za bosse 3. stupně – ve finále každý bod týmu ubere Guldarinovi ${FZ_GB_CUT} štíty.</p>
+    <p>⚔️ <b>Po ${FZ_FINAL_ROUND}. kole</b> společný boj: Guldarin má ${Math.round(GUL.hp * fzScale(S.players.length))} ❤️ a ${Math.round(GUL.sh * fzScale(S.players.length))} 🛡️ (${S.players.length} ${S.players.length === 1 ? 'hráč' : S.players.length >= 5 ? 'hráčů' : 'hráči'}, před odečtem za GB a ledové bosse); v každém kole finále má každý hrdina 1 útok${FZ_DEF_CAP != null ? ` a 🥶 Mrazivý dech: Obrana se proti němu počítá nejvýš ${FZ_DEF_CAP}` : ''}. Charismatici útočí Charismou jen z <b>domobrany</b> (sídlo nejblíž Guldarinovi na konci ${FZ_FINAL_ROUND}. kola).</p>
+    <p>🔷 <b>Grumpstone body</b>: boss I. stupně 1 GB (do levelu 3), II. stupně 1 GB (do levelu 5), III. stupně vždy 2 GB. Ve finále každý bod týmu ubere Guldarinovi ${FZ_GB_CUT} štíty; mágové, Olgrich a Anchelus za 1 GB nabijí ochranný štít, charismatici za 1 GB povolají rytíře.</p>
+    <p>🛡️ <b>Cech bratrstva dobrodruhů</b> v 6 městech: charismatičtí diplomaté za ${GUILD_COST} 🪙 přemlouvají rytíře (nejvýš ${KNIGHT_MAX}). 🧊 Guldarinovy karty osudu: zamrzlá města, posila bossů, zablokované vesnice, Králova pomsta, ledoví bossové (každý poražený −${ICE_CUT} štíty Guldarinovi), ledový vítr.</p>
     <p>🎁 Žádné obchodování ani souboje mezi hrdiny – místo toho <b>Darovat</b> (zlaťáky a předměty hrdinovi na stejné lokaci). Žádní orkové, žádné Zabrat území, Pomluvy ani Uhranutí.</p>
     </div><div class="mount-act"><button class="btn btn-gold" id="fz-rules-ok">Rozumím</button></div></div>`;
   document.body.appendChild(m); $('fz-rules-ok').onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
 }
 function fzMapMarks(pw) { // Guldarin + zamrzlé lokace na mapě
+  fzGuildMarks(pw);
   const g = gulLoc(); if (!g) return;
   (S.fz.trail || []).forEach(id => { const q = BY_ID[id]; if (!q) return; const r = el('div', 'fz-ice' + (id === g ? ' gul' : ''), '❄️'); r.dataset.ice = id;
     r.style.left = (q.x / MAP_W * 100) + '%'; r.style.top = (q.y / MAP_H * 100) + '%'; r.title = `🧊 Zamrzlá lokace ${q.name} – žádné akce, krb nehřeje`; pw.appendChild(r); });
@@ -3294,6 +3318,214 @@ function fzMapMarks(pw) { // Guldarin + zamrzlé lokace na mapě
   d.title = `🧊 ${GUL.name} (${pl.name}) – nedá se napadnout; finální boj po ${FZ_FINAL_ROUND}. kole`; d.onclick = e => { e.stopPropagation(); openPanel(g); }; pw.appendChild(d);
 }
 
+// ===================== v39 Zmrzlej kraj II: rytíři, Guldarinovy karty, ledoví bossové, nové finále =====================
+const FZ_USES = 3, GUILD_N = 6, GUILD_COST = 5, KNIGHT_MAX = 2, ICE_CUT = 2;
+let FZ_SHIELD_ABS = 3, FZ_KNIGHT_HELP = 3, FZ_FIN_MAX = 12, FZ_SCALE = 0.8, FZ_DEF_CAP = 7;
+const FZ_CHA = new Set(['diplomat', 'vampire']), FZ_INT = new Set(['mage', 'vampire', 'demigod']);
+const isChaFz = p => !!p && FZ_CHA.has(roleOf(p));
+const isIntFz = p => !!p && FZ_INT.has(roleOf(p));
+let FZ_SCALE_T = { 1: 1, 2: 1.95, 3: 2.9, 4: 3.9 }; // v39: násobek síly Guldarina podle počtu hráčů (tabulka, sublineární); null = 1 + FZ_SCALE·(n−1)
+const fzScale = n => { const T = FZ_SCALE_T; if (!T) return 1 + FZ_SCALE * (n - 1); if (T[n] != null) return T[n]; const k = Math.max(...Object.keys(T).map(Number)); return T[k] + (T[k] - (T[k - 1] || 1)) * (n - k); };
+const KNIGHTS = [
+  { id: 'kn_ruze', name: 'Rytíř Černé růže', txt: 'Boj +2', bonus: { boj: 2 }, help: 'att', img: 'assets/knights/ruze.webp', image: 'assets/knights/ruze_o.webp', token: 'assets/knights/ruze_t.webp' },
+  { id: 'kn_slunce', name: 'Rytíř Zlatého slunce', txt: 'Obrana +2', bonus: { obr: 2 }, help: 'def', img: 'assets/knights/slunce.webp', image: 'assets/knights/slunce_o.webp', token: 'assets/knights/slunce_t.webp' },
+  { id: 'kn_mrak', name: 'Rytíř Bouřkového mraku', txt: '+2 🪙 v každém městě', bonus: {}, help: 'att', mrak: true, img: 'assets/knights/mrak.webp', image: 'assets/knights/mrak_o.webp', token: 'assets/knights/mrak_t.webp' },
+  { id: 'kn_drozd', name: 'Rytíř Drozd', txt: '+2 k hodům kostkou', bonus: {}, help: 'att', dice: 2, img: 'assets/knights/drozd.webp', image: 'assets/knights/drozd_o.webp', token: 'assets/knights/drozd_t.webp' },
+  { id: 'kn_lilie', name: 'Rytíř Liliové elegance', txt: 'Boj +2', bonus: { boj: 2 }, help: 'att', img: 'assets/knights/lilie.webp', image: 'assets/knights/lilie_o.webp', token: 'assets/knights/lilie_t.webp' },
+  { id: 'kn_hradba', name: 'Rytíř Pevné hradby', txt: 'Obrana +2', bonus: { obr: 2 }, help: 'def', img: 'assets/knights/hradba.webp', image: 'assets/knights/hradba_o.webp', token: 'assets/knights/hradba_t.webp' }];
+const KNIGHT_BY_ID = Object.fromEntries(KNIGHTS.map(k => [k.id, k]));
+const KNIGHT_STATS = { sh: 12, hp: 14, deff: [2, 3, 2], atk: [5, 6, 6] };
+KNIGHTS.forEach(k => { BOSS_BY_ID[k.id] = { id: k.id, name: k.name, tier: 2, knight: true, focus: ['charisma'], evil: false, loc: null, sh: KNIGHT_STATS.sh, hp: KNIGHT_STATS.hp,
+  rows: { charisma: { deff: KNIGHT_STATS.deff, atk: KNIGHT_STATS.atk } }, deff: KNIGHT_STATS.deff, atk: KNIGHT_STATS.atk, specials: [], reward: {}, image: k.image, token: k.token,
+  desc: `Verbování v Cechu bratrstva dobrodruhů: přesvědč rytíře Charismou. Vítězství = ${k.name} tě provází do konce hry (${k.txt}).`, lore: '' }; });
+const ICE_BOSSES = [
+  { id: 'ice_kozel', name: 'Mrazorožec, ledový kozlodlak', focus: ['combat'], sh: 14, hp: 16, deff: [2, 3, 2], atk: [6, 6, 7], image: 'assets/bosses/ice_kozel_o.webp', token: 'assets/bosses/ice_kozel_t.webp' },
+  { id: 'ice_pirat', name: 'Utonulý pirát Ledozob', focus: ['combat', 'magic'], sh: 12, hp: 18, deff: [2, 2, 3], atk: [6, 7, 6], image: 'assets/bosses/ice_pirat_o.webp', token: 'assets/bosses/ice_pirat_t.webp' },
+  { id: 'ice_vlk', name: 'Vánicový vlkodlak Sněhozub', focus: ['combat'], sh: 16, hp: 14, deff: [2, 2, 3], atk: [6, 7, 5], image: 'assets/bosses/ice_vlk_o.webp', token: 'assets/bosses/ice_vlk_t.webp' },
+  { id: 'ice_trpaslik', name: 'Ledový trpaslík Kladivoš', focus: ['combat', 'magic'], sh: 18, hp: 12, deff: [3, 2, 2], atk: [5, 6, 7], image: 'assets/bosses/ice_trpaslik_o.webp', token: 'assets/bosses/ice_trpaslik_t.webp' }
+].map(b => Object.assign(b, { tier: 2, ice: true, evil: true, loc: null, rows: Object.fromEntries(b.focus.map(f => [f, { deff: b.deff, atk: b.atk }])), reward: { gp: 2, g: 4, xp: 3, item: 'mid' },
+  specials: [{ n: 'Ledové srdce', t: 'Probuzen Guldarinovou kartou. Kdo ho porazí, trvale ubere Guldarinovi 2 štíty ve finálním boji. Po porážce se už nevrací.' }],
+  desc: 'Ledový boss 2. stupně ze Zmrzlého kraje – utonulá duše, kterou Guldarin probudil z ledu.', lore: '' }));
+ICE_BOSSES.forEach(b => { BOSS_BY_ID[b.id] = b; });
+const bossList = () => isFrozen() ? CB.bosses.concat(ICE_BOSSES) : CB.bosses;
+// ---- Guldarinovy karty osudu (jen Zmrzlej kraj) ----
+const GUL_T = 'Guldarin · Zmrzlej kraj';
+const FZ_EVENTS = [
+  { id: 'gul_mesta', name: 'Mrazivý Ledový Goblin král', type: GUL_T, quote: '„Mrazivý Ledový Goblin král nechává zamrznout města.“', effect: ['V tomto kole nelze ve městech léčit v krčmě a tržiště má zavřeno.'], fx: [{ t: 'gul_cities' }], image: 'assets/events/gul_mesta.webp', ar: 1.39 },
+  { id: 'gul_pomocnici', name: 'Guldarin si svolává pomocníky', type: GUL_T, quote: '„Guldarin posiluje své spojence.“', effect: ['Všichni bossové, kteří jsou teď na mapě, mají do konce tohoto kola +2 štíty a +1 život (bonus se v boji ztrácí jako první).', 'Nikdo nový se neobjeví.'], fx: [{ t: 'gul_buff' }], image: 'assets/events/gul_pomocnici.webp', ar: 1.31 },
+  { id: 'gul_vesnice', name: 'Guldarin zuří', type: GUL_T, quote: '„Guldarin zuří a neustále útočí na vesnice.“', effect: ['V tomto kole nelze cestovat do vesnic ani přes ně.'], fx: [{ t: 'gul_villages' }], image: 'assets/events/gul_vesnice.webp', ar: 1.54 },
+  { id: 'gul_pomsta', name: 'Králova pomsta', type: GUL_T, quote: '„Guldarinova pomsta je krutá.“', effect: ['Všichni hrdinové, kteří teď nestojí ve městě, jsou teleportováni na Ostrov Zapomenutých Přání a ztrácejí 4 ❤️ (nejméně zůstane 1).'], fx: [{ t: 'gul_revenge' }], image: 'assets/events/gul_pomsta.webp', ar: 1.45 },
+  { id: 'gul_duse', name: 'Krajina zamrzlých duší', type: GUL_T, quote: '„Guldarin probouzí utonulé z ledu.“', effect: ['Do hry vstupují všichni 4 ledoví bossové 2. stupně, každý na jiné divoké lokaci. Už poražení se vrátí na nové místo, ti, co na mapě ještě jsou, zůstávají.', 'Každý poražený ledový boss trvale ubere Guldarinovi 2 štíty ve finálním boji.'], fx: [{ t: 'gul_summon' }], image: 'assets/events/gul_duse.webp', ar: 1.71 },
+  { id: 'gul_duse2', name: 'Krajina zamrzlých duší', type: GUL_T, quote: '„Další utonulí se probouzejí.“', effect: ['Do hry vstupují všichni 4 ledoví bossové 2. stupně, každý na jiné divoké lokaci. Už poražení se vrátí na nové místo, ti, co na mapě ještě jsou, zůstávají.', 'Každý poražený ledový boss trvale ubere Guldarinovi 2 štíty ve finálním boji.'], fx: [{ t: 'gul_summon' }], image: 'assets/events/gul_duse.webp', ar: 1.71 },
+  { id: 'gul_vitr', name: 'Ledový vítr', type: GUL_T, quote: '„Ledový vítr bičuje kraj.“', effect: ['V tomto kole stojí každý pochod mimo město a vesnici 2 ❤️ (místo 1 za mráz).'], fx: [{ t: 'gul_wind' }], image: 'assets/events/gul_vitr.webp', ar: 1.61 }];
+FZ_EVENTS.forEach(e => { EVENT_BY_ID[e.id] = e; });
+const evPool = () => isFrozen() ? EVENTS.concat(FZ_EVENTS) : EVENTS;
+const FZ_ISLAND = 'ostrov_prani';
+function fzEventDraw(e) {
+  if (!isFrozen()) return;
+  const has = t => (e.fx || []).some(f => f.t === t);
+  if (has('gul_cities')) addLog('🧊 Mrazivý Ledový Goblin král: města zamrzla – toto kolo nefunguje krčma ani tržiště ve městech.', true);
+  if (has('gul_villages')) addLog('🧊 Guldarin zuří: toto kolo nelze cestovat do vesnic ani přes ně.', true);
+  if (has('gul_wind')) addLog('🌬️ Ledový vítr: toto kolo stojí každý pochod mimo město a vesnici 2 ❤️.', true);
+  if (has('gul_buff')) { const l = activeBosses(); S.fz.buff = { round: S.round, o: {} }; l.forEach(b => { const st = bossState(b.id); S.fz.buff.o[b.id] = { sh: st.sh, hp: st.hp }; st.sh += 2; st.hp += 1; });
+    addLog(l.length ? `🧊 Guldarin si svolává pomocníky: ${l.map(b => b.name).join(', ')} – do konce kola +2 štíty a +1 život.` : '🧊 Guldarin si svolává pomocníky – na mapě ale teď žádný boss není.', true); }
+  if (has('gul_revenge')) { const isl = BY_ID[FZ_ISLAND] ? FZ_ISLAND : (PLACES.find(x => x.type === 'water') || {}).id; const hit = [];
+    S.players.forEach((p, i) => { if (BY_ID[p.loc] && BY_ID[p.loc].type === 'city') return; const b = p.hp; p.loc = isl; p.hp = Math.max(1, p.hp - 4); if (S.ships) S.ships[i] = null; hit.push(`${p.name} (${b} → ${p.hp} ❤️)`); });
+    addLog(hit.length ? `👑 Králova pomsta! Na Ostrov Zapomenutých Přání byli odvlečeni: ${hit.join(', ')}.` : '👑 Králova pomsta – všichni hrdinové stojí ve městech, nikoho nezasáhla.', true); }
+  if (has('gul_summon')) { const l = iceSummonAll(); if (!l.length) addLog('🧊 Krajina zamrzlých duší – všichni ledoví bossové už jsou na mapě.', true); }
+}
+function fzBuffEnd(prev) { const B = S.fz && S.fz.buff; if (!B || B.round > prev) return; // konec kola karty „Guldarin si svolává pomocníky“: bonus mizí (v boji se ztrácel jako první)
+  Object.entries(B.o).forEach(([id, o]) => { const st = S.bosses && S.bosses[id]; if (!st || st.dead) return; st.sh = Math.min(st.sh, o.sh); st.hp = Math.min(st.hp, o.hp); });
+  S.fz.buff = null; }
+function iceSummonAll() { const out = []; ICE_BOSSES.forEach(b => { const st = S.bosses && S.bosses[b.id]; if (st && st.active && !st.dead) return; const r = iceSummon(b.id, true); if (r) out.push(r); });
+  if (out.length) addLog(`🧊👹 Krajina zamrzlých duší: z ledu se vynořili ${out.map(b => `${b.name} (${BY_ID[S.bosses[b.id].loc].name})`).join(', ')}. Každý poražený ubere Guldarinovi ve finále ${ICE_CUT} štíty.`, true);
+  return out; }
+function iceSummon(force, quiet) {
+  S.bosses = S.bosses || {};
+  const free = ICE_BOSSES.filter(b => !S.bosses[b.id] || S.bosses[b.id].dead); if (!free.length) return null;
+  const b = force ? (ICE_BOSSES.find(x => x.id === force) || pick(free)) : pick(free);
+  const occ = new Set([...activeBosses().map(bossLoc), ...S.players.map(q => q.loc), gulLoc()].filter(Boolean));
+  const wild = PLACES.filter(x => !isSettlement(x) && x.type !== 'water' && !occ.has(x.id) && !fzFrozenAt(x.id));
+  const loc = (wild.length ? pick(wild) : pick(PLACES.filter(x => x.type !== 'water' && !occ.has(x.id)))).id;
+  S.bosses[b.id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: null, since: S.round, ice: true };
+  if (!quiet) addLog(`🧊👹 Krajina zamrzlých duší: z ledu se vynořil ${b.name} (ledový boss 2. stupně) – ${BY_ID[loc].name}. Jeho porážka ubere Guldarinovi 2 štíty ve finále.`, true);
+  return b;
+}
+// ---- pohyb a akce ----
+const fzVillageBlock = id => isFrozen() && !!eventFx('gul_villages') && !!BY_ID[id] && BY_ID[id].type === 'village';
+const fzCityClosed = (loc, aid) => isFrozen() && !!eventFx('gul_cities') && loc && loc.type === 'city' && (aid === 'krcma' || aid === 'trziste');
+// ---- Cech bratrstva dobrodruhů: 6 měst, v každém jeden konkrétní rytíř ----
+function fzGuildSetup() { const F = S.fz; if (!F || F.guilds) return;
+  const cities = shuffle(PLACES.filter(x => x.type === 'city').map(x => x.id)).slice(0, GUILD_N), ks = shuffle(KNIGHTS.map(k => k.id));
+  F.guilds = Object.fromEntries(cities.map((c, i) => [c, ks[i]])); F.kst = {};
+  addLog(`🛡️ Cech bratrstva dobrodruhů má pobočky v 6 městech: ${cities.map(c => `${BY_ID[c].name} (${KNIGHT_BY_ID[F.guilds[c]].name})`).join(', ')}. Charismatičtí diplomaté tu mohou za ${GUILD_COST} 🪙 naverbovat rytíře.`, true); }
+const guildCity = id => isFrozen() && S.fz && S.fz.guilds && Object.prototype.hasOwnProperty.call(S.fz.guilds, id);
+const guildKnight = id => guildCity(id) ? S.fz.guilds[id] : null; // null = rytíř už odešel s hrdinou
+const knightsOf = p => (p && p.knights) || [];
+const hasKnight = (p, id) => knightsOf(p).includes(id);
+const knightSt = kid => { S.fz.kst = S.fz.kst || {}; return S.fz.kst[kid] = S.fz.kst[kid] || { sh: KNIGHT_STATS.sh, hp: KNIGHT_STATS.hp }; };
+function guildWhy(p, loc) {
+  if (!isFrozen()) return 'Cech bratrstva dobrodruhů je jen ve Zmrzlém kraji.';
+  if (!guildKnight(loc.id)) return 'Rytíř z tohoto cechu už odešel s jiným hrdinou.';
+  if (!isChaFz(p)) return 'Rytíře verbují jen charismatičtí diplomaté (Elara, Piddlewick, Everett, Laurencio, Olgrich).';
+  if (knightsOf(p).length >= KNIGHT_MAX) return `Už tě provázejí ${KNIGHT_MAX} rytíři – víc jich neutáhneš.`;
+  if ((p.gold || 0) < GUILD_COST) return `Verbování stojí ${GUILD_COST} 🪙.`;
+  return null; }
+function knightBonus(p, s) { if (!p || !p.knights || !p.knights.length) return 0; return p.knights.reduce((a, id) => a + ((KNIGHT_BY_ID[id] && KNIGHT_BY_ID[id].bonus[s]) || 0), 0); }
+const knightDice = p => knightsOf(p).reduce((a, id) => a + ((KNIGHT_BY_ID[id] && KNIGHT_BY_ID[id].dice) || 0), 0);
+// Rytíř Bouřkového mraku: +2 🪙 při každém vstupu do města během pochodu; stejné město jen 1× za kolo
+function mrakVisit(p, id) {
+  if (!isFrozen() || !hasKnight(p, 'kn_mrak') || !BY_ID[id] || BY_ID[id].type !== 'city') return '';
+  if (!p.mrak || p.mrak.r !== S.round) p.mrak = { r: S.round, ids: [] };
+  if (p.mrak.ids.includes(id)) return '';
+  p.mrak.ids.push(id); p.gold += 2;
+  addLog(`⛈️ Rytíř Bouřkového mraku: ${p.name} vstoupil do města ${BY_ID[id].name} – +2 🪙.`);
+  return `⛈️ <b>Rytíř Bouřkového mraku</b>: +2 🪙 za vstup do města ${BY_ID[id].name}.`; }
+function startRecruit(p, kid) {
+  const b = BOSS_BY_ID[kid], st = knightSt(kid);
+  p.gold -= GUILD_COST;
+  const hand = drawCards(p, 4), cards = hand.slice(0, 3);
+  const F = GSCombat.newFight({ hero: heroCtx(p, b), boss: b, sh: st.sh, hp: st.hp, cards, town: true });
+  const kd = knightDice(p); if (kd) F.m.rollMod += kd;
+  F.extra = hand[3] || null;
+  F.log.unshift(`🛡️ Cech bratrstva dobrodruhů: ${p.name} zaplatil ${GUILD_COST} 🪙 a přemlouvá rytíře (${b.name}) Charismou.`);
+  S.combat = { type: 'boss', boss: kid, F, lines: [], hp0: p.hp, recruit: kid, city: p.loc };
+  addLog(`🛡️ ${p.name} verbuje v cechu (${BY_ID[p.loc].name}): souboj přesvědčování s rytířem ${b.name} (−${GUILD_COST} 🪙).`);
+  save(); openCombat(); }
+function finishRecruit() {
+  const C = S.combat, F = C.F, p = cur(), k = KNIGHT_BY_ID[C.recruit], st = knightSt(k.id), sm = [];
+  p.hp = F.hero.hp; p.potions = F.hero.potions;
+  p.usedCards = p.usedCards || []; F.cards.slice(0, F.r).forEach(c => { if (c.once && !p.usedCards.includes(c.id)) { p.usedCards.push(c.id); sm.push(`Karta „${c.name}“ je spotřebována (1× za hru).`); } });
+  [...new Set(F.status)].forEach(t => { addStatus(p, t, t === 'disease' ? 2 : 1); sm.push(`Stav: ${STATUS[t].ic} ${STATUS[t].n}.`); });
+  if (F.result === 'win') {
+    p.knights = knightsOf(p).concat(k.id); p.hp = MAX_HP; if (S.fz.guilds) S.fz.guilds[C.city] = null; delete S.fz.kst[k.id];
+    sm.push(`🛡️ <b>${k.name}</b> se k tobě přidal do konce hry (${k.txt}). Životy doplněny na ${MAX_HP} ❤️.`);
+    addLog(`🛡️ ${p.name} přesvědčil rytíře ${k.name} – provází ho do konce hry (${k.txt}); plné ❤️.`);
+  } else {
+    st.sh = Math.max(0, F.boss.sh); st.hp = Math.max(0, F.boss.hp);
+    sm.push(`Rytíř tě zatím nepřesvědčil – zůstává v cechu (🛡️ ${st.sh}, ❤️ ${st.hp}). Dalších ${GUILD_COST} 🪙 a můžeš to zkusit znovu.`);
+    addLog(`🛡️ ${p.name} rytíře ${k.name} nepřesvědčil – zůstává v cechu (${BY_ID[C.city].name}).`);
+  }
+  C.summary = sm.join('<br>'); }
+function knightBadges(p) { return knightsOf(p).map(id => { const k = KNIGHT_BY_ID[id]; return k ? `<span class="pc-ev knight" title="${k.name}: ${k.txt}"><img class="kn-mini" src="${k.token}" alt="">${k.name.replace('Rytíř ', '')} · ${k.txt}</span>` : ''; }); }
+// ---- domobrana pro finále: sídla nejblíž Guldarinovi ----
+function milLocs() { const g = gulLoc(); if (!g) return [];
+  const D = distances(g); let best = 99, out = [];
+  PLACES.forEach(x => { if (!isSettlement(x) || x.id === g || D[x.id] == null) return; if (D[x.id] < best) { best = D[x.id]; out = [x.id]; } else if (D[x.id] === best) out.push(x.id); });
+  return out; }
+// ---- finále: podpora (rytíři, magické štíty) ----
+function gulSupport(kind, t) { const O = S.orc, I = O && O.inv, f = I && I.fight; if (!I || !I.gul || !f || f.done || f.F.done || f.F.r > 0) return false;
+  const P = S.players, p = P[f.pi], key = I.pass + ':' + f.pi, F = f.F; I.kn = I.kn || {}; I.sd = I.sd || {}; I.shield = I.shield || {};
+  if (kind === 'knight') { if (!isChaFz(p) || !knightsOf(p).length || (p.gp || 0) < 1 || I.kn[key]) return false;
+    p.gp -= 1; I.kn[key] = 1; let a = 0, d = 0; knightsOf(p).forEach(id => { if (KNIGHT_BY_ID[id].help === 'def') d += FZ_KNIGHT_HELP; else a += FZ_KNIGHT_HELP; });
+    F.m.att += a; F.m.def += d; F.hero.atk += 0;
+    const t2 = `🛡️ ${p.name} povolává rytíře (−1 GB): ${knightsOf(p).map(id => KNIGHT_BY_ID[id].name).join(', ')} – ${a ? '+' + a + ' útok' : ''}${a && d ? ', ' : ''}${d ? '+' + d + ' obrana' : ''} v tomto kole.`;
+    F.log.push(t2); addLog(t2); return true; }
+  if (kind === 'shield') { const tg = P[t]; if (!isIntFz(p) || (p.gp || 0) < 1 || I.sd[key] || !tg || tg.hp <= 0) return false;
+    p.gp -= 1; I.sd[key] = 1;
+    if (t === f.pi) F.m.buffer += FZ_SHIELD_ABS; else I.shield[t] = (I.shield[t] || 0) + 1;
+    const t2 = `🔮 ${p.name} nabíjí ochranný štít (−1 GB) pro ${t === f.pi ? 'sebe' : tg.name}: pohltí ${FZ_SHIELD_ABS} zranění${t === f.pi ? ' hned v tomto kole' : ' při jeho příštím nástupu'}.`;
+    F.log.push(t2); addLog(t2); return true; }
+  return false; }
+function gulSupHTML(I, f) { const F = f.F, P = S.players, p = P[f.pi]; if (F.done || F.r > 0) return '';
+  const key = I.pass + ':' + f.pi, b = [];
+  if (isChaFz(p) && knightsOf(p).length && orcCan('knight')) b.push(`<button class="btn fz-kn" ${(p.gp || 0) < 1 || (I.kn || {})[key] ? 'disabled' : ''}>🛡️ Povolat rytíře (−1 GB, máš ${p.gp || 0})</button>`);
+  if (isIntFz(p) && orcCan('shield')) P.forEach((q, i) => { if (q.hp > 0) b.push(`<button class="btn fz-sh" data-t="${i}" ${(p.gp || 0) < 1 || (I.sd || {})[key] ? 'disabled' : ''}>🔮 Štít → ${i === f.pi ? 'sobě' : q.name} (−1 GB)</button>`); });
+  return b.length ? `<div class="fz-sup">${b.join('')}</div>` : ''; }
+function aiGulSupport(f) { const I = S.orc.inv, P = S.players, p = P[f.pi], key = I.pass + ':' + f.pi;
+  if ((p.gp || 0) < 1 || f.F.done || f.F.r > 0) return false;
+  if (isChaFz(p) && knightsOf(p).length && !(I.kn || {})[key]) { orcAct('knight'); return true; }
+  if (isIntFz(p) && !(I.sd || {})[key]) { const al = P.map((q, i) => [q, i]).filter(([q]) => q.hp > 0).sort((a, b) => (a[0].hp + ((I.shield || {})[a[1]] || 0) * FZ_SHIELD_ABS) - (b[0].hp + ((I.shield || {})[b[1]] || 0) * FZ_SHIELD_ABS));
+    if (al.length) { orcAct('shield', al[0][1]); return true; } }
+  return false; }
+// ---- AI: výběr hodnoty rytíře ----
+function aiKnightVal(p, kid) { const k = KNIGHT_BY_ID[kid]; if (!k) return 0;
+  const left = Math.max(0, FZ_FINAL_ROUND - S.round);
+  if (k.mrak) return 2 + Math.min(4, left / 4); // ~+2–6 🪙/kolo, čím dřív, tím cennější
+  if (k.dice) return 5.5; if (k.help === 'def') return 4.5; return 4; }
+// ---- v39 GB za bosse v Zmrzlém kraji: I. stupeň 1 GB do levelu 3, II. stupeň (i ledoví) 1 GB do levelu 5, III. stupeň vždy 2 GB ----
+function fzBossGb(p, b) { const L = (p && p.level) || 1, t = (b && b.tier) || 1; return t === 1 ? (L <= 3 ? 1 : 0) : t === 2 ? (L <= 5 ? 1 : 0) : 2; }
+// ---- ladění (simulace) ----
+function fzTune(o) { o = o || {}; ['hp', 'sh'].forEach(k => { if (o[k] != null) GUL[k] = o[k]; }); if (o.atk) GUL.atk = o.atk; if (o.deff) GUL.deff = o.deff;
+  if (o.scale != null) FZ_SCALE = o.scale; if (o.shieldAbs != null) FZ_SHIELD_ABS = o.shieldAbs; if (o.knightHelp != null) FZ_KNIGHT_HELP = o.knightHelp; if (o.max != null) FZ_FIN_MAX = o.max; if (o.rounds != null) FZ_FINAL_ROUND = o.rounds; if (o.defCap !== undefined) FZ_DEF_CAP = o.defCap; if (o.scaleT !== undefined) FZ_SCALE_T = o.scaleT;
+  return { GUL: Object.assign({}, GUL), FZ_FINAL_ROUND, FZ_DEF_CAP, FZ_SCALE_T, FZ_SCALE, FZ_SHIELD_ABS, FZ_KNIGHT_HELP, FZ_FIN_MAX }; }
+
+ABILITIES.gilda = { name: 'Cech bratrstva dobrodruhů', img: 'gilda', recruit: true,
+  text: `Zmrzlej kraj: zaplať ${GUILD_COST} 🪙 a přemlouvej rytíře tohoto cechu Charismou (souboj jako s bossem). Výhra = rytíř tě provází do konce hry a doplníš si ❤️. Prohra = rytíř zůstává v cechu (zkus to znovu). Nejvýš ${KNIGHT_MAX} rytíři na hrdinu.`,
+  classLock: p => isChaFz(p) ? null : 'Rytíře verbují jen charismatičtí diplomaté (Elara, Piddlewick, Everett, Laurencio, Olgrich).',
+  req: (p, l) => guildWhy(p, l) };
+function knightInfoHTML(b) { const st = knightSt(b.id), k = KNIGHT_BY_ID[b.id];
+  return `<div class="cb-tier t2">🛡️ Rytíř · ${TIER_NAME[2]} · ${focusName(b)}</div>${bossBar(b, st)}<div class="cb-stats">${rowsHTML(b)} <small>(+ 🎲)</small></div>
+    <div class="kn-perk">🎖️ Po naverbování: <b>${k.txt}</b>${k.mrak ? ' (každé město nejvýš 1× za kolo)' : ''} · ve finále za 1 GB ${k.help === 'def' ? `+${FZ_KNIGHT_HELP} obrana` : `+${FZ_KNIGHT_HELP} útok`}</div>
+    <div class="cb-for">Cena verbování: ${GUILD_COST} 🪙 · přemlouvá se Charismou</div>`; }
+function gulHeroAtk(I, i, p, h) { if (!isChaFz(p)) return;
+  if ((I.milP || []).includes(i)) { h.atk = Math.max(0, stat(p, 'cha') - eggPen(p)); h.atkName = 'Charisma (domobrana)'; return; }
+  if (roleOf(p) === 'vampire') { h.atk = Math.max(0, stat(p, 'int') - eggPen(p)); h.atkName = 'Inteligence'; }
+  else { h.atk = Math.max(0, stat(p, 'boj') - fightBoj(p) - eggPen(p)); h.atkName = 'Boj (bez domobrany)'; } }
+function gulTeamNote(I, i, p) { const n = [];
+  if (isChaFz(p)) n.push((I.milP || []).includes(i) ? '<span class="ok">💬 domobrana – Charisma</span>' : `<span class="bad">💬 bez domobrany – ${roleOf(p) === 'vampire' ? 'Inteligence' : 'Boj'}</span>`);
+  if (knightsOf(p).length) n.push(`🛡️ ${knightsOf(p).map(id => KNIGHT_BY_ID[id].name.replace('Rytíř ', '')).join(', ')}`);
+  if (isIntFz(p)) n.push('🔮 podpora štíty');
+  if (I.shield && I.shield[i]) n.push(`<span class="ok">🔮 štít ×${I.shield[i]}</span>`);
+  return n.length ? `<br><small>${n.join(' · ')}</small>` : ''; }
+const fzMilGoal = p => isFrozen() && isChaFz(p) && S.round >= FZ_FINAL_ROUND - 2 && S.round <= FZ_FINAL_ROUND && !!gulLoc();
+function aiFzLocValue(p, loc, v) {
+  const gk = guildKnight(loc.id);
+  if (gk && isChaFz(p) && knightsOf(p).length < KNIGHT_MAX && p.gold >= GUILD_COST + 1 && p.hp >= 6 && S.round <= FZ_FINAL_ROUND - 3) v = Math.max(v, 6 + aiKnightVal(p, gk));
+  const b = bossAt(loc.id); if (b && b.ice && v > 0) v += 3;
+  if (fzMilGoal(p)) { if (milLocs().includes(loc.id)) v = Math.max(v, 40); else v *= 0.2; }
+  return v; }
+function fzGuildMarks(pw) { const G = S.fz && S.fz.guilds; if (!G) return;
+  Object.keys(G).forEach(id => { const pl = BY_ID[id]; if (!pl) return; const kid = G[id];
+    const d = el('div', 'kn-tok' + (kid ? '' : ' gone')); d.dataset.guild = id;
+    if (kid) d.style.backgroundImage = `url(${KNIGHT_BY_ID[kid].token})`; else d.textContent = '🛡️';
+    d.style.left = ((pl.x + 30) / MAP_W * 100) + '%'; d.style.top = ((pl.y + 26) / MAP_H * 100) + '%';
+    d.title = kid ? `🛡️ Cech bratrstva dobrodruhů (${pl.name}): ${KNIGHT_BY_ID[kid].name} – ${KNIGHT_BY_ID[kid].txt}` : `🛡️ Cech bratrstva dobrodruhů (${pl.name}) – rytíř už odešel`;
+    d.onclick = e => { e.stopPropagation(); openPanel(id); }; pw.appendChild(d); });
+  if (S.round >= FZ_FINAL_ROUND - 2) milLocs().forEach(id => { const pl = BY_ID[id]; const d = el('div', 'fz-mil', '🏰'); d.dataset.mil = id;
+    d.style.left = ((pl.x - 30) / MAP_W * 100) + '%'; d.style.top = ((pl.y - 34) / MAP_H * 100) + '%'; d.title = `🏰 Domobrana pro finále: ${pl.name}`; pw.appendChild(d); }); }
+
+{ const t0 = ABILITIES.mount.text; Object.defineProperty(ABILITIES.mount, 'text', { get: () => isFrozen() ? `Koupit mounta za ${MOUNT_PRICE}Z (od levelu 3; potřebuješ aspoň 2 Grumpstone body – neutratí se): kůň, dvouhlavý pštros, kanec nebo lední nosorožec. Ve Zmrzlém kraji: 4 pochody za kolo, akce lokace pořád nejvýš 3.` : t0 }); }
 // ---------- NPC KARTY (fáze na konci tahu, po pochodech a akcích lokací) ----------
 const NPC = window.GS_NPC || [];
 const NPC_BY_ID = Object.fromEntries(NPC.map(c => [c.id, c]));
@@ -3407,7 +3639,7 @@ function npcRollDone(o, st, diff, roll) {
 function rewardText(r) {
   const a = []; if (r.g) a.push(`+${r.g} 🪙`); if (r.xp) a.push(`+${r.xp} zk.`); if (r.gp) a.push(`+${r.gp} Grumpstone ${r.gp === 1 ? 'bod' : 'body'}`); return a;
 }
-function giveReward(p, r) { p.gold += r.g || 0; p.gp += (isFrozen() && !r.gbOk) ? 0 : (r.gp || 0); // v38: v Zmrzlém kraji GB jen za bosse 3. stupně
+function giveReward(p, r) { p.gold += r.g || 0; p.gp += (isFrozen() && !r.gbOk) ? 0 : (r.gp || 0); // v39: v Zmrzlém kraji GB podle fzBossGb
   checkFinale(p); return addXp(p, r.xp || 0); }
 function npcResolve(o, result, karma, text, dice, hide) {
   const c = NPC_BY_ID[S.npc.id], p = cur(), boss = c.is_boss || o.boss, ch = [];
@@ -3540,7 +3772,7 @@ function abilitiesOf(p) { let l = isSettlement(p) ? S.abilities[p.id] : ['explor
   if (CHARM_TYPES.has(p.type)) l = [...l, 'uhranuti']; // v32 Uhranutí – jen přírodní lokace
   if (tadAt(p.id)) l = [...l, 'pulec'];
   if (S && S.players && S.players[S.cur] && eggCan(cur(), p)) l = [...l, 'egg']; // v37 Zyrasha: zahrabat / vyhrabat vajíčko
-  if (isFrozen()) { if (fzFrozenAt(p.id)) return []; l = l.filter(a => !FZ_OFF.has(a)); if (!isSettlement(p) && p.type !== 'water') l = [...l, 'ohniste']; } // v38 Zmrzlej kraj
+  if (isFrozen()) { if (fzFrozenAt(p.id)) return []; l = l.filter(a => !FZ_OFF.has(a) && !fzCityClosed(p, a)); if (!isSettlement(p) && p.type !== 'water') l = [...l, 'ohniste']; if (guildKnight(p.id)) l = [...l, 'gilda']; } // v38 Zmrzlej kraj (v39: zamrzlá města, cech rytířů)
   return bossAt(p.id) ? [...l, 'boss'] : l; }
 const tadStat = p => { const k = combatKey(p), a = stat(p, k), b = stat(p, 'int'); return a >= b ? { n: STAT_NAME[k], v: a } : { n: 'Inteligence', v: b }; };
 function eventBanner(loc) {
@@ -3636,8 +3868,8 @@ function renderPanel() {
     const text = aid === 'prace' ? (loc.type === 'city' ? 'Práce ve městě: +3 zlaťáky.' : 'Práce ve vesnici: +2 zlaťáky.') : a.text;
     const c = el('div', 'acard');
     c.dataset.ability = aid;
-    const bo = aid === 'boss' ? bossAt(loc.id) : null;
-    c.innerHTML = bo ? `<img class="boss-art" src="${bo.image}" alt="${bo.name}"><div class="t">👹 ${bo.name}</div><div class="e">${bo.desc}${bossInfoHTML(bo)}</div>` :
+    const bo = aid === 'boss' ? bossAt(loc.id) : aid === 'gilda' ? BOSS_BY_ID[guildKnight(loc.id)] : null; // v39 rytíř v cechu jako karta bosse
+    c.innerHTML = bo ? `<img class="boss-art" src="${bo.image}" alt="${bo.name}"><div class="t">${bo.knight ? '🛡️' : '👹'} ${bo.name}</div><div class="e">${bo.desc}${bo.knight ? knightInfoHTML(bo) : bossInfoHTML(bo)}</div>` :
       (imgKey ? `<img src="${ASSETS[imgKey]}" alt="${a.name}">` : `<div class="noimg">${a.icon || iconOf(loc)}</div>`) +
       `<div class="t">${a.name}</div><div class="e">${text}</div>`;
     if (bo) c.classList.add('boss-card');
@@ -3749,6 +3981,7 @@ function confirmAbility() {
   if (eventFx('city_thieves') && loc.type === 'city' && !(S.event.thief || []).includes(S.cur + ':' + loc.id)) { // Zloději v ulicích: hod před akcí (1× za město a kolo)
     S.evq = { k: 'thief', pi: S.cur, loc: loc.id, aid: selAbility, opt: selOpt, mount: mountChoice || null }; mountChoice = null; save(); renderAll(); return; }
   S.acted = true; S.usedN = (S.usedN || 0) + 1;
+  if (a.recruit) { const kid = guildKnight(loc.id); if (!kid) return; spendUse(selAbility); selAbility = null; selOpt = null; lastResult = null; renderAll(); startRecruit(p, kid); return; } // v39
   if (a.combat) { const b = bossAt(loc.id); if (!b) return; spendUse(selAbility); selAbility = null; selOpt = null; lastResult = null; renderAll(); startBossFight(p, b); return; }
   if (a.dice) {
     spendUse(selAbility); S.pending = { ab: selAbility, loc: loc.id, opt: selOpt, stage: 'main' };
@@ -3864,7 +4097,7 @@ function aiBossWorth(p, b) { // vrací skóre (0 = nebojovat)
   if (p.hp <= 2) return 0;
   const ok = e.win * aiNoise() >= c.thr || (e.loss <= (c.pvp ? 0.25 : 0.12) && e.dmg >= 0.35 && p.hp >= 6);
   if (!ok) return 0;
-  let v = e.win * ((r.gp || b.tier) * c.gbW + (r.g || 0)) + e.dmg * 4 - e.loss * 8;
+  let v = e.win * ((isFrozen() ? fzBossGb(p, b) * 1.5 : (r.gp || b.tier)) * c.gbW + (r.g || 0)) + e.dmg * 4 - e.loss * 8; // v39 frozen: skutečné GB podle levelu (mount, štíty, rytíři, Guldarin)
   if (c.pvp) { const L = aiLeader(p); if (L && st.for === S.players.indexOf(L)) v *= 1.3; } // těžká: krademe bosse vedoucímu
   return Math.max(0.5, v);
 }
@@ -3914,6 +4147,7 @@ function aiLocValue(p, loc) {
     v = Math.max(v, 1.5);
   } else v = Math.max(v, 2.2);
   if (isFrozen()) { if (gulNear(loc.id)) v *= 0.15; if (fzFrozenAt(loc.id)) v *= 0.3; if (fzWarm(loc)) v = Math.max(v, 2 + (MAX_HP - p.hp) * 0.6); else if (p.hp <= 3) v *= 0.4; } // v38 AI: teplo, pryč od Guldarina
+  if (isFrozen()) v = aiFzLocValue(p, loc, v); // v39 cech rytířů, ledoví bossové, domobrana
   if (loc.type === 'city' && eventFx('city_plague')) v *= 0.25;          // Černá smrt: AI se městům vyhýbá
   if (isSettlement(loc) && eventFx('cha_toll') && chaHigh(p)) v *= 0.35; // Krvavé účty
   return v;
@@ -3939,6 +4173,7 @@ function aiGoal(p) {
 // ---- jeden pochod směrem k cíli ----
 function aiMarch(p) {
   const goal = aiGoal(p); if (!goal) return false;
+  if (goal === p.loc && fzMilGoal(p) && milLocs().includes(p.loc)) return false; // v39: diplomat drží pozici u domobrany
   const D = aiDist(p, goal), here = D[p.loc] == null ? 99 : D[p.loc];
   if (isFlyer(p) && here >= 2 && goal !== p.loc && flyReady(p) && !flyWhy(p, goal)) { aiLog(`${p.name} se zdarma teleportuje k cíli (${BY_ID[goal].name}, ${here} ${here===1?"pochod":"pochody"}).`); flyTo(goal); return true; } // v34 Anchelus: zdarma, když je cíl 2+ pochody daleko
   if (isDrainer(p) && drainReady(p) && p.hp <= 6 && !shipOf(p)) { // v27 Varkhon: zraněný jde k oběti, aby mohl vysávat
@@ -3972,7 +4207,7 @@ function aiActions(p) {
   if (S.guardBan === loc.id || (S.claimBan || []).includes(loc.id)) return out;
   const can = (aid, opt) => { const a = ABILITIES[aid]; if (!a) return false; if (S.dayStay && (S.dayDone || []).includes(aid)) return false; if (a.classLock && a.classLock(p)) return false; return !(a.req && a.req(p, loc, opt)); };
   abilitiesOf(loc).forEach(aid => {
-    if (aid === 'boss') { const b = bossAt(loc.id), w = b && can('boss') ? aiBossWorth(p, b) : 0; if (w > 0) out.push({ aid, v: 10 + w }); return; }
+    if (aid === 'boss') { const b = bossAt(loc.id), w = b && can('boss') ? aiBossWorth(p, b) : 0; if (w > 0) out.push({ aid, v: 10 + w + (b.ice ? 4 : 0) }); return; }
     if (aid === 'trziste' && stealReady(p)) { // v22 Rhina krade, kdykoli může – nejcennější kousek, raději kompatibilní
       const sc = o => { const it = ITEM_BY_ID[o.item]; return ({ epic: 3, mid: 2, basic: 1 }[it.tier]) * 2 + (canWear(p, it) ? 0 : 1); };
       const so = stealOpts(p, loc).filter(o => can('trziste', o.id)).sort((a, b) => sc(b) - sc(a));
@@ -3999,6 +4234,7 @@ function aiActions(p) {
       case 'alchymista': if ((p.potions || 0) < 1 && p.gold >= 4) out.push({ aid, v: 4.5 }); break;
       case 'prace': out.push({ aid, v: p.gold < 4 ? 4 : 1.6 }); break;
       case 'cech': if ((p.quests || []).length < 2) out.push({ aid, v: 3 }); break;
+      case 'gilda': if (can('gilda') && p.gold >= GUILD_COST) out.push({ aid, v: 8 + aiKnightVal(p, guildKnight(loc.id)) }); break; // v39
       case 'svatyne': if (p.gold >= 4) out.push({ aid, v: 2 }); break;
       case 'zpoved': if (mustConfess(p)) out.push({ aid, v: 15 }); else if (p.side === 'good' && p.karma < 1) out.push({ aid, v: 1.8 }); break;
       case 'sutiny': out.push({ aid, v: 4 }); break;
@@ -4747,6 +4983,6 @@ function bind() {
 }
 
 bind(); initTitle();
-window.GS = { get NET() { return NET; }, netLobbyBroadcast: () => netLobbyBroadcast(), fzSetupWhy, giveReward, REW_OK, addGp: (p, n) => addGp(p, n), ownedBy, pvpBlock, netLobbyData: () => netLobbyData(), save, npcText, isFrozen, fzShipsOn, fzNextShip, gulLoc, gulNear, fzFrozenAt, fzWarm, gulRoundEnd, gulFinalStart, giveGift: (...a) => giveGift(...a), giveWhy, openGive, fzRollSides, fzSideSet, fzSideLock, fzCold, aiGive, fzTeamGb, openFzRules, GUL, GMODES, FZ_FINAL_ROUND, FZ_STEPS, baseSteps, setGType, passTurn: () => passTurn(), advanceTurn: () => advanceTurn(), stay: () => stay(), get Juice() { return window.Juice; }, pawnSpot, renderHeroPawns, MAP_W, MAP_H, renderCombat, openCombat, charmOn, charmTgt, charmMage, ctrlIdx, charmTargets, charmEnd: () => charmEnd(), CHARM_TYPES, buyTitle: v => buyTitle(v), inBed, claimsNow, claimAt, claimHit, titleCan, titleElig, titleOwners, orcAct: (k, a, b) => orcAct(k, a, b), isIntVoter, isChaVoter, isTank, isMageR, isDipl, isChaCardHero, isBojVoter, bratBonus, BOJ_VOTE, heroSex, FEMALE, chaChatterOn, syncChaTalk, INT_VOTE, CHA_VOTE, orcVote: (s, v) => orcVote(s, v), orcMajority, forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), flyTo: id => flyTo(id), flyWhy, isFlyer, flyReady, flyLeft, flyLabel, FLY_CD, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, shopPx, bardOff, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
+window.GS = { get NET() { return NET; }, fzTune, fzScale, fzBossGb, iceSummon, iceSummonAll, fzBuffEnd, milLocs, guildWhy, knightBonus, mrakVisit, gulSupport, guildKnight, knightsOf, knightDice, knightSt, aiKnightVal, aiFzLocValue, fzMilGoal, fzVillageBlock, evPool, KNIGHT_BY_ID, KNIGHTS, ICE_BOSSES, FZ_EVENTS, get GUL() { return GUL; }, get FZ() { return { FZ_DEF_CAP, FZ_FINAL_ROUND, FZ_SHIELD_ABS, FZ_KNIGHT_HELP, FZ_FIN_MAX, FZ_SCALE, FZ_USES, GUILD_COST, ICE_CUT }; }, netLobbyBroadcast: () => netLobbyBroadcast(), fzSetupWhy, giveReward, REW_OK, addGp: (p, n) => addGp(p, n), ownedBy, pvpBlock, netLobbyData: () => netLobbyData(), save, npcText, isFrozen, fzShipsOn, fzNextShip, gulLoc, gulNear, fzFrozenAt, fzWarm, gulRoundEnd, gulFinalStart, giveGift: (...a) => giveGift(...a), giveWhy, openGive, fzRollSides, fzSideSet, fzSideLock, fzCold, aiGive, fzTeamGb, openFzRules, GUL, GMODES, FZ_FINAL_ROUND, FZ_STEPS, baseSteps, setGType, passTurn: () => passTurn(), advanceTurn: () => advanceTurn(), stay: () => stay(), get Juice() { return window.Juice; }, pawnSpot, renderHeroPawns, MAP_W, MAP_H, renderCombat, openCombat, charmOn, charmTgt, charmMage, ctrlIdx, charmTargets, charmEnd: () => charmEnd(), CHARM_TYPES, buyTitle: v => buyTitle(v), inBed, claimsNow, claimAt, claimHit, titleCan, titleElig, titleOwners, orcAct: (k, a, b) => orcAct(k, a, b), isIntVoter, isChaVoter, isTank, isMageR, isDipl, isChaCardHero, isBojVoter, bratBonus, BOJ_VOTE, heroSex, FEMALE, chaChatterOn, syncChaTalk, INT_VOTE, CHA_VOTE, orcVote: (s, v) => orcVote(s, v), orcMajority, forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), flyTo: id => flyTo(id), flyWhy, isFlyer, flyReady, flyLeft, flyLabel, FLY_CD, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, shopPx, bardOff, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
 Object.assign(window.GS, { sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
 })();
