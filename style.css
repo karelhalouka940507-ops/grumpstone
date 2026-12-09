@@ -916,3 +916,13 @@ body.frozen-mode #paths line{stroke:rgba(30,70,110,.55)}
 .cl-rules p { margin: 6px 0; font-size: 14px; }
 .cl-setup { background: #e9f0ff; border: 2px solid #4f7fd0; border-radius: 10px; padding: 8px; margin: 6px 0; font-size: 14px; color: #2b1d0e; }
 .cl-teampick { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; } .cl-teampick small { opacity: .8; }
+/* v46 úkoly s cestou */
+.cl-qchip { font-size: 12px; background: rgba(255, 227, 154, .18); border: 1px solid #c9a44c; border-radius: 10px; padding: 1px 8px; color: #ffe39a; max-width: 100%; }
+.cl-quest { display: flex; gap: 8px; align-items: center; background: #fff3cf; border: 2px solid #c9a44c; border-radius: 10px; padding: 6px; margin-bottom: 8px; font-size: 13px; }
+.cl-quest img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #4f7fd0; }
+.cl-qm { position: absolute; top: -26px; font-size: 26px; filter: drop-shadow(0 0 4px #000); pointer-events: none; animation: clPulse 1s infinite; }
+.cl-qm.gv { top: -22px; left: 62%; font-size: 20px; } .cl-qm.hot { font-size: 30px; left: 50%; transform: translateX(-50%); }
+.cl-isle { position: absolute; }
+.cl-qt { font-size: 13px; background: #fffaf0; border: 1px solid #d8c08a; border-radius: 6px; padding: 5px 7px; margin-top: 3px; }
+.cl-qt.good b { color: #1d7a2c; } .cl-qt.bad b { color: #a3192c; }
+.cl-qb.qroll { background: #e3ecff; } .cl-qb:disabled { opacity: .55; cursor: default; }
