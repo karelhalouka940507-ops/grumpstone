@@ -926,3 +926,12 @@ body.frozen-mode #paths line{stroke:rgba(30,70,110,.55)}
 .cl-qt { font-size: 13px; background: #fffaf0; border: 1px solid #d8c08a; border-radius: 6px; padding: 5px 7px; margin-top: 3px; }
 .cl-qt.good b { color: #1d7a2c; } .cl-qt.bad b { color: #a3192c; }
 .cl-qb.qroll { background: #e3ecff; } .cl-qb:disabled { opacity: .55; cursor: default; }
+/* v48: panel akcí lokace */
+.cl-loc { margin: 8px 0; padding: 8px; border: 2px solid #c9a44c; border-radius: 12px; background: #fff8e6; }
+.cl-loc-h { font-size: 14px; margin-bottom: 4px; } .cl-loc-h small { color: #6b5a3a; font-weight: 400; margin-left: 4px; }
+.cl-loc-s { font-size: 13px; background: #fff0b8; border-radius: 8px; padding: 4px 8px; margin: 4px 0; }
+.cl-lt { background: #fff; border: 1px solid #e0cfa0; border-radius: 10px; padding: 7px 9px; margin: 6px 0; display: flex; flex-direction: column; gap: 4px; }
+.cl-lt > b { font-size: 15px; } .cl-lt > small { color: #4d4128; line-height: 1.3; }
+.cl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.cl-chips span { font-size: 12px; padding: 2px 7px; border-radius: 10px; font-weight: 600; }
+.cl-chips .ok { background: #d7f3d2; color: #1d5a15; } .cl-chips .no { background: #fbd9d9; color: #8a1d1d; }
