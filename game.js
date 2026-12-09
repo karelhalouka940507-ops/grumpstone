@@ -5280,8 +5280,8 @@ const CL_ISLES = [ // souřadnice v pixelech mapy 1536×1024 (assets/cloud/map.w
   { id: 'c04', n: 'Hvězdná katedrála', x: 768, y: 170 }, { id: 'c05', n: 'Měsíční bašta', x: 983, y: 85 }, { id: 'c06', n: 'Severní hrad', x: 1352, y: 116 },
   { id: 'c07', n: 'Červené tržiště', x: 384, y: 446 }, { id: 'c08', n: 'Náměstí fontán', x: 776, y: 361 }, { id: 'c09', n: 'Oblačná aréna', x: 1075, y: 315 },
   { id: 'c10', n: 'Modrá fontána', x: 1352, y: 515 }, { id: 'c11', n: 'Západní útes', x: 92, y: 560 }, { id: 'c12', n: 'Dolní město', x: 599, y: 476 },
-  { id: 'c13', n: 'Vodopády', x: 776, y: 568 }, { id: 'c14', n: 'Jižní bašta', x: 138, y: 768 }, { id: 'c15', n: 'Dílna mistra Labaduna', x: 461, y: 691 },
-  { id: 'c16', n: 'Hospoda U Opilé kachny', x: 384, y: 937 }, { id: 'c17', n: 'Jižní pevnost', x: 876, y: 860 }, { id: 'c18', n: 'Strážní terasa', x: 1167, y: 676 },
+  { id: 'c13', n: 'Vodopády', x: 776, y: 568 }, { id: 'c14', n: 'Měsíční zahrady', x: 138, y: 768 }, { id: 'c15', n: 'Dílna mistra Labaduna', x: 461, y: 691 },
+  { id: 'c16', n: 'Hospoda U Opilé kachny', x: 384, y: 937 }, { id: 'c17', n: 'Ostrov slavnosti', x: 876, y: 860 }, { id: 'c18', n: 'Hospůdka U Torkeslava', x: 1167, y: 676 },
   { id: 'c19', n: 'Jihovýchodní hrad', x: 1413, y: 845 }, { id: 'c20', n: 'Oblačný přístav', x: 783, y: 753 } ];
 const CL_BRIDGES = [['staA', 'c01'], ['staA', 'c11'], ['staA', 'c07'], ['c01', 'c02'], ['c02', 'c03'], ['c03', 'c04'], ['c04', 'c05'], ['c05', 'c06'], ['c06', 'staB'],
   ['c04', 'c08'], ['c07', 'c12'], ['c12', 'c08'], ['c08', 'c09'], ['c09', 'c05'], ['c09', 'staB'], ['c08', 'c13'], ['c13', 'c12'], ['c13', 'c20'], ['c13', 'c18'],
@@ -5380,6 +5380,44 @@ const CL_QMETA = {
   fidlido: { gv: 'c10', tgt: 'c16', tn: 'hospoda, kde se bratranec opíjí', rw: { rep: [5, 8], gem: [1, 3] }, fail: { zk: 1, karma: 1 } },
   murtigun: { gv: 'c02', tgt: 'uceni', tn: 'archiv (Učení)', rw: { rep: [7, 10], gem: [1, 2] }, fail: { rep: 1, hp: -1 } },
   tingtong: { gv: 'c20', tgt: 'c15', tn: 'dílna mistra Labaduna', rw: { rep: [5, 9], gem: [2, 3] }, fail: { karma: -1, hp: -2 } } };
+// v47: dalších 5 karet (texty doslova z karet, včetně překlepů a mezer)
+CL_NPC.push(
+  { id: 'gartai', name: 'Lady Gartai', img: 'assets/cloud/npc_gartai.webp', por: 'assets/cloud/npc_gartai_p.webp',
+    quote: '„Ztratil se mi tu syn ,je někde ve městě, má si vzít Ruttanu Libos už zítra , je to velmi bohatá a vysoce postavená čistokrevná , domluvila jsem to. On se ale bojí, protože Ruttana dva své bývalé manžely prý sežrala. Já tomu nevěřím, vždyť je to jedna z nás a dala tomuto městu deset zdravých dětí.“',
+    q: { A: { good: 'Najdi syna a ochraň ho před Ruttaninými příbuznými, kteří ho chtějí přivést na svatbu násilím. Doprovod ho bezpečně zpět k matce.', bad: 'Najdi syna, zlom jeho odpor a odvleč ho zpět domů. Na svatbu musí dorazit, ať se mu to líbí, nebo ne.' },
+      B: { good: 'Přesvědč syna, aby si s matkou promluvil. Pomoz jim najít společnou řeč a připrav ho na setkání s nevěstou.', bad: 'Rozšiř mezi hosty zprávy, že syn je zbabělec a zbavuje rodinu cti. Zahanbený se vrátí domů, aby zachránil pověst.' },
+      C: { good: 'Vypátrej, co se skutečně stalo dvěma předchozím manželům Ruttany. Zjisti pravdu a předej ji synovi.', bad: 'Zfalšuj důkazy o tom, že předchozí manželé uprchli s rodinným majetkem. Přiměj syna uvěřit, že jeho obavy jsou nesmyslné.' } },
+    done: 'Najdi ztraceného syna a doprovod ho zpět k matce ještě před zítřejší svatbou.' },
+  { id: 'luthar', name: 'Luthar Buldrogg', img: 'assets/cloud/npc_luthar.webp', por: 'assets/cloud/npc_luthar_p.webp',
+    quote: '„Vím,co si říkáš, orský nájezdník, není to špión? Nejsem ,jsem Luthar , náhodou ork adoptovanej elfskou rodinou , celej život se vzdělávám a učím se i základům magie. Nesnáším násilí a jako jedinej z orků, jsem tady dostal stýpko u velmistra. Takže bacha ,nejsem žádnej primitivní vopičík, co se umí akorát ohánět sekyrou a zapalovat stodoly. Stejně bych ale potřeboval začlenit, vem mě na slavnost mezi oblačníka a předstírej ,že jsme velcí kámoši,ať si mě všimnou a nebojí se se mnou mluvit.“',
+    q: { A: { good: 'Přiveď Luthara na slavnost a získej jeho přízeň mezi oblačníky.', bad: 'Luthara na slavnost nepusť, ať se drží zpátky ve svém sklepě.' },
+      B: { good: 'Doporuč Luthara mezi oblačníky a představ ho jako svého přítele.', bad: 'Udělej z něj terč posměchu a nech ho být znovu stranou.' },
+      C: { good: 'Zjisti, proč se Luthar bojí ukázat se ve společnosti a pomoz mu překonat jeho obavy.', bad: 'Použij jeho minulost a odhal, že je ork – a přesvědč ostatní, aby ho odmítli.' } },
+    done: 'Luthar Buldrogg získá místo mezi oblačníky.' },
+  { id: 'kedario', name: 'Kedario Fantário', img: 'assets/cloud/npc_kedario.webp', por: 'assets/cloud/npc_kedario_p.webp',
+    quote: '„Vyrábím roztok na… no, rozpouštění splašků a vyrábím teď hnojiva do zahrádek. Jsou velmi silná a pomáhá to s obchody. Je lepší, když nikdo neví, z čeho přesně jsou, jestli mi rozumíš. Dole jim říkají ,tekutina vydatného růstu‘ nebo tak… Ale chybí mi měsíční pampelišky, aby to… no, jak to říct… hezky aromaticky zapáchalo. Sežeň mi je nebo náhradu s podobným sladkým aromatem.“',
+    q: { A: { good: 'Vydej se do měsíčních zahrad, najdi měsíční pampelišky a ochraň je před nočními škůdci.', bad: 'Vnikni do zahrad násilím, znič ochranu pěstitelů a ukradni jim všechny měsíční pampelišky.' },
+      B: { good: 'Přesvědč zahradníky, aby ti měsíční pampelišky darovali nebo je vyměnili za jinou vzácnou bylinu.', bad: 'Vyhrožuj zahradníkům a vydírej je, dokud ti květiny nevydají.' },
+      C: { good: 'Prozkoumej Kedariovy receptury a najdi bezpečnou bylinu se stejně sladkým aromatem.', bad: 'Ukradni konkurenční alchymistovi jeho tajnou recepturu a připiš mu následné potíže.' } },
+    done: 'Dones Kedariovi měsíční pampelišky nebo vhodnou aromatickou náhradu.' },
+  { id: 'torkeslav', name: 'Torkeslav Runda', img: 'assets/cloud/npc_torkeslav.webp', por: 'assets/cloud/npc_torkeslav_p.webp',
+    quote: '„Postavil jsem si tu hospůdku , hošku. Tihle oblakáři si zamilovali naše víno a taky pivo, ale snaží se pít málo , snáší špatně následky alkoholu a mění se jim úplně jejich povaha. To mě ale netrápí , jen zásilka sudů s pivem ,kterou měl přivést na draku můj strýc ještě nepřiletěl. Potřebuju ,aby jsi zjistil , co se stalo,proč se zdrželi. Je to otázka vysokého zisku.“',
+    q: { A: { good: 'Zjisti, co se stalo se zásilkou a zajisti, aby sudy s pivem dorazily do hospůdky.', bad: 'Zjisti, co se stalo se zásilkou a nech draka sudy přivézt do města sám.' },
+      B: { good: 'Přesvědč draka, aby doručil sudy včas, nebo najdi jinou cestu, jak zásilku zajistit.', bad: 'Podplať draka, aby sudy přivezl, ale neříkej to nikomu.' },
+      C: { good: 'Zjisti, proč se drak zdržel a najdi řešení, jak zajistit dodávku.', bad: 'Najdi způsob, jak sudy získat bez draka.' } },
+    done: 'Dodávka sudů s pivem dorazí do hospůdky.' },
+  { id: 'helios', name: 'Helios Prutto', img: 'assets/cloud/npc_helios.webp', por: 'assets/cloud/npc_helios_p.webp',
+    quote: '„Přišly mi zprávy, že se tu skrývá v exilu zločinec ze zdola. Nebezpečný pro naše lidi, nejsi ho a toho, kdo mu poskytuje azyl. Dole u vás má být pověšen za zlé skutky, pokud ti natropí spoušť, budou k vám pak naši lidé méně vstřícní. Je třeba ho najít i toho, kdo ho skrývá a rychle eliminovat problém, řešení je na tobě.“',
+    q: { A: { good: 'Najdi zločince a jeho ochránce. Zastraš je a přiveď je před soud.', bad: 'Zajmi zločince, ale nech ochránce na svobodě.' },
+      B: { good: 'Přesvědč naše lidi, aby ti pomohli s hledáním zločince.', bad: 'Přiměj je, aby tě zločince nechali být a pomohli mu utéct.' },
+      C: { good: 'Zjisti, kdo zločinci poskytl úkryt a odhal důkazy o jeho spojení.', bad: 'Zfalšuj důkazy a obviň nevinného, aby skutečný viník unikl.' } },
+    done: 'Eliminuj zločince a jeho ochránce.' });
+Object.assign(CL_QMETA, {
+  gartai: { gv: 'c04', tgt: 'random', tn: 'místo, kde se skrývá ztracený syn', rw: { rep: [6, 9], gem: [1, 3] }, fail: { zk: 1, karma: 1 } },
+  luthar: { gv: 'c11', tgt: 'c17', tn: 'slavnost oblačníků', rw: { rep: [5, 8], gem: [2, 3] }, fail: { rep: 1, karma: -1 } },
+  kedario: { gv: 'c19', tgt: 'c14', tn: 'měsíční zahrady', rw: { rep: [5, 7], gem: [1, 2] }, fail: { zk: 1, hp: -1 } },
+  torkeslav: { gv: 'c18', tgt: 'c06', tn: 'překladiště, kde uvízla zásilka sudů', rw: { rep: [7, 10], gem: [2, 3] }, fail: { hp: -2 } },
+  helios: { gv: 'c01', tgt: 'random', tn: 'úkryt zločince', rw: { rep: [6, 10], gem: [1, 3] }, fail: { karma: -1, hp: -1 } } });
 CL_NPC.forEach(c => Object.assign(c, CL_QMETA[c.id]));
 const CL_NPC_BY = {}; CL_NPC.forEach(c => { CL_NPC_BY[c.id] = c; });
 const CL_QSTAT = { A: 'boj', B: 'cha', C: 'int' }, CL_QN = { A: 'Bojový úkol', B: 'Charismatický úkol', C: 'Inteligentní úkol' };
@@ -5411,7 +5449,8 @@ function clDef(id) { const x = clTerr(id); if (!x) return 0; return CL.FIGHT_BAS
 const clGuard = id => { const x = clTerr(id); return x ? S.players.filter(p => p.loc === id && p.team === x.team).reduce((a, p) => a + clStat(p, 'obr'), 0) : 0; };
 const clGemTxt = n => `${n} 💎`;
 function clNewGame() {
-  const uniq = {}, pool = shuffle(CL_ISLES.filter(i => !i.sta).map(i => i.id)); // unikátní lokace: každá právě jednou, náhodně
+  const uniq = {}, CL_NAMED = ['c14', 'c15', 'c16', 'c17', 'c18']; // v47: pojmenované ostrovy (Měsíční zahrady, dílna, hospody) nedostanou unikátní lokaci
+  const pool = shuffle(CL_ISLES.filter(i => !i.sta && !CL_NAMED.includes(i.id)).map(i => i.id)).concat(shuffle(CL_NAMED)); // unikátní lokace: každá právě jednou, náhodně
   ['uceni', 'lazne', 'obchod', 'konklave'].forEach((k, j) => { uniq[pool[j]] = k; });
   S.cl = { phase: 'march', uniq, terr: {}, claims: {}, card: null, lastCard: null, offer: [], res: null, win: null, steps: 0, acted: false, bought: 0, npcDone: false };
   S.players.forEach((p, i) => { p.team = clTeamFor(setup.players[i] || p); p.gems = CL.START_GEMS; p.rep = 0; p.mountIx = null; p.ucen = false; p.clb = {}; p.held = []; p.quest = null; p.zk = 0; p.karma = 0; p.hp = MAX_HP; p.loc = clSta(p.team); p.gold = 0; });
@@ -5764,7 +5803,7 @@ function clRules() {
   clModal('rules', `<h3>☁️ Oblačné město (Kor'Merinlas)</h3><div class="cl-rules">
   <p>⚔️ <b>Dva týmy:</b> ${clFlag('A')} (kladní hrdinové) proti ${clFlag('B')} (záporní hrdinové). Neutrální hrdinové si vyberou stranu. Každý tým má své <b>Hlavní stanoviště</b> na opačném konci města.</p>
   <p>💎 <b>Drahokamy</b> místo zlata (1 💎 = ${CL.GOLD_PER_GEM} zlatých). Start: ${CL.START_GEMS} 💎, 0 % reputace, ${MAX_HP} ❤️.</p>
-  <p>🔁 <b>Kolo:</b> 1) <b>Pochody</b> všech (${CL.STEPS} mosty, s mountem ${CL.MOUNT_STEPS}) · 2) každý jednu akci: <b>Prohledávání</b>, <b>Zabrání území</b>, vyřešení úkolu nebo akce místa (Učení, Lázně, Opevňování / Hlídka) · 3) nová <b>karta Oblačného města</b> (8 karet) – kdo nemá úkol, může si vzít cestu A/B/C · 4) <b>Konkláve</b> – verbování oblačníků (${CL.UNIT_COST} 💎).</p>
+  <p>🔁 <b>Kolo:</b> 1) <b>Pochody</b> všech (${CL.STEPS} mosty, s mountem ${CL.MOUNT_STEPS}) · 2) každý jednu akci: <b>Prohledávání</b>, <b>Zabrání území</b>, vyřešení úkolu nebo akce místa (Učení, Lázně, Opevňování / Hlídka) · 3) nová <b>karta Oblačného města</b> (13 karet) – kdo nemá úkol, může si vzít cestu A/B/C · 4) <b>Konkláve</b> – verbování oblačníků (${CL.UNIT_COST} 💎).</p>
   <p>📜 <b>Úkoly:</b> karta ti dá úkol s <b>cílem</b> (🎯 na mapě). Dojdi tam (pochody) a ve fázi akcí ho <b>vyřeš</b> (spotřebuje akci): buď <b>rozhodnutí</b> Dobrá / Zlá karma (k6 +${CL.DEC_BONUS} + vlastnost cesty), nebo <b>hod kostkou</b> (k6 + vlastnost; šestka +1 💎 a dvojnásobná šance na vzácný zisk); k6 = 1 vždy selže, 6 projde, potřeba ${CL.NPC_DIFF}. <b>Nezdar</b> úkol zruší a dá útěchu (třeba +1 zk., karma ±1, +1–2 % reputace, −1 až −2 ❤️). <b>Úspěch:</b> vrať se za zadavatelem (📜 na mapě) a uzavři úkol (akci nespotřebuje): reputace +5 až +10 %, 1–3 💎 (podle karty), karma podle zvolené cesty a vzácně (~${CL.SPECIAL_P} %) +1 hlavní vlastnost / předmět (zatím „brzy“ = +1 💎) / zdarma Bojovník z Konkláve. Jen jeden aktivní úkol najednou; zrušit ho jde za −${CL.CANCEL_REP} % reputace. Každé ${CL.ZK_PER_GEM} zk. = +1 💎.</p>
   <p>🦅 <b>Létající mount</b> na svém stanovišti: ${CL.MOUNT_REP} % reputace a ${CL.MOUNT_COST} 💎.</p>
   <p>🚩 <b>Zabrání území</b>: ${CL.CLAIM_REP} % reputace, trvá 2 kola (hrdina musí zůstat). Cizí území nejdřív dobij: k6 + Boj proti obraně (${CL.FIGHT_BASE} + oblačníci + opevnění + Obrana hrdinů týmu, kteří tam stojí na hlídce).</p>
