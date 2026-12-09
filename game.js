@@ -264,7 +264,8 @@ const alignBadge = h => `<span class="align ${h.side}" title="${h.alEn} · stran
 const COLORS = [
   { id: 'red', c: '#d83a2e', n: 'červená' }, { id: 'blue', c: '#2f6fe0', n: 'modrá' },
   { id: 'green', c: '#2fae3a', n: 'zelená' }, { id: 'yellow', c: '#e8c21c', n: 'žlutá' },
-  { id: 'purple', c: '#9b4fd6', n: 'fialová' }, { id: 'orange', c: '#ee7a1a', n: 'oranžová' }
+  { id: 'purple', c: '#9b4fd6', n: 'fialová' }, { id: 'orange', c: '#ee7a1a', n: 'oranžová' },
+  { id: 'teal', c: '#1fb5a8', n: 'tyrkysová' }, { id: 'pink', c: '#e05aa8', n: 'růžová' } // v45: 7.–8. barva jen pro Oblačné město
 ];
 
 // ---------- LOKACE ----------
@@ -1521,7 +1522,7 @@ function aiRandomize(pl, i) {
   if (!pl.name || /^Hráč \d+$/.test(pl.name) || /^Počítač \d+$/.test(pl.name)) pl.name = 'Počítač ' + i;
 }
 function setAiCount(k) {
-  k = Math.max(1, Math.min(MAX_PLAYERS - 1, k)); setup.mode = 'ai'; setup.n = 1 + k;
+  k = Math.max(1, Math.min(maxPl() - 1, k)); setup.mode = 'ai'; setup.n = 1 + k;
   while (setup.players.length < setup.n) setup.players.push(defaultPlayer(setup.players.length));
   setup.players.length = setup.n;
   setup.players.forEach((pl, i) => { const was = pl.ai; pl.ai = i > 0; if (i === 0 && /^Počítač \d+$/.test(pl.name)) pl.name = 'Hráč 1'; if (pl.ai && !was) aiRandomize(pl, i); });
@@ -1536,11 +1537,15 @@ function setGameMode(m) {
 const loreHTML = lines => (lines || []).map(t => { const s = String(t == null ? '' : t).trim(); const m = s.match(/^##\s+(.+)$/); let title = m ? m[1] : null; if (title == null && /^<b>[\s\S]*<\/b>$/.test(s) && s.indexOf('</b>') === s.length - 4) title = s.slice(3, -4); return title != null ? `<h4 class="lore-h">${title}</h4>` : `<p>${s}</p>`; }).join('');
 function setGType(k) { if (isGuest() || !GMODES[k]) return; const was = setup.gmode; setup.gmode = k; setup.froll = null;
   if (k === 'frozen' && was !== 'frozen') fzVoteReset(); // v40: nové hlasování, hráči zatím bez hrdiny
+  if (k !== 'cloud' && setup.players.length > MAX_PLAYERS && !NET.role) { setup.players.length = MAX_PLAYERS; setup.n = MAX_PLAYERS; setupTab = Math.min(setupTab, MAX_PLAYERS - 1); } // v45: 7–8 hráčů jen v Oblačném městě
+  if (k !== 'cloud') { const six = COLORS.slice(0, 6).map(c => c.id); setup.players.forEach(pl => { if (!six.includes(pl.color)) pl.color = six.find(c => !setup.players.some(q => q.color === c)) || six[0]; }); }
   if (k !== 'frozen') { const used = new Set(setup.players.map(p => p.hero).filter(Boolean)); setup.players.forEach(pl => { if (!pl.hero) { const h = HEROES.find(x => !used.has(x.id)); pl.hero = h.id; used.add(h.id); } }); }
   renderSetup(); if (isHostNet() && !netInGame()) netLobbyBroadcast(); }
 function renderSetup() {
   { const gt = $('game-type'); if (gt) { gt.innerHTML = ''; Object.entries(GMODES).forEach(([k, m]) => { const b = el('button', 'gtile' + ((setup.gmode || 'classic') === k ? ' on' : ''), `<img src="${m.img}" alt=""><span><b>${m.n}</b><small>${m.d}</small></span>`); b.dataset.gmode = k; b.disabled = isGuest(); b.onclick = () => setGType(k); gt.appendChild(b); }); }
-    const fz = $('fz-setup'); if (fz) { fz.innerHTML = ''; const on = setup.gmode === 'frozen' && !(setup.mode === 'online' && (!NET.role || !setup.players.length)); fz.classList.toggle('hidden', !on); if (on) fzSetupPanel(fz); } }
+    const fz = $('fz-setup'); if (fz) { fz.innerHTML = ''; const on = setup.gmode === 'frozen' && !(setup.mode === 'online' && (!NET.role || !setup.players.length)); fz.classList.toggle('hidden', !on); if (on) fzSetupPanel(fz);
+      const cl = setup.gmode === 'cloud' && !(setup.mode === 'online' && (!NET.role || !setup.players.length)); if (cl) { fz.classList.remove('hidden'); clSetupPanel(fz); } }
+    const hint = document.querySelector('#screen-setup .setup-box > p.hint'); if (hint) { if (!hint.dataset.orig) hint.dataset.orig = hint.innerHTML; hint.innerHTML = setup.gmode === 'cloud' ? `Oblačné město: hrdinové začínají na Hlavním stanovišti svého týmu – ${MAX_HP} ❤️, ${CL.START_GEMS} 💎, 0 % reputace.` : hint.dataset.orig; } }
   const gm = $('game-mode');
   if (gm) { gm.innerHTML = '';
     [['hot', '👥 Hra více hráčů u jednoho zařízení'], ['ai', '🤖 1 hráč + počítač'], ['online', '🌐 Online hra']].forEach(([m, t]) => { const b = el('button', setup.mode === m ? 'on' : '', t); b.dataset.mode = m;
@@ -1555,7 +1560,7 @@ function renderSetup() {
     if (setup.mode === 'ai') {
       ab.appendChild(el('h3', '', 'Počet počítačových soupeřů'));
       const sg = el('div', 'seg'); sg.id = 'ai-count';
-      for (let k = 1; k < MAX_PLAYERS; k++) { const b = el('button', setup.players.filter(q => q.ai).length === k ? 'on' : '', k); b.dataset.k = k; b.onclick = () => setAiCount(k); sg.appendChild(b); }
+      for (let k = 1; k < maxPl(); k++) { const b = el('button', setup.players.filter(q => q.ai).length === k ? 'on' : '', k); b.dataset.k = k; b.onclick = () => setAiCount(k); sg.appendChild(b); }
       ab.appendChild(sg);
     }
     if ((anyAI || setup.mode === 'ai') && !onl) {
@@ -1568,7 +1573,7 @@ function renderSetup() {
     $('pc-h').classList.toggle('hidden', setup.mode === 'ai' || onl); $('player-count').classList.toggle('hidden', setup.mode === 'ai' || onl);
   }
   const pc = $('player-count'); pc.innerHTML = '';
-  for (let n = 1; n <= MAX_PLAYERS; n++) {
+  for (let n = 1; n <= maxPl(); n++) {
     const b = el('button', n === setup.n ? 'on' : '', n); b.dataset.n = n;
     b.onclick = () => { setup.n = n; while (setup.players.length < n) setup.players.push(defaultPlayer(setup.players.length)); setup.players.length = n; setupTab = Math.min(setupTab, n - 1); renderSetup(); };
     pc.appendChild(b);
@@ -1592,7 +1597,7 @@ function renderSetup() {
   inp.onchange = () => netSeatChanged(i);
   head.appendChild(el('b', '', `Hráč ${i + 1}`)); head.appendChild(inp);
   const cols = el('div', 'colors');
-  COLORS.forEach(c => {
+  COLORS.slice(0, setup.gmode === 'cloud' ? COLORS.length : 6).forEach(c => { // v45: 8 barev jen v Oblačném městě
     const b = el('button', pl.color === c.id ? 'on' : ''); b.style.background = c.c; b.title = c.n;
     b.disabled = setup.players.some((o, j) => j !== i && o.color === c.id);
     b.onclick = () => { pl.color = c.id; renderSetup(); netSeatChanged(i); };
@@ -1605,6 +1610,7 @@ function renderSetup() {
   if (pl.ai) { const rb = el('button', 'btn btn-dark btn-sm', '🎲 Náhodný hrdina'); rb.onclick = () => { aiRandomize(pl, i); renderSetup(); netSeatChanged(i); }; head.appendChild(rb); }
   if (pl.ai && isHostNet() && i > 0) { const xb = el('button', 'btn btn-dark btn-sm', '✖ Odebrat počítač'); xb.onclick = () => netRemoveSeat(i); head.appendChild(xb); }
   d.appendChild(head);
+  if (setup.gmode === 'cloud') d.appendChild(clTeamRow(pl, i)); // v45 tým
   d.appendChild(el('div', 'pick-hint', fzSideLock() === 'none' ? '❄️ Zmrzlej kraj: nejdřív hlasujte o stranu – pak si každý vybere hrdinu jen z vybrané strany (kdo dřív klikne, ten ho má).' : fzSideLock() ? `❄️ Zmrzlej kraj: všichni hrají za stranu <b>${SIDE_GROUP[fzSideLock()]}</b>. Šedé karty jsou mimo stranu nebo je mají jiní.` : 'Vyber hrdinu (klepnutím). Šedé karty už mají jiní hráči.'));
   const detail = el('div', 'hero-detail');
   d.appendChild(detail);
@@ -1645,17 +1651,19 @@ function newGame() {
   };
   S.players.forEach(q => { if (isZyr(q)) q.egg = { s: 'carry', since: 1 }; }); // v37 Zyrasha: vajíčko na zádech od 1. kola
   S.aiDiff = setup.diff || 'normal';
-  S.mode = setup.gmode === 'frozen' ? 'frozen' : 'classic'; // v38 herní mód
+  S.mode = setup.gmode === 'frozen' ? 'frozen' : setup.gmode === 'cloud' ? 'cloud' : 'classic'; // v38 herní mód (v45 + Oblačné město)
   if (S.mode === 'frozen') { const st = setup.froll || {}; S.orcsOn = false; S.fz = { side: st.side || null, votes: Object.assign({}, st.votes || {}), sideBy: st.by || null, tieDie: st.tie && st.tie.d || null, gul: null, trail: [], gulMoves: 0 };
     fzGuildSetup();
     addLog(`❄️ Zmrzlej kraj, zmrzlej mrav! Kooperace – ${st.by === 'vote' ? 'hlasováním zvolená' : st.by === 'tie' ? 'hlasování nerozhodně, hostitel hodil ' + (st.tie && st.tie.d) + ' →' : 'zvolená'} strana: ${S.fz.side ? SIDE_GROUP[S.fz.side] : '?'}. Po ${FZ_FINAL_ROUND}. kole přijde ${GUL.name}.`, true); }
   addLog('Výprava vyráží z Telgarionu! Schopnosti měst a vesnic byly náhodně rozdány.', true);
   if (S.players.some(isAI)) addLog(`🤖 Počítačoví soupeři: ${S.players.filter(isAI).map(q => q.name).join(', ')} – obtížnost ${aiCfg().n}.`, true);
   addLog(`Kolo 1 – na tahu ${S.players[0].name}.`, true);
+  if (S.mode === 'cloud') clNewGame(); // v45
 }
 
 // ---------- HRA ----------
 function startGame() {
+  if (S.mode === 'cloud' && !S.tutorial) return clStart(); // v45 Oblačné město – vlastní obrazovka
   if (S.mode !== 'frozen') S.mode = 'classic'; // v38: starší uložení = Classic
   if (S.tutorial && S.mode === 'frozen') { S.mode = 'classic'; delete S.fz; delete S.orcsOn; S.log = (S.log || []).filter(l => !/^❄️/.test(l.t || '')); } // v38: tutoriál je vždy Classic
   if (isFrozen() && !S.fz) S.fz = { side: null, roll: [], gul: null, trail: [], gulMoves: 0 };
@@ -1856,7 +1864,7 @@ function openShipModal(id) {
   $('ship-ok').onclick = () => { if (boardShip(id)) m.remove(); };
 }
 
-function renderAll() { renderCharmBar(); renderTop(); renderBoardState(); renderPlayers(); renderLog(); netDecorate(); netBar(); maybeShowEvent(); maybeEvq(); maybeFleeAsk(); renderOrcMeter(); renderOrc(); renderWheel(); }
+function renderAll() { if (isCloud()) return clRender(); renderCharmBar(); renderTop(); renderBoardState(); renderPlayers(); renderLog(); netDecorate(); netBar(); maybeShowEvent(); maybeEvq(); maybeFleeAsk(); renderOrcMeter(); renderOrc(); renderWheel(); }
 // ---- Karta osudu: losování a překryv (obrázek → otočit → text → ✔ Přečteno) ----
 function drawEvent() {
   if (!EVENTS.length || S.round < EVENT_START_ROUND || S.eventsOn === false || window.GS_NO_EVENTS) return null;
@@ -3123,7 +3131,8 @@ const GUL = { id: 'guldarin', name: 'Ledový Goblin Guldarin', tier: 4, hp: 49, 
   img: 'assets/bosses/guldarin.webp', token: 'assets/bosses/guldarin_t.webp' };
 const GMODES = {
   classic: { n: 'Classic game', img: 'assets/mode_classic.webp', d: 'Původní hra: soupeření o Grumpstone body, orkové, obchod, finální výzva.' },
-  frozen: { n: 'Zmrzlej kraj, zmrzlej mrav!', img: 'assets/mode_frozen.webp', d: 'Kooperace: mráz, ohniště, Ledový Goblin Guldarin a po 30 kolech společný boj. Vyhrají všichni, nebo nikdo.' } };
+  frozen: { n: 'Zmrzlej kraj, zmrzlej mrav!', img: 'assets/mode_frozen.webp', d: 'Kooperace: mráz, ohniště, Ledový Goblin Guldarin a po 30 kolech společný boj. Vyhrají všichni, nebo nikdo.' },
+  cloud: { n: 'Oblačné město (Kor\'Merinlas)', img: 'assets/mode_cloud.webp', d: 'Týmová hra 2–8 hráčů: Kladní proti Záporným, drahokamy, reputace, létající mounti a zabírání ostrovů.' } };
 function isFrozen() { return !!(S && S.mode === 'frozen'); }
 const fzShipsOn = r => !isFrozen() || ((r == null ? S.round : r) % 2 === 1); // lodě plují v lichých kolech (1, 3, 5…)
 const fzNextShip = () => S.round % 2 === 1 ? S.round : S.round + 1;
@@ -4701,6 +4710,7 @@ function aiForce() { // pojistka proti zaseknutí: dotáhni tah do konce
   $('npc').classList.add('hidden'); S.npc = null; passTurn();
 }
 function aiKick(ms) {
+  if (isCloud()) return clAiKick(ms);
   if (NET.role === 'guest') return;
   clearTimeout(aiTimer);
   if (!aiTurnNow()) { document.body.classList.remove('ai-turn'); aiBar(); return; }
@@ -4828,7 +4838,7 @@ function netHostHello(c, m) {
   if (!NET.lobby) return netSend(c, { t: 'reject', msg: 'Hostitel zatím nemá otevřenou místnost.' });
   if (seat != null && setup.players[seat]) { netBind(c, seat); if (name) setup.players[seat].name = name; }
   else {
-    if (setup.players.length >= MAX_PLAYERS) return netSend(c, { t: 'reject', msg: 'Místnost je plná (6 hráčů).' });
+    if (setup.players.length >= maxPl()) return netSend(c, { t: 'reject', msg: `Místnost je plná (${maxPl()} hráčů).` });
     const pl = defaultPlayer(setup.players.length), used = new Set(setup.players.map(q => q.hero));
     { const lk = fzSideLock(), pool = HEROES.filter(h => !used.has(h.id)); pl.hero = lk ? null : pick(pool.length ? pool : HEROES).id; } pl.name = name || pl.name; pl.kind = 'guest'; pl.ai = false; // v40 frozen: host si hrdinu vybere sám
     setup.players.push(pl); setup.n = setup.players.length;
@@ -4839,7 +4849,7 @@ function netHostHello(c, m) {
   netSaveHost(); netLobbyBroadcast();
 }
 function netLobbyData() {
-  return { code: NET.code, diff: setup.diff || 'normal', gmode: setup.gmode || 'classic', froll: setup.froll || null, seats: setup.players.map((p, i) => ({ name: p.name, hero: p.hero, color: p.color, ai: !!p.ai, kind: i === 0 ? 'host' : p.ai ? 'ai' : 'guest', on: i === 0 || !!p.ai || !!NET.conns[i] })) };
+  return { code: NET.code, diff: setup.diff || 'normal', gmode: setup.gmode || 'classic', froll: setup.froll || null, seats: setup.players.map((p, i) => ({ name: p.name, hero: p.hero, color: p.color, team: p.team || null, ai: !!p.ai, kind: i === 0 ? 'host' : p.ai ? 'ai' : 'guest', on: i === 0 || !!p.ai || !!NET.conns[i] })) };
 }
 function netLobbyBroadcast() { const d = netLobbyData(); Object.entries(NET.conns).forEach(([i, c]) => netSend(c, { t: 'lobby', you: +i, lobby: d })); netRenderSetup(); }
 function netLobbySeat(seat, m) {
@@ -4847,6 +4857,7 @@ function netLobbySeat(seat, m) {
   if (typeof m.name === 'string') pl.name = m.name.trim().slice(0, 18) || pl.name;
   if (m.hero && HEROES.some(h => h.id === m.hero) && !setup.players.some((q, j) => j !== seat && q.hero === m.hero) && (!fzSideLock() || heroById(m.hero).side === fzSideLock())) pl.hero = m.hero;
   if (m.vote && setup.gmode === 'frozen') fzVote(seat, String(m.vote)); // v40: hlas o stranu (jen vlastní místo)
+  if (m.team === 'A' || m.team === 'B') pl.team = m.team; // v45 Oblačné město (platí jen pro neutrální hrdiny – clTeamFor)
   if (m.color && COLORS.some(c => c.id === m.color) && !setup.players.some((q, j) => j !== seat && q.color === m.color)) pl.color = m.color;
   netLobbyBroadcast();
 }
@@ -4859,12 +4870,13 @@ function netRemoveSeat(i) { // jen počítačová místa
   NET.tokens = t; NET.conns = c; setupTab = Math.min(setupTab, setup.n - 1); netSaveHost(); netLobbyBroadcast();
 }
 function netAddAI() {
-  if (!isHostNet() || setup.players.length >= MAX_PLAYERS) return;
+  if (!isHostNet() || setup.players.length >= maxPl()) return;
   const pl = defaultPlayer(setup.players.length); pl.ai = true; pl.kind = 'ai'; setup.players.push(pl); setup.n = setup.players.length;
   aiRandomize(pl, setup.players.filter(q => q.ai).length); netLobbyBroadcast();
 }
 function netStart() {
   if (fzSetupWhy()) { toast(fzSetupWhy()); return; }
+  if (clSetupWhy()) { toast(clSetupWhy()); return; }
   if (!isHostNet() || setup.players.length < 2) { toast('Na online hru potřebuješ aspoň jednoho dalšího hráče (přítele nebo počítač).'); return; }
   NET.lobby = false;
   newGame(); S.online = { code: NET.code, v: NET_PROTO };
@@ -4935,7 +4947,7 @@ function netGuestMsg(m) {
   if (m.t === 'reject') { netStatus('❌ ' + m.msg); const keep = NET.code; netLeave(); NET.code = keep; netStatus('❌ ' + m.msg); netRenderSetup(); return; }
   if (m.t === 'deny') { toast('⏳ ' + m.msg); return; }
   if (m.t === 'lobby') { NET.mySeat = m.you; const L = m.lobby;
-    setup = { n: L.seats.length, mode: 'online', diff: L.diff, gmode: L.gmode || 'classic', froll: L.froll || null, players: L.seats.map(s => ({ name: s.name, hero: s.hero, color: s.color, ai: s.ai, kind: s.kind, on: s.on })) };
+    setup = { n: L.seats.length, mode: 'online', diff: L.diff, gmode: L.gmode || 'classic', froll: L.froll || null, players: L.seats.map(s => ({ name: s.name, hero: s.hero, color: s.color, team: s.team || null, ai: s.ai, kind: s.kind, on: s.on })) };
     setupTab = m.you; if (!$('screen-setup').classList.contains('active') && !(S && $('screen-game').classList.contains('active'))) show('screen-setup'); renderSetup(); return; }
   if (m.t === 'state') {
     const first = !S || !S.online || !$('screen-game').classList.contains('active');
@@ -4955,6 +4967,7 @@ function netSendAct(a, args) {
 // Překreslení u hosta podle stavu od hostitele (modaly jen pro hráče na tahu)
 function netSync() {
   if (!S || !S.players) return;
+  if (isCloud()) return clRender();
   const mine = myTurnNet();
   renderAll();
   if (S.over) { $('combat').classList.add('hidden'); $('npc').classList.add('hidden'); closePanel(true); showVictory(); return; }
@@ -5027,7 +5040,7 @@ function netSetupPanel(ab) {
     ${isHostNet() ? `<div class="net-link" id="net-link">${link}</div><div class="net-btns"><button class="btn btn-gold btn-sm" id="net-copy">📋 Kopírovat odkaz</button>${navigator.share ? '<button class="btn btn-dark btn-sm" id="net-share">📤 Sdílet</button>' : ''}</div>` : ''}</div>
     <div id="net-status" class="net-status">${NET.status || ''}</div>
     <div class="net-seats">${setup.players.map((p, i) => `<span class="net-seat ${p.ai ? 'ai' : ''}">${i === 0 ? '👑' : p.ai ? '🤖' : isHostNet() ? (NET.conns[i] ? (NET.conns[i].relay ? '🛰' : '🟢') : '🔴') : p.on !== false ? '🟢' : '🔴'} ${p.name}${i === NET.mySeat ? ' (ty)' : ''}</span>`).join('')}</div>
-    ${isHostNet() ? `<div class="net-btns"><button class="btn btn-dark btn-sm" id="net-add-ai" ${setup.players.length >= MAX_PLAYERS ? 'disabled' : ''}>➕ 🤖 Přidat počítač</button><button class="btn btn-dark btn-sm" id="net-leave">✖ Zrušit místnost</button></div>` :
+    ${isHostNet() ? `<div class="net-btns"><button class="btn btn-dark btn-sm" id="net-add-ai" ${setup.players.length >= maxPl() ? 'disabled' : ''}>➕ 🤖 Přidat počítač</button><button class="btn btn-dark btn-sm" id="net-leave">✖ Zrušit místnost</button></div>` :
       `<p class="hint">${NET.welcomed ? 'Čeká se, až hostitel spustí hru…' : '⏳ Připojuji se k hostiteli…'}</p><div class="net-btns"><button class="btn btn-dark btn-sm" id="net-leave">✖ Odejít</button></div>`}`;
   ab.appendChild(box);
   const cp = box.querySelector('#net-copy'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Odkaz zkopírován.'); } catch (e) { toast(link); } };
@@ -5042,7 +5055,7 @@ function netSetupPanel(ab) {
   }
 }
 function netSeatChanged(i) {
-  if (isGuest() && i === NET.mySeat) { const pl = setup.players[i]; netSend(NET.hostConn, { t: 'seat', name: pl.name, hero: pl.hero, color: pl.color }); }
+  if (isGuest() && i === NET.mySeat) { const pl = setup.players[i]; netSend(NET.hostConn, { t: 'seat', name: pl.name, hero: pl.hero, color: pl.color, team: pl.team || null }); }
   else if (isHostNet() && !netInGame()) netLobbyBroadcast();
 }
 const netCanEditSeat = i => !NET.role ? true : isGuest() ? i === NET.mySeat : (i === 0 || !!(setup.players[i] && setup.players[i].ai));
@@ -5254,12 +5267,461 @@ tradePropose = netWrap('tradePropose', tradePropose); giveGift = netWrap('giveGi
     netSendAct('useAbility', [selAbility, selOpt, mountChoice]); mountChoice = null; }; }
 { const real = passTurn; passTurn = (...a) => isGuest() ? undefined : real(...a); }
 
+// ===== CLOUD v45 START =====
+// v45 třetí mód „Oblačné město (Kor'Merinlas)“ – týmová hra 2–8 hráčů na vlastní mapě létajících ostrovů.
+// Vlastní obrazovka #screen-cloud, vlastní stav S.cl; síť: jediná akce clAct (hostitel je autorita, kostky háže hostitel).
+const CL = { START_GEMS: 3, WIN_PTS: 7, MAX_ROUND: 12, STEPS: 3, MOUNT_STEPS: 4, MOUNT_REP: 15, MOUNT_COST: 2, CLAIM_REP: 25, UNIT_COST: 2, UCENI_COST: 2,
+  HLIDKA_COST: 1, HLIDKA_DEF: 2, HLIDKA_MAX: 2, NPC_DIFF: 6, REP_Q: 10, REP_KARMA: 5, GEM_Q: 1, FIGHT_BASE: 3, FIGHT_LOSS: 2, KO_HP: 5, KONK_MAX: 3, OFFER: 3, INCOME_MAX: 3, GOLD_PER_GEM: 5 };
+const CL_TEAM = { A: { n: 'Kladný tým', f: 'Kladná vlajka', ic: '☀️', c: '#e9c44a', side: 'good' }, B: { n: 'Záporný tým', f: 'Záporná vlajka', ic: '🌑', c: '#b0283c', side: 'evil' } };
+const CL_ISLES = [ // souřadnice v pixelech mapy 1536×1024 (assets/cloud/map.webp)
+  { id: 'staA', n: 'Hlavní stanoviště', x: 70, y: 318, sta: 'A' },
+  { id: 'staB', n: 'Hlavní stanoviště', x: 1466, y: 384, sta: 'B' },
+  { id: 'c01', n: 'Sluneční citadela', x: 169, y: 146 }, { id: 'c02', n: 'Věž větrů', x: 330, y: 70 }, { id: 'c03', n: 'Horní terasy', x: 461, y: 108 },
+  { id: 'c04', n: 'Hvězdná katedrála', x: 768, y: 170 }, { id: 'c05', n: 'Měsíční bašta', x: 983, y: 85 }, { id: 'c06', n: 'Severní hrad', x: 1352, y: 116 },
+  { id: 'c07', n: 'Červené tržiště', x: 384, y: 446 }, { id: 'c08', n: 'Náměstí fontán', x: 776, y: 361 }, { id: 'c09', n: 'Oblačná aréna', x: 1075, y: 315 },
+  { id: 'c10', n: 'Modrá fontána', x: 1352, y: 515 }, { id: 'c11', n: 'Západní útes', x: 92, y: 560 }, { id: 'c12', n: 'Dolní město', x: 599, y: 476 },
+  { id: 'c13', n: 'Vodopády', x: 776, y: 568 }, { id: 'c14', n: 'Jižní bašta', x: 138, y: 768 }, { id: 'c15', n: 'Kamenná zahrada', x: 461, y: 691 },
+  { id: 'c16', n: 'Malý ostrůvek', x: 384, y: 937 }, { id: 'c17', n: 'Jižní pevnost', x: 876, y: 860 }, { id: 'c18', n: 'Strážní terasa', x: 1167, y: 676 },
+  { id: 'c19', n: 'Jihovýchodní hrad', x: 1413, y: 845 }, { id: 'c20', n: 'Oblačný přístav', x: 783, y: 753 } ];
+const CL_BRIDGES = [['staA', 'c01'], ['staA', 'c11'], ['staA', 'c07'], ['c01', 'c02'], ['c02', 'c03'], ['c03', 'c04'], ['c04', 'c05'], ['c05', 'c06'], ['c06', 'staB'],
+  ['c04', 'c08'], ['c07', 'c12'], ['c12', 'c08'], ['c08', 'c09'], ['c09', 'c05'], ['c09', 'staB'], ['c08', 'c13'], ['c13', 'c12'], ['c13', 'c20'], ['c13', 'c18'],
+  ['c18', 'c10'], ['c10', 'staB'], ['c10', 'c19'], ['c19', 'c18'], ['c17', 'c20'], ['c17', 'c18'], ['c17', 'c19'], ['c15', 'c20'], ['c15', 'c12'], ['c15', 'c14'],
+  ['c14', 'c11'], ['c11', 'c07'], ['c16', 'c15'], ['c16', 'c17'], ['c14', 'c16']];
+const CL_BY = {}; CL_ISLES.forEach(i => { CL_BY[i.id] = i; });
+const CL_ADJ = {}; CL_ISLES.forEach(i => { CL_ADJ[i.id] = []; }); CL_BRIDGES.forEach(([a, b]) => { CL_ADJ[a].push(b); CL_ADJ[b].push(a); });
+const CL_UNIQUE = {
+  uceni: { n: 'Učení', img: 'assets/cloud/act_uceni.webp', d: `Hlavní vlastnost hrdiny +1 (jednou za hru, ${CL.UCENI_COST} 💎).` },
+  lazne: { n: 'Lázně', img: 'assets/cloud/act_lazne.webp', d: 'Vyléčí hrdinu do plna (zdarma).' },
+  obchod: { n: 'Obchod s předměty', img: 'assets/cloud/act_obchod.webp', d: 'Zatím prázdné – předměty brzy.' },
+  konklave: { n: 'Konkláve Spojenců', img: 'assets/cloud/act_konklave.webp', d: `Ve fázi Konkláve tu můžeš naverbovat až ${CL.KONK_MAX} oblačníky (jinde jen 1).` } };
+const CL_ACT_IMG = { mount: 'assets/cloud/act_mount.webp', hlidka: 'assets/cloud/act_hlidka.webp', stanoviste: 'assets/cloud/act_stanoviste.webp' };
+const CL_MOUNTS = [
+  { n: 'Netopýrokočka Fialka', img: 'assets/cloud/mount1.webp', d: 'Fialová netopýří kočka s tykadly. Vrčí, kouše, ale létá jako blesk.' },
+  { n: 'Axolotlí drak Růženka', img: 'assets/cloud/mount2.webp', d: 'Růžový okřídlený axolotl. Pořád se směje a slintá na sedlo.' },
+  { n: 'Mamutopavouk Dupák', img: 'assets/cloud/mount3.webp', d: 'Chlupatý okřídlený mamut na osmi nohách. Pomalu startuje, ale nikdy nespadne.' },
+  { n: 'Kolibřík Chapadlouš', img: 'assets/cloud/mount4.webp', d: 'Kolibřík s chapadly a pilotní helmou. Bzučí tak hlasitě, že ho slyší celé město.' } ];
+const CL_UTYPE = {
+  bojovnik: { n: 'Bojovník', ic: '⚔️', def: 3, d: 'Obrana +3.' },
+  kouzelnik: { n: 'Kouzelník', ic: '🔮', def: 2, d: 'Obrana +2; neúspěšný útočník ztratí o 1 ❤️ víc.' },
+  lecitel: { n: 'Léčitel', ic: '🌿', def: 1, d: 'Obrana +1; hrdinové jeho týmu na tomto území si na konci kola vyléčí +1 ❤️.' },
+  diplomat: { n: 'Diplomat', ic: '🫖', def: 1, d: 'Obrana +1; území dává týmu +1 bod navíc.' } };
+const CL_UNITS = [
+  { img: 'assets/cloud/u_01.webp', t: 'lecitel', n: 'Bylinkářka Selvi' }, { img: 'assets/cloud/u_02.webp', t: 'lecitel', n: 'Lektvarník Oberon' },
+  { img: 'assets/cloud/u_03.webp', t: 'kouzelnik', n: 'Mág Zirvaal' }, { img: 'assets/cloud/u_04.webp', t: 'bojovnik', n: 'Kladivnice Brunka' },
+  { img: 'assets/cloud/u_05.webp', t: 'bojovnik', n: 'Dýkař Šklíba' }, { img: 'assets/cloud/u_06.webp', t: 'diplomat', n: 'Bratři vyjednavači' },
+  { img: 'assets/cloud/u_07.webp', t: 'bojovnik', n: 'Kladivník Bumbal' }, { img: 'assets/cloud/u_08.webp', t: 'bojovnik', n: 'Zlodějka Pirka' },
+  { img: 'assets/cloud/u_09.webp', t: 'diplomat', n: 'Čajový vyslanec Ellio' }, { img: 'assets/cloud/u_10.webp', t: 'lecitel', n: 'Mechanik Šroubek' },
+  { img: 'assets/cloud/u_11.webp', t: 'bojovnik', n: 'Strážce Gorm' }, { img: 'assets/cloud/u_12.webp', t: 'kouzelnik', n: 'Hvězdář Ophir' },
+  { img: 'assets/cloud/u_13.webp', t: 'bojovnik', n: 'Kovář Durmak' }, { img: 'assets/cloud/u_14.webp', t: 'bojovnik', n: 'Šplhavka Nessa' },
+  { img: 'assets/cloud/u_15.webp', t: 'bojovnik', n: 'Rytíř Oblačné stráže' }, { img: 'assets/cloud/u_16.webp', t: 'kouzelnik', n: 'Arcimág Thalos' },
+  { img: 'assets/cloud/u_17.webp', t: 'diplomat', n: 'Dvorní dáma Seraphine' }, { img: 'assets/cloud/u_18.webp', t: 'kouzelnik', n: 'Čarodějka Ilvi' },
+  { img: 'assets/cloud/u_19.webp', t: 'bojovnik', n: 'Ještěří strážce Kessar' }, { img: 'assets/cloud/u_20.webp', t: 'bojovnik', n: 'Ještěří kopinice Ssaya' } ];
+// NPC karty Oblačného města (texty z karet doslova). A = Boj, B = Charisma, C = Inteligence.
+const CL_NPC = [
+  { id: 'ludwi', name: 'Měsíční poutník Ludwi', img: 'assets/cloud/npc_ludwi.webp', por: 'assets/cloud/npc_ludwi_p.webp',
+    quote: '„Budeš mi pomoci sehnat všechny krystaly, přes které vypálím magickou energii a zkusíme jednu z těch hvězd rozbít?“',
+    q: { A: { good: 'Sežeň všechny potřebné krystaly, ochraň Ludwiho při rituálu a pomoz mu bezpečně rozbít hvězdu.', bad: 'Získej krystaly násilím, pokud to bude třeba, a dokonči rituál i za cenu škody na okolí.' },
+      B: { good: 'Přesvědč obyvatele města, aby ti pomohli sehnat krystaly pro Ludwiho. Získej jejich důvěru a podporu.', bad: 'Využij svůj šarm k manipulaci – slibuj odměny a falešné naděje, abys získal krystaly pro sebe.' },
+      C: { good: 'Najdi všechny krystaly a vymysli, jak je nejlépe použít k bezpečnému rozbití hvězdy.', bad: 'Prozkoumej magické vlastnosti krystalů a pokus se vytvořit silnější kouzlo, které rozbije hvězdu efektivněji.' } },
+    done: 'Vrať se za Měsíčním poutníkem Ludwi a předej mu všechny krystaly. Společně pak proveď rituál a sleduj, co se stane.' },
+  { id: 'maleki', name: 'Maleki Raminu', img: 'assets/cloud/npc_maleki.webp', por: 'assets/cloud/npc_maleki_p.webp',
+    quote: '„Nějaký zloděj mi včera sebral smaragdovou sošku bůžka úrody, Najdi ji, je pro mě velmi cenná.“',
+    q: { A: { good: 'Vystopuj zloděje do starých městských sklepů, poraz jeho kumpány a vrať Malekimu sošku nepoškozenou.', bad: 'Dopadni zloděje, použij násilí a vezmi si kromě sošky i všechno cenné, co u něj najdeš.' },
+      B: { good: 'Vyptávej se obchodníků a přesvědč zloděje, aby sošku vrátil. Nabídni mu možnost napravit svou chybu.', bad: 'Rozšiř mezi obchodníky obvinění proti podezřelému a využij jejich hněvu, abys ho donutil sošku vydat.' },
+      C: { good: 'Prozkoumej místo krádeže, najdi magické stopy a odhal, kdo sošku ukryl. Získej ji zpět bez poškození.', bad: 'Nastraž falešnou smaragdovou sošku jako návnadu. Zloděje chyť do pasti a využij jeho tajemství k vlastnímu prospěchu.' } },
+    done: 'Vrať se s nalezenou soškou do Malekiho obchodu se starožitnostmi a předej mu ji. Maleki rozhodne, jak se ti odmění a jak naloží s viníkem.' },
+  { id: 'marhi', name: 'Marhi Grapuleta', img: 'assets/cloud/npc_marhi.webp', por: 'assets/cloud/npc_marhi_p.webp',
+    quote: '„Snažili jsme se dostat na druhou stranu portem, ale známého kouzlo rozložilo a našly se jen boty na druhé straně města. Pomoz mi to napravit.“',
+    q: { A: { good: 'Vydej se na místo, kde se objevily boty, a ochraň Marhiho před magickými pozůstatky portálu. Získej zpět všechny části jeho známého a pomoz ho zachránit.', bad: 'Najdi viníka pokaženého kouzla a přinuť ho, aby za každou cenu napravil, co způsobil. Pokud odmítne, použij násilí.' },
+      B: { good: 'Přesvědč obyvatele města, aby pomohli s hledáním zmizelého. Získej jejich důvěru a společně najděte způsob, jak ho zachránit.', bad: 'Rozšiř mezi obyvateli falešné zprávy, že za neštěstí může starosta, Využij vzniklého chaosu a donuť ho zaplatit za nápravu.' },
+      C: { good: 'Prozkoumej magické stopy a zjisti, co se při přenosu pokazilo. Vymysli způsob, jak bezpečně obnovit rozloženého člověka.', bad: 'Využij zbytky magické energie a experimentuj s nimi. Najdi způsob, jak člověka obnovit, ale zároveň si přivlastni část jeho magické síly.' } },
+    done: 'Ať už zvolíš jakoukoli cestu, dojdi na náměstí města a promluv se starostou. Ten ti pomůže uzavřít případ a rozhodnout, jaké následky bude mít celé neštěstí.' } ];
+const CL_NPC_BY = {}; CL_NPC.forEach(c => { CL_NPC_BY[c.id] = c; });
+const CL_QSTAT = { A: 'boj', B: 'cha', C: 'int' }, CL_QN = { A: 'Bojový úkol', B: 'Charismatický úkol', C: 'Inteligentní úkol' };
+const CL_PHASE = { march: '1 · Pochody', act: '2 · Prohledávání / Zabrání území', npc: '3 · Karta Oblačného města', konk: '4 · Konkláve Spojenců' };
+const isCloud = () => !!(S && S.mode === 'cloud');
+const maxPl = () => setup && setup.gmode === 'cloud' ? 8 : MAX_PLAYERS;
+// tým podle karmy hrdiny: Dobří → A, Zlí → B, Neutrální si vybírají (pl.team), výchozí A
+const clTeamFor = pl => { const h = heroById(pl.hero); if (!h) return pl.team === 'B' ? 'B' : 'A'; return h.side === 'good' ? 'A' : h.side === 'evil' ? 'B' : (pl.team === 'B' ? 'B' : 'A'); };
+const clTeamFree = pl => { const h = heroById(pl.hero); return !!h && h.side === 'neutral'; };
+function clSetupWhy() {
+  if (!setup || setup.gmode !== 'cloud') return null;
+  if (setup.players.length < 2) return '☁️ Oblačné město hrají 2–8 hráči ve dvou týmech.';
+  const t = setup.players.map(clTeamFor);
+  if (!t.includes('A') || !t.includes('B')) return `☁️ Oblačné město: oba týmy potřebují aspoň jednoho hrdinu. Kladní hrdinové hrají jen za ${CL_TEAM.A.f}, záporní jen za ${CL_TEAM.B.f}; neutrální si mohou vybrat.`;
+  return null;
+}
+// ---------- stav a pravidla ----------
+const clP = i => S.players[i == null ? S.cur : i];
+const clStat = (p, s) => ((HSTAT[p.hero] || [1, 1, 1, 1])[STAT_IDX[s]]) + ((p.clb && p.clb[s]) || 0);
+const clStepsOf = p => p.mountIx != null ? CL.MOUNT_STEPS : CL.STEPS;
+const clSta = t => t === 'A' ? 'staA' : 'staB';
+const clUniqAt = id => S.cl.uniq[id] || null;
+const clTerr = id => S.cl.terr[id] || null;
+const clClaimable = id => !CL_BY[id].sta && !clUniqAt(id);
+const clOwned = pi => Object.keys(S.cl.terr).filter(k => S.cl.terr[k].owner === pi);
+function clPoints(t) { let n = 0; Object.values(S.cl.terr).forEach(x => { if (x.team === t) n += 1 + x.units.filter(u => CL_UNITS[u].t === 'diplomat').length; }); return n; }
+function clDef(id) { const x = clTerr(id); if (!x) return 0; return CL.FIGHT_BASE + x.units.reduce((a, u) => a + CL_UTYPE[CL_UNITS[u].t].def, 0) + (x.fort || 0) * CL.HLIDKA_DEF + clGuard(id); }
+// hrdinové týmu, kteří na území stojí, ho hlídají osobně: + jejich Obrana
+const clGuard = id => { const x = clTerr(id); return x ? S.players.filter(p => p.loc === id && p.team === x.team).reduce((a, p) => a + clStat(p, 'obr'), 0) : 0; };
+const clGemTxt = n => `${n} 💎`;
+function clNewGame() {
+  const uniq = {}, pool = shuffle(CL_ISLES.filter(i => !i.sta).map(i => i.id)); // unikátní lokace: každá právě jednou, náhodně
+  ['uceni', 'lazne', 'obchod', 'konklave'].forEach((k, j) => { uniq[pool[j]] = k; });
+  S.cl = { phase: 'march', uniq, terr: {}, claims: {}, card: null, lastCard: null, offer: [], res: null, win: null, steps: 0, acted: false, bought: 0, npcDone: false };
+  S.players.forEach((p, i) => { p.team = clTeamFor(setup.players[i] || p); p.gems = CL.START_GEMS; p.rep = 0; p.mountIx = null; p.ucen = false; p.clb = {}; p.held = []; p.hp = MAX_HP; p.loc = clSta(p.team); p.gold = 0; });
+  S.log = [];
+  addLog(`☁️ Oblačné město Kor'Merinlas! ${CL_TEAM.A.ic} ${CL_TEAM.A.n}: ${S.players.filter(p => p.team === 'A').map(p => p.name).join(', ')} · ${CL_TEAM.B.ic} ${CL_TEAM.B.n}: ${S.players.filter(p => p.team === 'B').map(p => p.name).join(', ')}.`, true);
+  addLog(`Učení, Lázně, Obchod s předměty a Konkláve Spojenců leží letos na: ${Object.entries(uniq).map(([id, k]) => CL_UNIQUE[k].n + ' → ' + CL_BY[id].n).join(', ')}.`, true);
+  addLog(`Kolo 1 · ${CL_PHASE.march} – na tahu ${S.players[0].name}.`, true);
+  clTurnStart();
+}
+function clTurnStart() { const p = clP(); S.cl.steps = clStepsOf(p); S.cl.acted = false; S.cl.bought = 0; S.cl.npcDone = false; S.cl.res = S.cl.phase === 'npc' ? null : S.cl.res; }
+function clPhaseStart(ph) {
+  S.cl.phase = ph; S.cur = 0;
+  if (ph === 'npc') { const pool = CL_NPC.filter(c => c.id !== S.cl.lastCard); const c = pick(pool.length ? pool : CL_NPC); S.cl.card = c.id; S.cl.lastCard = c.id; addLog(`📜 Nová karta Oblačného města: ${c.name}.`, true); }
+  if (ph === 'konk') { S.cl.offer = shuffle(CL_UNITS.map((u, i) => i)).slice(0, CL.OFFER); addLog(`🏛️ Konkláve Spojenců nabízí: ${S.cl.offer.map(u => CL_UNITS[u].n + ' (' + CL_UTYPE[CL_UNITS[u].t].n + ')').join(', ')}.`, true); }
+  if (ph === 'march' || ph === 'act') S.cl.res = null;
+  clTurnStart();
+  addLog(`Kolo ${S.round} · ${CL_PHASE[ph]} – na tahu ${clP().name}.`, true);
+}
+function clNext() {
+  if (S.cur < S.players.length - 1) { S.cur++; clTurnStart(); return; }
+  const order = ['march', 'act', 'npc', 'konk'], k = order.indexOf(S.cl.phase);
+  if (k < 3) return clPhaseStart(order[k + 1]);
+  clRoundEnd();
+}
+function clRoundEnd() {
+  S.players.forEach((p, i) => { const n = Math.min(CL.INCOME_MAX, clOwned(i).length); if (n) { p.gems += n; addLog(`💎 ${p.name}: příjem z území +${n} 💎.`); } });
+  Object.entries(S.cl.terr).forEach(([id, x]) => { if (x.units.some(u => CL_UNITS[u].t === 'lecitel')) S.players.forEach(p => { if (p.loc === id && p.team === x.team && p.hp < MAX_HP) { p.hp++; addLog(`🌿 Léčitel na ${CL_BY[id].n} ošetřil ${p.name} (+1 ❤️).`); } }); });
+  const a = clPoints('A'), b = clPoints('B');
+  addLog(`Konec kola ${S.round}: ${CL_TEAM.A.ic} ${a} b. · ${CL_TEAM.B.ic} ${b} b.`, true);
+  if (a >= CL.WIN_PTS || b >= CL.WIN_PTS || S.round >= CL.MAX_ROUND) return clFinish(a, b);
+  S.round++; clPhaseStart('march');
+}
+function clFinish(a, b) {
+  const rep = t => S.players.filter(p => p.team === t).reduce((s, p) => s + p.rep, 0);
+  S.cl.win = a > b ? 'A' : b > a ? 'B' : rep('A') > rep('B') ? 'A' : rep('B') > rep('A') ? 'B' : 'tie';
+  S.over = true; addLog(S.cl.win === 'tie' ? '🤝 Remíza – Oblačné město zůstává rozdělené.' : `🏆 Vítězí ${CL_TEAM[S.cl.win].n} (${CL_TEAM[S.cl.win].f})!`, true);
+}
+function clKo(p) { p.hp = CL.KO_HP; Object.keys(S.cl.claims).forEach(k => { if (S.players[S.cl.claims[k].pi] === p) delete S.cl.claims[k]; }); p.loc = clSta(p.team); addLog(`💫 ${p.name} padá z mostu a probouzí se na svém Hlavním stanovišti (${CL.KO_HP} ❤️).`); }
+const clReach = p => S.cl.phase === 'march' && S.cl.steps > 0 ? CL_ADJ[p.loc] : [];
+// co hrdina může udělat ve fázi akcí (pro UI, AI i ověření)
+function clActs(p) {
+  const id = p.loc, pi = S.players.indexOf(p), out = [], x = clTerr(id), c = S.cl.claims[id], u = clUniqAt(id);
+  const why = (ok, w) => ok ? null : w;
+  if (S.cl.phase !== 'act') return out;
+  const used = S.cl.acted ? 'Akci kola už jsi použil.' : null;
+  out.push({ k: 'search', n: '🔍 Prohledávání', d: 'Hod k6: 1 nic · 2–3 1 💎 · 4–5 2 💎 · 6 2 💎 a +5 % reputace.', why: used });
+  if (clClaimable(id)) {
+    if (c && c.pi === pi) out.push({ k: 'claim', n: '🚩 Dokončit zabrání území', d: 'Druhé kolo zabírání – ostrov bude patřit tvému týmu.', why: used || why(S.round > c.r, 'Zabírání trvá dvě kola – dokončit ho můžeš až v příštím kole.') });
+    else if (c && S.players[c.pi].team === p.team) out.push({ k: 'claim', n: '🚩 Zabrání území', d: `Tento ostrov už zabírá ${S.players[c.pi].name}.`, why: 'Ostrov už zabírá tvůj spoluhráč.' });
+    else if (c) out.push({ k: 'claim', n: '⚔️ Přerušit zabírání', d: `${S.players[c.pi].name} (${CL_TEAM[S.players[c.pi].team].n}) tu zabírá území – překaz mu to.`, why: used });
+    else if (x && x.team !== p.team) out.push({ k: 'claim', n: '⚔️ Zaútočit na území', d: `Hod k6 + Boj (${clStat(p, 'boj')}) proti obraně ${clDef(id)}. Výhra: obránci padnou a začneš zabírat. Prohra: −${CL.FIGHT_LOSS} ❤️.`, why: used || why(p.rep >= CL.CLAIM_REP, `Potřebuješ aspoň ${CL.CLAIM_REP} % reputace.`) });
+    else if (!x) out.push({ k: 'claim', n: '🚩 Zabrání území', d: `Trvá dvě kola (teď začneš, příští kolo tu dokončíš). Potřeba ${CL.CLAIM_REP} % reputace.`, why: used || why(p.rep >= CL.CLAIM_REP, `Potřebuješ aspoň ${CL.CLAIM_REP} % reputace (máš ${p.rep} %).`) });
+  }
+  if (x && x.team === p.team) out.push({ k: 'hlidka', n: '🗼 Opevňování / Hlídka', img: CL_ACT_IMG.hlidka, d: `Za ${CL.HLIDKA_COST} 💎 +${CL.HLIDKA_DEF} obrana území (nejvýš ${CL.HLIDKA_MAX}×; teď ${x.fort || 0}×).`, why: used || why((x.fort || 0) < CL.HLIDKA_MAX, 'Území je opevněné na maximum.') || why(p.gems >= CL.HLIDKA_COST, 'Nemáš dost drahokamů.') });
+  if (u === 'uceni') out.push({ k: 'uceni', n: '📖 Učení', img: CL_UNIQUE.uceni.img, d: `${STAT_NAME[mainStatOf(p)]} +1 (hlavní vlastnost) za ${CL.UCENI_COST} 💎, jednou za hru.`, why: used || why(!p.ucen, 'Učením už jsi prošel.') || why(p.gems >= CL.UCENI_COST, 'Nemáš dost drahokamů.') });
+  if (u === 'lazne') out.push({ k: 'lazne', n: '♨️ Lázně', img: CL_UNIQUE.lazne.img, d: 'Vyléčí tě do plna.', why: used || why(p.hp < MAX_HP, 'Jsi zdravý jako rybička.') });
+  if (u === 'obchod') out.push({ k: 'obchod', n: '🛒 Obchod s předměty', img: CL_UNIQUE.obchod.img, d: 'Zatím prázdné – předměty brzy.', why: 'Obchod je zatím prázdný (brzy).' });
+  return out;
+}
+const clMountWhy = p => p.mountIx != null ? 'Létajícího mounta už máš.' : p.loc !== clSta(p.team) ? 'Mount koupíš jen na Hlavním stanovišti svého týmu.' : p.rep < CL.MOUNT_REP ? `Potřebuješ aspoň ${CL.MOUNT_REP} % reputace (máš ${p.rep} %).` : p.gems < CL.MOUNT_COST ? `Mount stojí ${CL.MOUNT_COST} 💎.` : (S.cl.phase !== 'march' && S.cl.phase !== 'act') ? 'Mount se kupuje ve fázi pochodů nebo akcí.' : null;
+const clPlaceWhy = p => { const x = clTerr(p.loc); return !p.held.length ? 'Nemáš žádné oblačníky k umístění.' : !x || x.team !== p.team ? 'Oblačníky můžeš umístit jen na území svého týmu, na kterém stojíš.' : x.units.length >= 3 ? 'Na území jsou už 3 oblačníci.' : null; };
+const clRecruitWhy = p => S.cl.phase !== 'konk' ? 'Verbuje se ve fázi Konkláve.' : p.gems < CL.UNIT_COST ? `Oblačník stojí ${CL.UNIT_COST} 💎.` : S.cl.bought >= (clUniqAt(p.loc) === 'konklave' ? CL.KONK_MAX : 1) ? (clUniqAt(p.loc) === 'konklave' ? `Víc než ${CL.KONK_MAX} oblačníky za kolo Konkláve nedá.` : `Mimo Konkláve Spojenců naverbuješ jen 1 oblačníka za kolo (na Konkláve až ${CL.KONK_MAX}).`) : null;
+// jediná síťová akce – hostitel ověří a provede
+function clAct(kind, a, b) {
+  if (!isCloud() || S.over) return;
+  const p = clP(), pi = S.cur, L = CL_BY[p.loc], ph = S.cl.phase;
+  const fail = t => { if (!NET.applying) toast(t); return false; };
+  if (kind === 'move') {
+    if (ph !== 'march' || S.cl.steps <= 0 || !CL_ADJ[p.loc].includes(a)) return fail('Sem teď nedojdeš.');
+    Object.keys(S.cl.claims).forEach(k => { if (k === p.loc && S.cl.claims[k].pi === pi) { delete S.cl.claims[k]; addLog(`⏳ ${p.name} opustil ${L.n} – zabírání území se ruší.`); } });
+    p.loc = a; S.cl.steps--; addLog(`🥾 ${p.name} → ${CL_BY[a].n}${p.mountIx != null ? ' (na mountovi)' : ''}.`);
+  } else if (kind === 'done') {
+    if (ph === 'npc' && !S.cl.npcDone) return fail('Nejdřív vyber úkol.');
+    clNext();
+  } else if (kind === 'mount') {
+    const w = clMountWhy(p); if (w) return fail(w); const m = CL_MOUNTS[+a] ? +a : 0;
+    p.gems -= CL.MOUNT_COST; p.mountIx = m; if (ph === 'march') S.cl.steps++;
+    addLog(`🦅 ${p.name} kupuje létajícího mounta ${CL_MOUNTS[m].n} (${CL.MOUNT_COST} 💎) – od teď ${CL.MOUNT_STEPS} pochody.`);
+  } else if (kind === 'place') {
+    const w = clPlaceWhy(p); if (w) return fail(w); const j = p.held.indexOf(+a) >= 0 ? p.held.indexOf(+a) : 0, u = p.held.splice(j, 1)[0];
+    clTerr(p.loc).units.push(u); addLog(`🛡️ ${p.name} umístil ${CL_UNITS[u].n} (${CL_UTYPE[CL_UNITS[u].t].n}) na ${L.n}.`);
+  } else if (kind === 'recruit') {
+    const w = clRecruitWhy(p); if (w) return fail(w); const s = +a; if (!(s >= 0 && s < S.cl.offer.length)) return false;
+    const u = S.cl.offer[s]; p.gems -= CL.UNIT_COST; p.held.push(u); S.cl.bought++;
+    const rest = CL_UNITS.map((x, i) => i).filter(i => !S.cl.offer.includes(i)); S.cl.offer[s] = pick(rest);
+    addLog(`🏛️ ${p.name} verbuje oblačníka ${CL_UNITS[u].n} (${CL_UTYPE[CL_UNITS[u].t].n}) za ${CL.UNIT_COST} 💎.`);
+    const x = clTerr(p.loc); if (x && x.team === p.team && x.units.length < 3) { p.held.pop(); x.units.push(u); addLog(`🛡️ ${CL_UNITS[u].n} rovnou hlídá ${L.n}.`); }
+  } else if (kind === 'npc') {
+    if (ph !== 'npc' || S.cl.npcDone || !CL_QSTAT[a] || (b !== 'good' && b !== 'bad')) return false;
+    const c = CL_NPC_BY[S.cl.card], s = CL_QSTAT[a], v = clStat(p, s), r = d6(), ok = r + v >= CL.NPC_DIFF;
+    const match = (b === 'good') === (p.team === 'A');
+    let rw = '';
+    if (ok) { const rep = CL.REP_Q + (match ? CL.REP_KARMA : 0), g = CL.GEM_Q + (match ? 0 : 1); p.rep = Math.min(100, p.rep + rep); p.gems += g; rw = `+${rep} % reputace, +${g} 💎`; }
+    else { p.hp = Math.max(0, p.hp - 1); rw = '−1 ❤️'; }
+    S.cl.npcDone = true;
+    S.cl.res = { pi, html: `<b>${c.name}</b> · ${a}) ${CL_QN[a]} · ${b === 'good' ? '<span class="cl-good">Dobrá karma</span>' : '<span class="cl-bad">Zlá karma</span>'}<br>🎲 ${r} + ${STAT_NAME[s]} ${v} = <b>${r + v}</b> (potřeba ${CL.NPC_DIFF}) → ${ok ? '✅ úspěch' : '❌ nezdar'}: ${rw}${ok ? `<br><small><b>Dokončení úkolu:</b> ${c.done}</small>` : ''}` };
+    addLog(`📜 ${p.name} – ${c.name}, ${CL_QN[a]} (${b === 'good' ? 'Dobrá' : 'Zlá'} karma): 🎲 ${r}+${v} → ${ok ? 'úspěch, ' : 'nezdar, '}${rw}.`);
+    if (p.hp <= 0) clKo(p);
+  } else {
+    const act = clActs(p).find(x => x.k === kind); if (!act) return fail('Tady to nejde.'); if (act.why) return fail(act.why);
+    if (kind === 'search') { const r = d6(), g = r === 1 ? 0 : r <= 3 ? 1 : 2; p.gems += g; if (r === 6) p.rep = Math.min(100, p.rep + 5);
+      S.cl.res = { pi, html: `🔍 ${p.name} prohledává ${L.n}: 🎲 ${r} → ${g ? '+' + g + ' 💎' : 'nic'}${r === 6 ? ' a +5 % reputace' : ''}.` }; addLog(S.cl.res.html); }
+    if (kind === 'lazne') { p.hp = MAX_HP; addLog(`♨️ ${p.name} se v Lázních vyléčil do plna.`); }
+    if (kind === 'uceni') { const s = mainStatOf(p); p.gems -= CL.UCENI_COST; p.ucen = true; p.clb[s] = (p.clb[s] || 0) + 1; addLog(`📖 ${p.name} prošel Učením: ${STAT_NAME[s]} +1 (${CL.UCENI_COST} 💎).`); }
+    if (kind === 'hlidka') { const x = clTerr(p.loc); p.gems -= CL.HLIDKA_COST; x.fort = (x.fort || 0) + 1; addLog(`🗼 ${p.name} opevnil ${L.n} (+${CL.HLIDKA_DEF} obrana, ${x.fort}×).`); }
+    if (kind === 'claim') {
+      const c = S.cl.claims[p.loc], x = clTerr(p.loc);
+      if (c && c.pi === pi) { delete S.cl.claims[p.loc]; S.cl.terr[p.loc] = { team: p.team, owner: pi, units: [], fort: 0 }; addLog(`🚩 ${p.name} zabral ${L.n} pro ${CL_TEAM[p.team].n}!`, true); }
+      else if (c) { addLog(`⚔️ ${p.name} překazil zabírání ostrova ${L.n} (${S.players[c.pi].name}).`); delete S.cl.claims[p.loc]; }
+      else if (x) { const r = d6(), v = clStat(p, 'boj'), def = clDef(p.loc), ok = r + v >= def;
+        if (ok) { delete S.cl.terr[p.loc]; S.cl.claims[p.loc] = { pi, r: S.round }; S.cl.res = { pi, html: `⚔️ ${p.name} útočí na ${L.n}: 🎲 ${r} + Boj ${v} = ${r + v} proti obraně ${def} → ✅ obránci padli, začíná zabírání.` }; }
+        else { const loss = CL.FIGHT_LOSS + (x.units.some(u => CL_UNITS[u].t === 'kouzelnik') ? 1 : 0); p.hp = Math.max(0, p.hp - loss); S.cl.res = { pi, html: `⚔️ ${p.name} útočí na ${L.n}: 🎲 ${r} + Boj ${v} = ${r + v} proti obraně ${def} → ❌ odražen, −${loss} ❤️.` }; }
+        addLog(S.cl.res.html, true); if (p.hp <= 0) clKo(p); }
+      else { S.cl.claims[p.loc] = { pi, r: S.round }; addLog(`⏳ ${p.name} začíná zabírat ${L.n} (dokončí v příštím kole, když tu zůstane).`); }
+    }
+    S.cl.acted = true;
+  }
+  save(); clRender(); clAiKick();
+  return true;
+}
+// ---------- obrazovka ----------
+const clMine = () => !S.over && myTurnNet() && !isAI(clP());
+const clHeroImg = p => { const h = heroById(p.hero); return h ? ASSETS[h.img] : ''; };
+const clFlag = t => `<span class="cl-flag cl-${t}">${CL_TEAM[t].ic} ${CL_TEAM[t].f}</span>`;
+function clEnsureScreen() {
+  if ($('screen-cloud')) return;
+  const s = el('section', 'screen'); s.id = 'screen-cloud';
+  s.innerHTML = `<header class="cl-top"><span class="cl-logo">☁️ Kor'Merinlas</span><span id="cl-round" class="cl-round"></span><span id="cl-score" class="cl-score"></span>
+    <span class="cl-tb"><button class="btn btn-dark btn-sm" id="cl-help" title="Pravidla">❓</button><button class="btn btn-dark btn-sm" id="cl-menu" title="Menu">☰</button></span></header>
+    <div class="cl-main"><div id="cl-scroll" class="cl-scroll"><div id="cl-board" class="cl-board"><img id="cl-map" alt="Oblačné město" src="assets/cloud/map.webp">
+    <svg id="cl-svg" viewBox="0 0 1536 1024" preserveAspectRatio="none"></svg><div id="cl-tokens"></div></div></div>
+    <aside id="cl-side" class="cl-side"></aside></div>`;
+  document.body.appendChild(s);
+  if (!$('cl-modal')) { const m = el('div', 'cl-modal hidden'); m.id = 'cl-modal'; document.body.appendChild(m); }
+  $('cl-help').onclick = () => clRules();
+  $('cl-menu').onclick = () => clMenu();
+}
+function clStart() {
+  clEnsureScreen(); show('screen-cloud'); document.body.classList.remove('frozen-mode');
+  if (!S.gid) S.gid = Date.now().toString(36) + rnd(1000);
+  clBoard(); clRender(); save(); clAiKick(600);
+  if (S.online && !NET.role) netHost(S.online.code);
+  netBar();
+  let seen = null; try { seen = localStorage.getItem('grumpstone_clrules'); } catch (e) {}
+  if (seen !== S.gid && !S.over && !window.GS_NO_CLRULES) { try { localStorage.setItem('grumpstone_clrules', S.gid); } catch (e) {} setTimeout(clRules, 300); }
+}
+function clBoard() {
+  const svg = $('cl-svg'); svg.innerHTML = '';
+  CL_BRIDGES.forEach(([a, b]) => { const A = CL_BY[a], B = CL_BY[b], ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    ln.setAttribute('x1', A.x); ln.setAttribute('y1', A.y); ln.setAttribute('x2', B.x); ln.setAttribute('y2', B.y); ln.dataset.k = [a, b].sort().join('|'); svg.appendChild(ln); });
+  const tk = $('cl-tokens'); tk.innerHTML = '';
+  CL_ISLES.forEach(i => { const b = el('button', 'cl-isle'); b.dataset.id = i.id; b.style.left = (i.x / 1536 * 100) + '%'; b.style.top = (i.y / 1024 * 100) + '%';
+    b.onclick = () => clIsleClick(i.id); tk.appendChild(b); });
+}
+function clIsleClick(id) {
+  const p = clP();
+  if (clMine() && S.cl.phase === 'march' && S.cl.steps > 0 && CL_ADJ[p.loc].includes(id)) return clAct('move', id);
+  clInfo(id);
+}
+function clRenderBoard() {
+  const p = clP(), reach = clMine() ? clReach(p) : [];
+  document.querySelectorAll('#cl-svg line').forEach(ln => { const [a, b] = ln.dataset.k.split('|'); ln.classList.toggle('reach', reach.length > 0 && ((a === p.loc && reach.includes(b)) || (b === p.loc && reach.includes(a)))); });
+  document.querySelectorAll('#cl-tokens .cl-isle').forEach(b => {
+    const id = b.dataset.id, i = CL_BY[id], u = clUniqAt(id), x = clTerr(id), c = S.cl.claims[id];
+    const team = i.sta || (x && x.team) || '';
+    b.className = 'cl-isle' + (i.sta ? ' sta' : '') + (u ? ' uniq' : '') + (team ? ' t' + team : '') + (reach.includes(id) ? ' reach' : '') + (id === p.loc ? ' here' : '');
+    const ic = i.sta ? `<span class="cl-ic">${CL_TEAM[i.sta].ic}</span>` : u ? `<img class="cl-uimg" src="${CL_UNIQUE[u].img}" alt="">` : `<span class="cl-ic">${x ? '🚩' : '☁️'}</span>`;
+    const who = S.players.filter(q => q.loc === id).map(q => `<img class="cl-pawn" src="${clHeroImg(q)}" style="border-color:${q.color}" alt="${q.name}" title="${q.name}">`).join('');
+    const lbl = i.sta ? `${i.n} · ${CL_TEAM[i.sta].f}` : u ? CL_UNIQUE[u].n : i.n;
+    b.innerHTML = `${ic}<span class="cl-lbl">${i.sta ? `${i.n}<br>${CL_TEAM[i.sta].f}` : lbl}${x ? ` · 🛡️${clDef(id)}` : ''}${c ? ' · ⏳' : ''}</span>${who ? `<span class="cl-pawns">${who}</span>` : ''}`;
+    b.setAttribute('aria-label', lbl);
+  });
+}
+function clPlayerCard(p, big) {
+  const m = p.mountIx != null ? CL_MOUNTS[p.mountIx] : null;
+  return `<div class="cl-pc${big ? ' big' : ''}" style="border-color:${p.color}"><img src="${clHeroImg(p)}" alt=""><div><b>${isAI(p) ? '🤖 ' : ''}${p.name}</b> ${clFlag(p.team)}<br>
+    <span>❤️ ${p.hp}/${MAX_HP} · 💎 ${p.gems} · ⭐ ${p.rep} %${m ? ` · 🦅 ${m.n}` : ''}</span><br><small>📍 ${CL_BY[p.loc].n}${clUniqAt(p.loc) ? ' (' + CL_UNIQUE[clUniqAt(p.loc)].n + ')' : ''}${p.held.length ? ` · v záloze: ${p.held.map(u => CL_UTYPE[CL_UNITS[u].t].ic).join('')}` : ''}${p.ucen ? ' · 📖' : ''}</small></div></div>`;
+}
+function clRender() {
+  if (!isCloud() || !$('screen-cloud')) return;
+  const p = clP(), mine = clMine(), ph = S.cl.phase;
+  $('cl-round').innerHTML = `Kolo <b>${S.round}</b>/${CL.MAX_ROUND} · ${CL_PHASE[ph]}`;
+  $('cl-score').innerHTML = `<span class="cl-A">${CL_TEAM.A.ic} ${clPoints('A')}</span> : <span class="cl-B">${clPoints('B')} ${CL_TEAM.B.ic}</span> <small>(cíl ${CL.WIN_PTS})</small>`;
+  clRenderBoard();
+  let h = `<div class="cl-phase">${CL_PHASE[ph]}</div>${clPlayerCard(p, true)}`;
+  if (S.over) h += `<div class="cl-res"><b>${S.cl.win === 'tie' ? '🤝 Remíza' : '🏆 Vítězí ' + CL_TEAM[S.cl.win].n}</b></div>`;
+  else if (!mine) h += `<p class="cl-wait">${isAI(p) ? '🤖 Hraje počítač' : '⏳ Na tahu je'} <b>${p.name}</b>…</p>`;
+  else {
+    const btn = (k, a, t, why, cls) => `<button class="btn ${cls || 'btn-gold'} btn-sm cl-btn" data-k="${k}" data-a="${a == null ? '' : a}" ${why ? `disabled title="${why}"` : ''}>${t}</button>${why ? `<small class="cl-why">${why}</small>` : ''}`;
+    if (ph === 'march') { h += `<p>🥾 Zbývá pochodů: <b>${S.cl.steps}</b>/${clStepsOf(p)}. Klepni na sousední ostrov (svítí) – každý most je 1 pochod.</p>` + btn('done', null, '✔ Konec pochodu', null, 'btn-dark'); }
+    if (ph === 'act') {
+      h += `<p>Vyber <b>jednu</b> akci kola${S.cl.acted ? ' (hotovo)' : ''}:</p><div class="cl-acts">`;
+      clActs(p).forEach(a => { h += `<div class="cl-act">${a.img ? `<img src="${a.img}" alt="">` : ''}<div><b>${a.n}</b><small>${a.d}</small>${btn(a.k, null, a.n, a.why)}</div></div>`; });
+      h += `</div>` + btn('done', null, S.cl.acted ? '✔ Ukončit tah' : '⏭ Přeskočit akci', null, 'btn-dark');
+    }
+    if (ph === 'npc') h += S.cl.npcDone ? btn('done', null, '✔ Pokračovat', null) : `<p>📜 Vyber úkol na kartě <b>${CL_NPC_BY[S.cl.card].name}</b>.</p>` + btn('npcopen', null, '📜 Otevřít kartu', null);
+    if (ph === 'konk') h += `<p>🏛️ Verbování oblačníků (${CL.UNIT_COST} 💎/ks).</p>` + btn('konkopen', null, '🏛️ Otevřít Konkláve', null) + btn('done', null, '✔ Hotovo', null, 'btn-dark');
+    if ((ph === 'march' || ph === 'act') && p.loc === clSta(p.team) && p.mountIx == null) h += `<div class="cl-act"><img src="${CL_ACT_IMG.mount}" alt=""><div><b>🦅 Létající mount</b><small>${CL.MOUNT_COST} 💎, potřeba ${CL.MOUNT_REP} % reputace; pochody ${CL.MOUNT_STEPS} místo ${CL.STEPS}. Nespotřebuje akci kola.</small>${btn('mountopen', null, '🦅 Vybrat mounta', clMountWhy(p))}</div></div>`;
+    if (p.held.length && !clPlaceWhy(p)) h += btn('place', p.held[0], `🛡️ Umístit ${CL_UNITS[p.held[0]].n} sem`, null);
+  }
+  if (S.cl.res) h += `<div class="cl-res">${S.cl.res.html}</div>`;
+  h += `<div class="cl-teams">${['A', 'B'].map(t => `<div class="cl-team cl-${t}"><b>${CL_TEAM[t].ic} ${CL_TEAM[t].n}: ${clPoints(t)} b.</b>${S.players.map((q, i) => q.team === t ? `<div class="cl-prow${i === S.cur ? ' cur' : ''}"><img src="${clHeroImg(q)}" alt="" style="border-color:${q.color}"> ${q.name} <small>❤️${q.hp} 💎${q.gems} ⭐${q.rep}%${q.mountIx != null ? ' 🦅' : ''}</small></div>` : '').join('')}</div>`).join('')}</div>`;
+  h += `<ol class="cl-log">${S.log.slice(-25).reverse().map(e => `<li class="${e.r ? 'r' : ''}">${e.t}</li>`).join('')}</ol>`;
+  const sd = $('cl-side'); sd.innerHTML = h;
+  sd.querySelectorAll('.cl-btn').forEach(b => { b.onclick = () => { const k = b.dataset.k, a = b.dataset.a;
+    if (k === 'npcopen') return clNpcModal(); if (k === 'konkopen') return clKonkModal(); if (k === 'mountopen') return clMountModal();
+    clAct(k, a === '' ? null : a); }; });
+  // modaly jen hráči na tahu
+  const m = $('cl-modal'), kind = m.dataset.kind;
+  if (!mine) { if (!m.classList.contains('hidden') && kind !== 'info' && kind !== 'rules' && kind !== 'menu') clClose(); }
+  else if (ph === 'npc' && kind !== 'npc' && !S.cl.npcDone) clNpcModal();
+  else if (kind === 'npc' && ph === 'npc') clNpcModal();
+  else if (kind === 'npc' && ph !== 'npc') clClose();
+  else if (ph === 'konk' && (kind === 'konk' || (!kind && m.classList.contains('hidden') && m.dataset.skip !== S.round + ':' + S.cur))) clKonkModal();
+  else if (kind === 'konk' && ph !== 'konk') clClose();
+  if (S.over && kind !== 'win' && clWinSeen !== S.gid + S.round) { clWinSeen = S.gid + S.round; clWinModal(); }
+  netBar();
+}
+let clWinSeen = null;
+function clModal(kind, html) { const m = $('cl-modal'); m.dataset.kind = kind; m.innerHTML = `<div class="cl-sheet parchment">${html}</div>`; m.classList.remove('hidden');
+  m.onclick = e => { if (e.target === m && kind !== 'npc') clClose(); }; const x = m.querySelector('[data-close]'); if (x) x.onclick = () => clClose(); return m; }
+function clClose() { const m = $('cl-modal'); if (!m) return; if (m.dataset.kind === 'konk') m.dataset.skip = S.round + ':' + S.cur; m.classList.add('hidden'); m.dataset.kind = ''; m.innerHTML = ''; }
+function clInfo(id) {
+  const i = CL_BY[id], u = clUniqAt(id), x = clTerr(id), c = S.cl.claims[id];
+  let h = `<h3>${i.sta ? '🏳️ ' + i.n + ' · ' + clFlag(i.sta) : u ? CL_UNIQUE[u].n : i.n}</h3>`;
+  if (i.sta) h += `<img class="cl-card" src="${CL_ACT_IMG.stanoviste}" alt=""><p>Domov a vlajka týmu <b>${CL_TEAM[i.sta].n}</b>. Tady hrdinové začínají a tady jim prodají <b>Létajícího mounta</b> (${CL.MOUNT_COST} 💎, ${CL.MOUNT_REP} % reputace).</p>`;
+  else if (u) h += `<img class="cl-card" src="${CL_UNIQUE[u].img}" alt=""><p>${CL_UNIQUE[u].d}</p>`;
+  else h += `<p>${x ? `Území týmu <b>${CL_TEAM[x.team].n}</b> (zabral ${S.players[x.owner] ? S.players[x.owner].name : '?'}). Obrana ${clDef(id)} (základ ${CL.FIGHT_BASE}${x.fort ? `, opevnění ${x.fort}× +${x.fort * CL.HLIDKA_DEF}` : ''}${clGuard(id) ? `, hrdinové na hlídce +${clGuard(id)}` : ''}).` : 'Volný ostrov – dá se zabrat (25 % reputace, dvě kola).'}${c ? `<br>⏳ Zabírá ${S.players[c.pi].name} (od kola ${c.r}).` : ''}</p>`;
+  if (x && x.units.length) h += `<div class="cl-units">${x.units.map(u2 => clUnitHTML(u2)).join('')}</div>`;
+  const who = S.players.filter(q => q.loc === id); if (who.length) h += `<p>Hrdinové: ${who.map(q => q.name).join(', ')}</p>`;
+  h += `<div class="cl-mact"><button class="btn btn-dark" data-close>Zavřít</button></div>`;
+  clModal('info', h);
+}
+const clUnitHTML = (u, btn) => { const U = CL_UNITS[u], T = CL_UTYPE[U.t]; return `<div class="cl-unit"><img src="${U.img}" alt=""><b>${U.n}</b><small>${T.ic} ${T.n} · ${T.d}</small>${btn || ''}</div>`; };
+function clNpcModal() {
+  const c = CL_NPC_BY[S.cl.card], p = clP(); if (!c) return;
+  let h = `<div class="cl-npc-h"><img src="${c.por}" alt=""><div><h3>${c.name}</h3><i>${c.quote}</i></div></div>`;
+  if (S.cl.npcDone) h += `<div class="cl-res">${S.cl.res ? S.cl.res.html : ''}</div><div class="cl-mact"><button class="btn btn-gold" id="cl-npc-ok">✔ Pokračovat</button></div>`;
+  else {
+    h += `<p class="cl-hint">Hod k6 + vlastnost ≥ ${CL.NPC_DIFF}. Úspěch: +${CL.REP_Q} % reputace a +${CL.GEM_Q} 💎; karma tvé vlajky (${p.team === 'A' ? 'Dobrá' : 'Zlá'}) +${CL.REP_KARMA} % navíc, opačná karma +1 💎 navíc. Nezdar −1 ❤️.</p>`;
+    ['A', 'B', 'C'].forEach(k => { const s = CL_QSTAT[k];
+      h += `<div class="cl-q"><b>${k}) ${CL_QN[k]}</b> <small>${STAT_NAME[s]} ${clStat(p, s)}</small>
+        <button class="cl-qb good" data-q="${k}" data-kr="good"><b>Dobrá karma:</b> ${c.q[k].good}</button>
+        <button class="cl-qb bad" data-q="${k}" data-kr="bad"><b>Zlá karma:</b> ${c.q[k].bad}</button></div>`; });
+    h += `<div class="cl-done"><b>Dokončení úkolu</b><br>${c.done}</div>`;
+  }
+  const m = clModal('npc', h);
+  m.querySelectorAll('.cl-qb').forEach(b => { b.onclick = () => clAct('npc', b.dataset.q, b.dataset.kr); });
+  const ok = m.querySelector('#cl-npc-ok'); if (ok) ok.onclick = () => { clClose(); clAct('done'); };
+}
+function clKonkModal() {
+  const p = clP(), why = clRecruitWhy(p), lim = clUniqAt(p.loc) === 'konklave' ? CL.KONK_MAX : 1;
+  let h = `<div class="cl-npc-h"><img src="${CL_UNIQUE.konklave.img}" alt=""><div><h3>🏛️ Konkláve Spojenců</h3><small>Oblačníci za ${CL.UNIT_COST} 💎. ${lim > 1 ? `Stojíš na Konkláve – až ${lim} za kolo.` : `Mimo Konkláve 1 za kolo (na Konkláve až ${CL.KONK_MAX}).`} Naverbováno: ${S.cl.bought}/${lim} · máš ${p.gems} 💎.</small></div></div>`;
+  h += `<div class="cl-units">${S.cl.offer.map((u, s) => clUnitHTML(u, `<button class="btn btn-gold btn-sm" data-s="${s}" ${why ? 'disabled' : ''}>Naverbovat (${CL.UNIT_COST} 💎)</button>`)).join('')}</div>`;
+  if (why) h += `<p class="cl-why">${why}</p>`;
+  if (p.held.length) h += `<p>V záloze: ${p.held.map(u => CL_UNITS[u].n).join(', ')} – umístíš je na území svého týmu, na kterém stojíš (kdykoli ve svém tahu).</p>`;
+  h += `<p class="cl-hint">${Object.values(CL_UTYPE).map(t => `${t.ic} <b>${t.n}</b>: ${t.d}`).join('<br>')}</p><div class="cl-mact"><button class="btn btn-dark" data-close>Zavřít</button><button class="btn btn-gold" id="cl-konk-done">✔ Hotovo</button></div>`;
+  const m = clModal('konk', h);
+  m.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => clAct('recruit', b.dataset.s); });
+  m.querySelector('#cl-konk-done').onclick = () => { clClose(); clAct('done'); };
+}
+function clMountModal() {
+  const p = clP(), why = clMountWhy(p);
+  let h = `<h3>🦅 Létající mount</h3><img class="cl-card" src="${CL_ACT_IMG.mount}" alt=""><p>${CL.MOUNT_COST} 💎 · potřeba ${CL.MOUNT_REP} % reputace · pochody ${CL.MOUNT_STEPS} místo ${CL.STEPS}. Vzhled je jen pro radost.</p><div class="cl-mounts">`;
+  CL_MOUNTS.forEach((m, i) => { h += `<button class="cl-mount" data-m="${i}" ${why ? 'disabled' : ''}><img src="${m.img}" alt=""><b>${m.n}</b><small>${m.d}</small></button>`; });
+  h += `</div>${why ? `<p class="cl-why">${why}</p>` : ''}<div class="cl-mact"><button class="btn btn-dark" data-close>Zavřít</button></div>`;
+  const m = clModal('mount', h);
+  m.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => { clClose(); clAct('mount', b.dataset.m); }; });
+}
+function clRules() {
+  clEnsureScreen();
+  clModal('rules', `<h3>☁️ Oblačné město (Kor'Merinlas)</h3><div class="cl-rules">
+  <p>⚔️ <b>Dva týmy:</b> ${clFlag('A')} (kladní hrdinové) proti ${clFlag('B')} (záporní hrdinové). Neutrální hrdinové si vyberou stranu. Každý tým má své <b>Hlavní stanoviště</b> na opačném konci města.</p>
+  <p>💎 <b>Drahokamy</b> místo zlata (1 💎 = ${CL.GOLD_PER_GEM} zlatých). Start: ${CL.START_GEMS} 💎, 0 % reputace, ${MAX_HP} ❤️.</p>
+  <p>🔁 <b>Kolo:</b> 1) <b>Pochody</b> všech (${CL.STEPS} mosty, s mountem ${CL.MOUNT_STEPS}) · 2) každý jednu akci: <b>Prohledávání</b>, <b>Zabrání území</b> nebo akce místa (Učení, Lázně, Opevňování / Hlídka) · 3) nová <b>karta Oblačného města</b> – každý hrdina splní jeden úkol (+${CL.REP_Q} % reputace) · 4) <b>Konkláve</b> – verbování oblačníků (${CL.UNIT_COST} 💎).</p>
+  <p>🦅 <b>Létající mount</b> na svém stanovišti: ${CL.MOUNT_REP} % reputace a ${CL.MOUNT_COST} 💎.</p>
+  <p>🚩 <b>Zabrání území</b>: ${CL.CLAIM_REP} % reputace, trvá 2 kola (hrdina musí zůstat). Cizí území nejdřív dobij: k6 + Boj proti obraně (${CL.FIGHT_BASE} + oblačníci + opevnění + Obrana hrdinů týmu, kteří tam stojí na hlídce).</p>
+  <p>🏛️ Učení, Lázně, Obchod s předměty (zatím prázdný) a Konkláve Spojenců jsou na mapě každá jednou, pokaždé jinde. Na Konkláve se dá naverbovat až ${CL.KONK_MAX} oblačníků za kolo, jinde 1.</p>
+  <p>🏆 Území = 1 bod (diplomat +1). Vyhrává tým, který na konci kola má ${CL.WIN_PTS} bodů, jinak po ${CL.MAX_ROUND}. kole víc bodů (remíza → vyšší reputace). Každé vlastní území dává na konci kola +1 💎 (max ${CL.INCOME_MAX}).</p>
+  <p>🚫 Bez bossů, orků, klasických akcí, předmětů i klasických NPC.</p></div><div class="cl-mact"><button class="btn btn-gold" data-close>Rozumím</button></div>`);
+}
+function clMenu() {
+  const m = clModal('menu', `<h3>Menu</h3><div class="cl-menu"><button class="btn btn-dark" id="cl-m-rules">📜 Pravidla</button><button class="btn btn-dark" id="cl-m-new">🆕 Nová hra</button><button class="btn btn-dark" id="cl-m-title">🏠 Hlavní menu</button><button class="btn btn-gold" data-close>Zavřít</button></div>`);
+  m.querySelector('#cl-m-rules').onclick = () => clRules();
+  m.querySelector('#cl-m-new').onclick = () => { clClose(); netLeave(); clearTimeout(clAiT); initSetup(); show('screen-setup'); };
+  m.querySelector('#cl-m-title').onclick = () => { clClose(); netLeave(); clearTimeout(clAiT); initTitle(); show('screen-title'); };
+}
+function clWinModal() {
+  const w = S.cl.win, a = clPoints('A'), b = clPoints('B');
+  clModal('win', `<h3>${w === 'tie' ? '🤝 Remíza' : '🏆 Vítězí ' + CL_TEAM[w].n}</h3><img class="cl-card" src="assets/cloud/map.webp" alt=""><p>${CL_TEAM.A.ic} ${a} : ${b} ${CL_TEAM.B.ic} po ${S.round}. kole.</p>
+    <p>${S.players.filter(p => w === 'tie' || p.team === w).map(p => p.name).join(', ')}</p><div class="cl-mact"><button class="btn btn-dark" data-close>Zavřít</button><button class="btn btn-gold" id="cl-w-new">🆕 Nová hra</button></div>`).querySelector('#cl-w-new').onclick = () => { clClose(); netLeave(); initSetup(); show('screen-setup'); };
+}
+// ---------- počítač ----------
+let clAiT = 0;
+function clAiKick(ms) { clearTimeout(clAiT); if (!isCloud() || S.over || NET.role === 'guest' || !isAI(clP())) return; clAiT = setTimeout(clAiStep, ms != null ? ms : Math.max(60, aiDelay)); }
+function clDist(from) { const d = { [from]: 0 }, q = [from]; while (q.length) { const a = q.shift(); CL_ADJ[a].forEach(b => { if (d[b] == null) { d[b] = d[a] + 1; q.push(b); } }); } return d; }
+function clAiGoal(p) {
+  const pi = S.players.indexOf(p), d = clDist(p.loc), uq = k => Object.keys(S.cl.uniq).find(id => S.cl.uniq[id] === k);
+  const myClaim = Object.keys(S.cl.claims).find(k => S.cl.claims[k].pi === pi); if (myClaim) return myClaim;
+  if (p.hp <= 4) return uq('lazne');
+  if (p.mountIx == null && p.rep >= CL.MOUNT_REP && p.gems >= CL.MOUNT_COST && d[clSta(p.team)] <= 2) return clSta(p.team);
+  if (!p.ucen && p.gems >= CL.UCENI_COST + 1 && d[uq('uceni')] <= 3) return uq('uceni');
+  if (p.rep >= CL.CLAIM_REP) {
+    const t = CL_ISLES.filter(i => clClaimable(i.id) && !S.cl.claims[i.id] && (!clTerr(i.id) || (clTerr(i.id).team !== p.team && clDef(i.id) <= clStat(p, 'boj') + 4)))
+      .sort((a, b) => (d[a.id] + (clTerr(a.id) ? 2 : 0)) - (d[b.id] + (clTerr(b.id) ? 2 : 0)))[0];
+    if (t) return t.id;
+  }
+  if (p.gems >= CL.UNIT_COST * 2 && d[uq('konklave')] <= 3) return uq('konklave');
+  return null;
+}
+function clAiStep() {
+  if (!isCloud() || S.over || !isAI(clP()) || NET.role === 'guest') return;
+  const p = clP(), ph = S.cl.phase;
+  if (!clMountWhy(p)) return clAct('mount', rnd(CL_MOUNTS.length));
+  if (!clPlaceWhy(p)) return clAct('place', p.held[0]);
+  if (ph === 'march') {
+    const g = clAiGoal(p);
+    if (S.cl.steps > 0 && g && g !== p.loc) { const dg = clDist(g); const nx = CL_ADJ[p.loc].slice().sort((a, b) => dg[a] - dg[b])[0]; if (dg[nx] < dg[p.loc]) return clAct('move', nx); }
+    if (S.cl.steps > 0 && !g && p.loc === clSta(p.team) && rnd(3)) return clAct('move', pick(CL_ADJ[p.loc]));
+    return clAct('done');
+  }
+  if (ph === 'act') {
+    if (!S.cl.acted) { const ok = clActs(p).filter(a => !a.why); const pref = ['claim', 'lazne', 'uceni', 'hlidka', 'search'];
+      const a = pref.map(k => ok.find(x => x.k === k)).find(x => x && !(x.k === 'lazne' && p.hp > 6) && !(x.k === 'hlidka' && p.gems < 3));
+      if (a) return clAct(a.k); }
+    return clAct('done');
+  }
+  if (ph === 'npc') { if (S.cl.npcDone) return clAct('done'); const k = ['A', 'B', 'C'].sort((a, b) => clStat(p, CL_QSTAT[b]) - clStat(p, CL_QSTAT[a]))[0]; return clAct('npc', k, p.team === 'A' ? 'good' : 'bad'); }
+  if (ph === 'konk') { const hasT = Object.values(S.cl.terr).some(x => x.team === p.team);
+    if (!clRecruitWhy(p) && (hasT || p.gems >= 4) && p.gems >= CL.UNIT_COST + (p.mountIx == null ? 1 : 0)) { const s = S.cl.offer.map((u, i) => [i, CL_UTYPE[CL_UNITS[u].t].def]).sort((a, b) => b[1] - a[1])[0][0]; return clAct('recruit', s); }
+    return clAct('done'); }
+}
+// ---------- nastavení (lobby) ----------
+function clSetupPanel(fz) {
+  const t = setup.players.map(clTeamFor), why = clSetupWhy();
+  fz.innerHTML = `<div class="cl-setup"><b>☁️ Oblačné město (Kor'Merinlas)</b> – 2–8 hráčů ve dvou týmech. Kladní hrdinové hrají za ${clFlag('A')}, záporní za ${clFlag('B')}, neutrální si vyberou (u hrdiny níže). Týmy se nemíchají.
+    <div class="cl-teams">${['A', 'B'].map(k => `<div class="cl-team cl-${k}"><b>${CL_TEAM[k].ic} ${CL_TEAM[k].n}</b>${setup.players.map((pl, i) => t[i] === k ? `<div>${pl.name || 'Hráč ' + (i + 1)}${heroById(pl.hero) ? ' · ' + heroById(pl.hero).name : ''}</div>` : '').join('') || '<div><i>nikdo</i></div>'}</div>`).join('')}</div>
+    ${why ? `<p class="cl-why">${why}</p>` : ''}<button class="btn btn-dark btn-sm" id="cl-setup-rules">📜 Pravidla módu</button></div>`;
+  fz.querySelector('#cl-setup-rules').onclick = () => clRules();
+}
+function clTeamRow(pl, i) {
+  const free = clTeamFree(pl), t = clTeamFor(pl), row = el('div', 'cl-teampick');
+  row.innerHTML = `<span>Tým:</span>${['A', 'B'].map(k => `<button class="btn btn-sm ${t === k ? 'btn-gold' : 'btn-dark'}" data-team="${k}" ${(!free && t !== k) || !netCanEditSeat(i) ? 'disabled' : ''}>${CL_TEAM[k].ic} ${CL_TEAM[k].f}</button>`).join('')}<small>${free ? 'Neutrální hrdina si může vybrat stranu.' : heroById(pl.hero) ? 'Daný karmou hrdiny.' : ''}</small>`;
+  row.querySelectorAll('[data-team]').forEach(b => { b.onclick = () => { if (!clTeamFree(pl)) return; pl.team = b.dataset.team; renderSetup(); netSeatChanged(i); }; });
+  return row;
+}
+clAct = netWrap('clAct', clAct);
+// ===== CLOUD v45 END =====
+
 // ---------- OVLÁDÁNÍ ----------
 function setZoom(z) { zoom = Math.max(1, Math.min(3, z)); fitUnits(); }
 
 function bind() {
   $('btn-back').onclick = () => { if (NET.role) netLeave(); show('screen-title'); initTitle(); };
-  $('btn-play').onclick = () => { if (fzSetupWhy()) { toast(fzSetupWhy()); return; } if (setup.mode === 'online') return netStart(); newGame(); startGame(); };
+  $('btn-play').onclick = () => { if (fzSetupWhy()) { toast(fzSetupWhy()); return; } if (clSetupWhy()) { toast(clSetupWhy()); return; } if (setup.mode === 'online') return netStart(); newGame(); startGame(); };
   $('btn-end').onclick = () => endTurn();
   $('npc-continue').onclick = () => finishNpc();
   $('btn-trade').onclick = () => isFrozen() ? openGive() : openTrade();
@@ -5293,5 +5755,6 @@ function bind() {
 bind(); initTitle();
 window.GS = { get NET() { return NET; }, fzTune, fzScale, fzBossGb, iceSummon, iceSummonAll, fzBuffEnd, milLocs, guildWhy, knightBonus, mrakVisit, gulSupport, guildKnight, knightsOf, knightDice, knightSt, aiKnightVal, aiFzLocValue, fzMilGoal, fzVillageBlock, evPool, KNIGHT_BY_ID, KNIGHTS, ICE_BOSSES, FZ_EVENTS, get GUL() { return GUL; }, get FZ() { return { FZ_DEF_CAP, FZ_FINAL_ROUND, FZ_SHIELD_ABS, FZ_KNIGHT_HELP, FZ_FIN_MAX, FZ_SCALE, FZ_USES, GUILD_COST, ICE_CUT }; }, netLobbyBroadcast: () => netLobbyBroadcast(), fzSetupWhy, giveReward, REW_OK, addGp: (p, n) => addGp(p, n), ownedBy, pvpBlock, netLobbyData: () => netLobbyData(), save, npcText, isFrozen, fzShipsOn, fzNextShip, gulLoc, gulNear, fzFrozenAt, fzWarm, gulRoundEnd, gulFinalStart, giveGift: (...a) => giveGift(...a), giveWhy, openGive, fzRollSides, fzSideSet, fzSideLock, fzCold, aiGive, fzTeamGb, openFzRules, GUL, GMODES, FZ_FINAL_ROUND, FZ_STEPS, baseSteps, setGType, passTurn: () => passTurn(), advanceTurn: () => advanceTurn(), stay: () => stay(), get Juice() { return window.Juice; }, pawnSpot, renderHeroPawns, MAP_W, MAP_H, renderCombat, openCombat, charmOn, charmTgt, charmMage, ctrlIdx, charmTargets, charmEnd: () => charmEnd(), CHARM_TYPES, buyTitle: v => buyTitle(v), inBed, claimsNow, claimAt, claimHit, titleCan, titleElig, titleOwners, orcAct: (k, a, b) => orcAct(k, a, b), isIntVoter, isChaVoter, isTank, isMageR, isDipl, isChaCardHero, isBojVoter, bratBonus, BOJ_VOTE, heroSex, FEMALE, chaChatterOn, syncChaTalk, INT_VOTE, CHA_VOTE, orcVote: (s, v) => orcVote(s, v), orcMajority, forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), drawNpc, NPC_SEQ: { after: 138, id: 143, p: 0.5 }, NPC_SEQS, NPC_LOC_P, npcLocFits, flyTo: id => flyTo(id), flyWhy, isFlyer, flyReady, flyLeft, flyLabel, FLY_CD, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, shopPx, bardOff, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
 Object.assign(window.GS, { fzVote, fzTieRoll, fzVoteCheck, fzVoteReset, fzTally, colorImg, setupImg, fzIsleSail, FZ_ISLE_PRICE, WHEEL, WHEEL_ANG, wheelStart, wheelSpin, wheelAct: (...a) => wheelAct(...a), wheelSeatOk, wheelActor, wheelForce, wheelRoundStart, wheelQuestVisit, wheelRoadBlock, wheelNoFire, wheelCold, wheelSkip, wheelCut, wheelStat, mainStatOf, wheelQuestCut, wheelOn, wheelAnimating, renderWheel, forceWheel: k => { FORCE_WHEEL = k; }, setWheelAnim: ms => { WHEEL_ANIM = ms; }, aiWheel, WHEEL_HUNT_CUT, WHEEL_HUNT_GB }); // v40
+Object.assign(window.GS, { CL, CL_ISLES, CL_BRIDGES, CL_ADJ, CL_UNIQUE, CL_MOUNTS, CL_UTYPE, CL_UNITS, CL_NPC, CL_TEAM, isCloud, maxPl, clTeamFor, clSetupWhy, clActs, clAct: (...a) => clAct(...a), clPoints, clDef, clStepsOf, clMountWhy, clRecruitWhy, clPlaceWhy, clStat, clRender, clRules, clNpcModal, clKonkModal, clMountModal, clInfo, clAiStep, clNewGame, COLORS }); // v45
 Object.assign(window.GS, { sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
 })();
