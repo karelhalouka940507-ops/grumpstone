@@ -112,7 +112,7 @@
   // ---------- texty ----------
   function abilityGlossary() {
     const A = GS.ABILITIES, order = ['krcma', 'lecitel', 'alchymista', 'zbrojmistr', 'knihovna', 'spolecensky', 'prace', 'arena', 'herna', 'kovarna', 'trziste', 'cerny_trh', 'mount', 'svatyne', 'vestkyne', 'cech', 'zpoved', 'mucirna', 'explore', 'zabrat', 'uhranuti', 'pomluvy'];
-    const keys = [...order.filter(k => A[k]), ...Object.keys(A).filter(k => !order.includes(k) && !A[k].eventOnly && k !== 'boss')];
+    const keys = [...order.filter(k => A[k]), ...Object.keys(A).filter(k => !order.includes(k) && !A[k].eventOnly && k !== 'boss' && (k !== 'ohniste' || GS.isFrozen()))];
     return `<div class="tut-ab">${keys.map(k => `<div><b>${A[k].name}</b> – ${A[k].text}</div>`).join('')}</div>`;
   }
   const STEPS = [

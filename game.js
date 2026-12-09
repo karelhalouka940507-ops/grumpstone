@@ -600,7 +600,7 @@ function cheatDice(p, r) { const t = Math.min(6, r) + 1; p.gold -= 2; const W = 
   return { log: `prohrál v herně i s podváděním (hod ${r}+1, −2Z)`, html: `🎲 Hod: <span class="dice">${r}</span> + 1 🃏 = <b>${t}</b> Ani kostka z rukávu nepomohla. <b>−2 zlaťáky</b>.<br><i>„To je spiknutí. Ty kostky mě nenávidí.“</i>` }; }
 const VILLAGE_POOL = ['krcma', 'prace', 'trziste', 'zpoved', 'alchymista', 'kovarna', 'lecitel', 'svatyne', 'herna', 'cech'];
 const CITY_SPECIAL = ['mount', 'zbrojmistr', 'spolecensky', 'arena', 'knihovna', 'mucirna', 'cech', 'cerny_trh', 'vestkyne'];
-const CITY_ALL = Object.keys(ABILITIES).filter(k => k !== 'explore' && k !== 'zabrat' && k !== 'uhranuti' && !ABILITIES[k].eventOnly); // zabrat je na každé lokaci zvlášť (abilitiesOf)
+const CITY_ALL = Object.keys(ABILITIES).filter(k => k !== 'explore' && k !== 'zabrat' && k !== 'uhranuti' && k !== 'ohniste' && k !== 'egg' && !ABILITIES[k].eventOnly); // zabrat je na každé lokaci zvlášť (abilitiesOf); v44: Ohniště jen v Zmrzlém kraji (divočina), vajíčko jen pro Zyrashu (abilitiesOf)
 const CITY_FIXED = { telgarion: ['mount'], lunohvezd: ['knihovna'], rudohrad: ['kovarna'], stribrny_hradec: ['trziste'],
   vetrny_dvur: ['spolecensky'], kamenity_prusmyk: ['zbrojmistr'], zelezny_brod: ['kovarna'], cernovod: ['mucirna'] };
 const N_CITY = [5, 6], N_VILLAGE = [4, 5]; // v5: města +2, vesnice +1
@@ -4070,13 +4070,14 @@ function knockout(p) {
 
 // ---------- PANEL LOKACE ----------
 function abilitiesOf(p) { let l = isSettlement(p) ? S.abilities[p.id] : ['explore'];
+  l = l.filter(a => a !== 'ohniste' && a !== 'egg'); // v44: starší uložení mohla mít Ohniště / vajíčko vylosované ve městě – Ohniště přidá jen Zmrzlej kraj níže, vajíčko jen pro Zyrashu
   if (p.type === 'city' && eventFx('city_dark')) l = l.filter(a => a === 'krcma'); // Stíny války: ve městech funguje jen krčma (boss zůstává)
   if (p.type === 'village' && eventFx('village_rubble')) l = ['sutiny'];         // Popel a trosky: ve vesnicích jen Prohledávání sutin
   if (!(p.type === 'city' && eventFx('city_dark')) && !(p.type === 'village' && eventFx('village_rubble'))) l = [...l, 'zabrat']; // v32 Zabrat území – na každé lokaci
   if (l.includes('krcma') && !l.includes('pomluvy') && !(p.type === 'city' && eventFx('city_dark'))) l = [...l, 'pomluvy']; // v31 Pomluvy – všude, kde je krčma (Stíny války: ve městě jen krčma)
   if (CHARM_TYPES.has(p.type)) l = [...l, 'uhranuti']; // v32 Uhranutí – jen přírodní lokace
   if (tadAt(p.id)) l = [...l, 'pulec'];
-  if (S && S.players && S.players[S.cur] && eggCan(cur(), p)) l = [...l, 'egg']; // v37 Zyrasha: zahrabat / vyhrabat vajíčko
+  if (S && S.players && S.players[S.cur] && isZyr(cur()) && eggCan(cur(), p)) l = [...l, 'egg']; // v37 Zyrasha: zahrabat / vyhrabat vajíčko – v44 jen když je na tahu Zyrasha // v37 Zyrasha: zahrabat / vyhrabat vajíčko
   if (isFrozen()) { if (fzFrozenAt(p.id)) return []; l = l.filter(a => !FZ_OFF.has(a) && !fzCityClosed(p, a)); if (!isSettlement(p) && p.type !== 'water') l = [...l, 'ohniste']; if (guildKnight(p.id)) l = [...l, 'gilda']; } // v38 Zmrzlej kraj (v39: zamrzlá města, cech rytířů)
   return bossAt(p.id) ? [...l, 'boss'] : l; }
 const tadStat = p => { const k = combatKey(p), a = stat(p, k), b = stat(p, 'int'); return a >= b ? { n: STAT_NAME[k], v: a } : { n: 'Inteligence', v: b }; };
