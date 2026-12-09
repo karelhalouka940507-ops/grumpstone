@@ -935,3 +935,10 @@ body.frozen-mode #paths line{stroke:rgba(30,70,110,.55)}
 .cl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .cl-chips span { font-size: 12px; padding: 2px 7px; border-radius: 10px; font-weight: 600; }
 .cl-chips .ok { background: #d7f3d2; color: #1d5a15; } .cl-chips .no { background: #fbd9d9; color: #8a1d1d; }
+/* v49 Oblačné město: tah hráče */
+.cl-turn { display: flex; gap: 8px; margin: 4px 0 6px; }
+.cl-turn span { flex: 1; text-align: center; background: rgba(255,255,255,.55); border: 1px solid #c9a55a; border-radius: 10px; padding: 4px 6px; font-size: .95em; }
+.cl-turn b { font-size: 1.15em; }
+.cl-lt .cl-lti { width: 44px; height: 44px; border-radius: 8px; float: left; margin: 0 8px 4px 0; object-fit: cover; }
+.cl-lt::after { content: ''; display: block; clear: both; }
+.cl-end { display: block; width: 100%; margin-top: 8px; }
