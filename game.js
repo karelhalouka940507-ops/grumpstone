@@ -5282,7 +5282,7 @@ const CL_ISLES = [ // souřadnice v pixelech mapy 1536×1024 (assets/cloud/map.w
   { id: 'c10', n: 'Modrá fontána', x: 1352, y: 515 }, { id: 'c11', n: 'Západní útes', x: 92, y: 560 }, { id: 'c12', n: 'Dolní město', x: 599, y: 476 },
   { id: 'c13', n: 'Vodopády', x: 776, y: 568 }, { id: 'c14', n: 'Měsíční zahrady', x: 138, y: 768 }, { id: 'c15', n: 'Dílna mistra Labaduna', x: 461, y: 691 },
   { id: 'c16', n: 'Hospoda U Opilé kachny', x: 384, y: 937 }, { id: 'c17', n: 'Ostrov slavnosti', x: 876, y: 860 }, { id: 'c18', n: 'Hospůdka U Torkeslava', x: 1167, y: 676 },
-  { id: 'c19', n: 'Jihovýchodní hrad', x: 1413, y: 845 }, { id: 'c20', n: 'Oblačný přístav', x: 783, y: 753 },
+  { id: 'c19', n: 'Jihovýchodní hrad', x: 1413, y: 845 }, { id: 'c20', n: 'Přístav vzducholodí', x: 783, y: 753 },
   // v48: 16 nových ostrovů (pojmenované slouží jako zadavatelé/cíle karet)
   { id: 'c21', n: 'Východní zahrada', x: 1230, y: 235 },
   { id: 'c22', n: 'Hvězdárna', x: 640, y: 70 },
@@ -5299,19 +5299,22 @@ const CL_ISLES = [ // souřadnice v pixelech mapy 1536×1024 (assets/cloud/map.w
   { id: 'c33', n: 'Větrné útesy', x: 690, y: 945 },
   { id: 'c34', n: 'Kapradinový ostrůvek', x: 55, y: 895 },
   { id: 'c35', n: 'Stříbrná lávka', x: 1000, y: 580 },
-  { id: 'c36', n: 'Horní zahrady', x: 420, y: 225 } ];
+  { id: 'c36', n: 'Horní zahrady', x: 420, y: 225 },
+  // v49: pojmenované ostrovy pro karty v5
+  { id: 'c37', n: 'ZOO', x: 220, y: 400 }, { id: 'c38', n: 'Vinné sklepy', x: 320, y: 780 }, { id: 'c39', n: 'Makovicové pole', x: 620, y: 640 }, { id: 'c40', n: 'Motýlí háj', x: 920, y: 240 }, { id: 'c41', n: 'Krystalové jeskyně', x: 1040, y: 800 }, { id: 'c42', n: 'Knihovna', x: 1160, y: 480 } ];
 const CL_BRIDGES = [['staA', 'c01'], ['staA', 'c11'], ['staA', 'c07'], ['c01', 'c02'], ['c02', 'c03'], ['c03', 'c04'], ['c04', 'c05'], ['c05', 'c06'], ['c06', 'staB'],
   ['c04', 'c08'], ['c07', 'c12'], ['c12', 'c08'], ['c08', 'c09'], ['c09', 'c05'], ['c09', 'staB'], ['c08', 'c13'], ['c13', 'c12'], ['c13', 'c20'], ['c13', 'c18'],
   ['c18', 'c10'], ['c10', 'staB'], ['c10', 'c19'], ['c19', 'c18'], ['c17', 'c20'], ['c17', 'c18'], ['c17', 'c19'], ['c15', 'c20'], ['c15', 'c12'], ['c15', 'c14'],
   ['c14', 'c11'], ['c11', 'c07'], ['c16', 'c15'], ['c16', 'c17'], ['c14', 'c16'],
-  ['c21', 'c09'], ['c21', 'c23'], ['c21', 'c06'], ['c21', 'c24'], ['c23', 'c05'], ['c23', 'c06'], ['c22', 'c03'], ['c22', 'c04'], ['c24', 'c06'], ['c24', 'staB'], ['c25', 'c01'], ['c25', 'staA'], ['c25', 'c36'], ['c36', 'c03'], ['c36', 'c27'], ['c26', 'c11'], ['c26', 'c14'], ['c26', 'c15'], ['c27', 'c07'], ['c27', 'c12'], ['c27', 'c08'], ['c28', 'c09'], ['c28', 'c08'], ['c28', 'c13'], ['c28', 'c35'], ['c35', 'c13'], ['c35', 'c18'], ['c35', 'c10'], ['c29', 'c18'], ['c29', 'c19'], ['c29', 'c17'], ['c30', 'c15'], ['c30', 'c16'], ['c30', 'c20'], ['c30', 'c33'], ['c31', 'c10'], ['c31', 'c19'], ['c32', 'c19'], ['c32', 'c29'], ['c33', 'c17'], ['c33', 'c20'], ['c34', 'c14'], ['c34', 'c16']];
-const CL_NAMED = ['c14', 'c15', 'c16', 'c17', 'c18', 'c21', 'c22', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28', 'c29', 'c30', 'c36']; // pojmenované ostrovy nikdy nedostanou unikátní lokaci ani náhodný cíl
+  ['c21', 'c09'], ['c21', 'c23'], ['c21', 'c06'], ['c21', 'c24'], ['c23', 'c05'], ['c23', 'c06'], ['c22', 'c03'], ['c22', 'c04'], ['c24', 'c06'], ['c24', 'staB'], ['c25', 'c01'], ['c25', 'staA'], ['c25', 'c36'], ['c36', 'c03'], ['c36', 'c27'], ['c26', 'c11'], ['c26', 'c14'], ['c26', 'c15'], ['c27', 'c07'], ['c27', 'c12'], ['c27', 'c08'], ['c28', 'c09'], ['c28', 'c08'], ['c28', 'c13'], ['c28', 'c35'], ['c35', 'c13'], ['c35', 'c18'], ['c35', 'c10'], ['c29', 'c18'], ['c29', 'c19'], ['c29', 'c17'], ['c30', 'c15'], ['c30', 'c16'], ['c30', 'c20'], ['c30', 'c33'], ['c31', 'c10'], ['c31', 'c19'], ['c32', 'c19'], ['c32', 'c29'], ['c33', 'c17'], ['c33', 'c20'], ['c34', 'c14'], ['c34', 'c16'],
+  ['c37', 'c07'], ['c37', 'staA'], ['c38', 'c26'], ['c38', 'c15'], ['c39', 'c12'], ['c39', 'c15'], ['c40', 'c05'], ['c40', 'c04'], ['c41', 'c17'], ['c41', 'c18'], ['c42', 'c09'], ['c42', 'c35']];
+const CL_NAMED = ['c14', 'c15', 'c16', 'c17', 'c18', 'c21', 'c22', 'c23', 'c24', 'c25', 'c26', 'c27', 'c28', 'c29', 'c30', 'c36', 'c20', 'c37', 'c38', 'c39', 'c40', 'c41', 'c42']; // pojmenované ostrovy nikdy nedostanou unikátní lokaci ani náhodný cíl
 const CL_BY = {}; CL_ISLES.forEach(i => { CL_BY[i.id] = i; });
 const CL_ADJ = {}; CL_ISLES.forEach(i => { CL_ADJ[i.id] = []; }); CL_BRIDGES.forEach(([a, b]) => { CL_ADJ[a].push(b); CL_ADJ[b].push(a); });
 const CL_UNIQUE = {
   uceni: { n: 'Učení', img: 'assets/cloud/act_uceni.webp', d: `Hlavní vlastnost hrdiny +1 (jednou za hru, ${CL.UCENI_COST} 💎).` },
   lazne: { n: 'Lázně', img: 'assets/cloud/act_lazne.webp', d: 'Vyléčí hrdinu do plna (zdarma).' },
-  obchod: { n: 'Obchod s předměty', img: 'assets/cloud/act_obchod.webp', d: 'Zatím prázdné – předměty brzy.' },
+  obchod: { n: 'Obchod s předměty', img: 'assets/cloud/act_obchod.webp', d: 'Akce Koupit: předměty +1 za 2 💎, fialové +2 za 5 💎 (úroveň 5+, 50 % reputace), žluté legendární za 10 💎 (úroveň 8+, 80 % reputace). Nákup = 1 akce.' },
   konklave: { n: 'Konkláve Spojenců', img: 'assets/cloud/act_konklave.webp', d: `Ve fázi Konkláve tu můžeš naverbovat až ${CL.KONK_MAX} oblačníky (jinde jen 1).` } };
 const CL_ACT_IMG = { mount: 'assets/cloud/act_mount.webp', hlidka: 'assets/cloud/act_hlidka.webp', stanoviste: 'assets/cloud/act_stanoviste.webp', kolonizace: 'assets/cloud/act_kolonizace.webp', vez: 'assets/cloud/act_vez.webp' };
 const CL_MOUNTS = [
@@ -5485,6 +5488,44 @@ Object.assign(CL_QMETA, {
   levandulina: { gv: 'c28', tgt: 'c12', tn: "Dolní město (rodiče Levandulíny)", rw: { rep: [5, 9], gem: [1, 3] }, fail: {rep: 1, hp: -1} },
   patrik: { gv: 'c27', tgt: 'random', tn: "hnízdo oblačného netopýra", rw: { rep: [6, 10], gem: [2, 3] }, fail: {zk: 1, hp: -2} },
   silvon: { gv: 'c22', tgt: 'c29', tn: "Lebediova dílna na druhé straně města", rw: { rep: [7, 10], gem: [2, 3] }, fail: {rep: 1, karma: -1} } });
+// v49: dalších 7 karet (texty doslova z karet v5, včetně překlepů a nářečí; generováno z cards49.json)
+CL_NPC.push(
+  { id: "vorel", name: "Proklévačník Rezavý Vorel z Prdeláčova", img: 'assets/cloud/npc_vorel.webp', por: 'assets/cloud/npc_vorel_p.webp',
+    quote: "„Tož „zase ty? Kurde Franz , to překvapnica, bo ty naživu. Zpráskal sem tudlenc ještěrku z rybníka, že tam aj děcka pod vodo stahovala. Tady majou zoo ,kam todlenc dávají a dobře za to kapsy obracajů. Pomož mi tu bestiu zkrotit, lebo zatuhla a hébat sa jí nechce. Blbému ještěrovi nevysvětlíš,že nejde do guláša, což?“",
+    q: { A: { good: "Zkroťte ještěra vlastní silou – a ukažte, kdo je tady pánem.", bad: "Zkroťte ještěra lstí – použijte jed nebo past, aby se uklidnil." }, B: { good: "Přesvědčte Vorla, aby vám pomohl ještěra uklidnit a přemluvit.", bad: "Nabídněte mu úplatek, aby problém někdo jiný vyřešil." }, C: { good: "Najděte způsob, jak ještěra unavit (nebo přesvědčit, že mu hrozí větší nebezpečí).", bad: "Využijte jeho strachu z lidí a přimějte ho, aby se schoval sám." } },
+    done: "Zkrocený ještěr zůstane v zoo." },
+  { id: "vinoslav", name: "Vínoslav", img: 'assets/cloud/npc_vinoslav.webp', por: 'assets/cloud/npc_vinoslav_p.webp',
+    quote: "„Jsem tu jen na skok, dovezl jsem pár sudů vína do města. Čeledín, co mi měl pomoct je vykládat , vypadl ze vzducholodě cestou sem. Myslím, že asi koštoval a přehnal to. (Troll nasadí šibalský úsměv, který mohl znamenat cokoliv.) Máš něco na práci? Nebo máš čas?“",
+    q: { A: { good: "Najdi čeledína, který vyklouzl ze vzducholodě, a přiveď ho zpět.", bad: "Ztrať se v opilosti a přiveď místo čeledína nějakého nešťastníka z hospody." }, B: { good: "Přesvědč Vínoslava, aby se vrátil k práci a pomohl mu s vykládkou sudů.", bad: "Pomoz mu vypít sud vína a udržet ho v městě co nejdéle." }, C: { good: "Najdi čeledínovu stopu a zjisti, co se mu vlastně stalo na vzducholodi.", bad: "Využij Vínoslavovy opilosti a ukradni sudy vína pro sebe." } },
+    done: "Vínoslav tě odmění výborným vínem." },
+  { id: "elhius", name: "Elhius Brink", img: 'assets/cloud/npc_elhius.webp', por: 'assets/cloud/npc_elhius_p.webp',
+    quote: "“ “Tady ty potvůrky krotíme , ale pomáhá , “ když máme odvary z mrakových makovic , uklidňuje je to a cvičí se líp, ty makovice rostou jen na jediném místě, akorát teď se to tam hemží nebezpečnými hadonoši. Tihle parchanti skoro nejdou vidět. Ty vypadáš ,že máš pro strach uděláno, nedovezl bys nám pár hlav makovic?”",
+    q: { A: { good: "Získej pár hlav mrakových makovic z nebezpečného území.", bad: "Získej makovice, a přidej se k lovu hadonošů." }, B: { good: "Přesvědč hadonoše, aby se stáhli, a přines makovice bez boje.", bad: "Obejdi překážky a ukradni makovice." }, C: { good: "Najdi bezpečný způsob, jak se k makovicím dostat (např. pomocí odvaru, pastí nebo znalostí hadonošů).", bad: "Použij lst a podvod, abys získal makovice." } },
+    done: "Přineseš pár hlav mrakových makovic." },
+  { id: "lavastrio", name: "Lavastrio z Mrakova", img: 'assets/cloud/npc_lavastrio.webp', por: 'assets/cloud/npc_lavastrio_p.webp',
+    quote: "„Moc nejsem nadšený s cizinců, ale na nich stojí náš kontakt s okolním světem. Ty se mi ale zamlouváš, pár vybraným tady věříme, jen už sem léta víc a víc cizinců, které neznáme a někteří už tu provedli pár nepravostí. Chtěl bych tě najmout, protože, kdo jiný se na to hodí, náš jiný cizinec, znáš vaše mravy, poznáš kdo je hoden tu být a kdo je ... jak to jen říct, společensky nebezpečný, rizikový... ano, rizikový. Zítra přiletí vzducholoď s asi stovkou cizinců, chci, aby jsi byl u kontrol a kohokoliv podezřelého prověřil.“",
+    q: { A: { good: "Prohledej vzducholoď a zadrž podezřelé cizince.", bad: "Prohledej vzducholoď a zadrž podezřelé cizince, ale použij násilí." }, B: { good: "Vyprovokuj podezřelého, aby se prozradil.", bad: "Vystav podezřelého v očích ostatních jako zločince." }, C: { good: "Prozkoumej seznam cestujících, odhal skryté nebezpečí.", bad: "Podstrč falešné důkazy a obviň nevinného." } },
+    done: "Zadržený podezřelý je předán lordovi." },
+  { id: "edunerie", name: "Edunerie Hoštka", img: 'assets/cloud/npc_edunerie.webp', por: 'assets/cloud/npc_edunerie_p.webp',
+    quote: "„Ahoj, neposlouchej ty páprdy nahoře, populace tu ubývá právě skrze to, že si sem pouštíme tak malé skupinky dolníků. Ty jsi jeden z nich, pověz mi, jsou tak nebezpeční, jak se tu traduje? Většina z vás snad nejsou hrdlořezové a blázni, modlící se k bohům? Tady jsme blízko nebi, na žádné božstva tu nevěříme, jen mocné bytosti, které jsou viděny okem, ale i ty z mých zkušeností je možné zabít.“",
+    q: { A: { good: "Přesvědč ji, že dolníci nejsou všichni nepřátelé, a získej její důvěru.", bad: "Pod záminkou bezpečnosti odstraň nebezpečnou skupinu cizinců." }, B: { good: "Získej její přízeň a získej její podporu mezi oblačníky.", bad: "Rozšiř její nedůvěru k cizincům." }, C: { good: "Najdi důkazy, že některé skupiny dolníků skutečně plánují nebezpečné činy.", bad: "Rozšiř falešné důkazy o hrozbě." } },
+    done: "Získaný přístup oblačníků." },
+  { id: "tolkis", name: "Tolkis Dumpingo", img: 'assets/cloud/npc_tolkis.webp', por: 'assets/cloud/npc_tolkis_p.webp',
+    quote: "„Tady maso není , příteli . Já vím ,že ti z vás, co tu jsou dýl trpí hlady, ale pojď vyzkoušet oblačné okurky s motýlím olejem , neboj není ze zabitých motýlů, je z jejich tekutin ,které nechávají na rostinách ,po tom ,co je opylují. Je to gurmánský zážitek á pa počistí to střeva. Pak by jsi mi mohl pomoct , je třeba se postarat o ochranu těchto velkých motýlů, žerou je bilý dráčci. Dráčky zaháníme sitěmi a naháníme je magickými píšťalami. Tady se zvěř nezabíjí,je posvátná, jsou za to tady samé tresty ,co u vás dole za zabití inteligentního humanoida.“",
+    q: { A: { good: "Pomoz ochránit velké motýly před dráčky.", bad: "Znič dráčky a vezmi si vzácné motýlí křídlo." }, B: { good: "Přesvědč místní lovce, aby chránili motýly.", bad: "Získej od lovců zbraně na ochranu motýlů." }, C: { good: "Vymysli past na dráčky pomocí píšťaly.", bad: "Přichystej falešný rituál, který dráčky přiláká." } },
+    done: "Získej motýlí olej." },
+  { id: "vatar", name: "Vatar Dubatar", img: 'assets/cloud/npc_vatar.webp', por: 'assets/cloud/npc_vatar_p.webp',
+    quote: "„Sešel jsi dovnitř? Tady sbíráme kousky uvolněných drahokamů, mají magickou moc, nikdo neví, co v atmosféře způsobuje, že naše město na vznášejících se kráterech léta. Každých pár set let se město posune o kilometry, ale nikdy nekleslo níže k zemi, většina věříře, že jsme nadnášeni díky magii těchto diamantů, pár bláznů tvrdí, že nás drží neviditelná ruka obra. Šel bys do knihovny se mnou, za nejslavnějším mágem naší země, dáme mu ty kameny a zeptáme se ho na podrobnosti jejich moci? Jen potřebuju ochranu před podzemními stonožkami, mají pořád hlad, ale zabíjet je nesmíme, chodíme sem na vlastní nebezpečí, jedna mrcha mi sežrala strejdu, ale pomsta tu nepřipadá v úvahu.“",
+    q: { A: { good: "Zajisti bezpečný průchod chodbami a ochraň mága při hledání drahokamů.", bad: "Poraz podzemní stonožku, která napadá výpravu, a vezmi si část drahokamů." }, B: { good: "Přesvědč mága, aby ti pomohl s ochranou a dal ti cenné znalosti.", bad: "Přiměj mága, aby se s tebou podělil o drahokamy." }, C: { good: "Najdi způsob, jak bezpečně přivést mága do knihovny bez rizika útoku stonožek.", bad: "Použij podzemní stonožky jako zbraň proti mágu." } },
+    done: "Získaný přístup do knihovny." });
+Object.assign(CL_QMETA, {
+  vorel: { gv: 'c37', tgt: 'random', tn: "rybník, kde řádí ještěrka", rw: { rep: [6, 9], gem: [1, 3] }, fail: {hp: -2} },
+  vinoslav: { gv: 'c38', tgt: 'random', tn: "místo, kam vypadl čeledín ze vzducholodě", rw: { rep: [5, 8], gem: [2, 3] }, fail: {karma: -1, hp: -1} },
+  elhius: { gv: 'c37', tgt: 'c39', tn: "Makovicové pole (mrakové makovice a hadonoši)", rw: { rep: [6, 10], gem: [1, 2] }, fail: {zk: 1, hp: -2} },
+  lavastrio: { gv: 'c01', tgt: 'c20', tn: "Přístav vzducholodí (kontrola cizinců)", rw: { rep: [7, 10], gem: [1, 3] }, fail: {rep: 1, karma: -1} },
+  edunerie: { gv: 'c03', tgt: 'c12', tn: "Dolní město (skupinky dolníků)", rw: { rep: [5, 8], gem: [1, 2] }, fail: {karma: 1, zk: 1} },
+  tolkis: { gv: 'c07', tgt: 'c40', tn: "Motýlí háj (velcí motýli a bílí dráčci)", rw: { rep: [6, 9], gem: [2, 3] }, fail: {rep: 1, hp: -1} },
+  vatar: { gv: 'c41', tgt: 'c42', tn: "Knihovna (nejslavnější mág)", rw: { rep: [7, 10], gem: [2, 3] }, fail: {karma: -1, hp: -2} } });
 CL_NPC.forEach(c => Object.assign(c, CL_QMETA[c.id]));
 const CL_NPC_BY = {}; CL_NPC.forEach(c => { CL_NPC_BY[c.id] = c; });
 const CL_QSTAT = { A: 'boj', B: 'cha', C: 'int' }, CL_QN = { A: 'Bojový úkol', B: 'Charismatický úkol', C: 'Inteligentní úkol' };
@@ -5503,7 +5544,7 @@ function clSetupWhy() {
 }
 // ---------- stav a pravidla ----------
 const clP = i => S.players[i == null ? S.cur : i];
-const clStat = (p, s) => ((HSTAT[p.hero] || [1, 1, 1, 1])[STAT_IDX[s]]) + ((p.clb && p.clb[s]) || 0);
+const clStat = (p, s) => ((HSTAT[p.hero] || [1, 1, 1, 1])[STAT_IDX[s]]) + ((p.clb && p.clb[s]) || 0) + (typeof clItemStat === 'function' ? clItemStat(p, s) : 0);
 const clStepsOf = p => p.mountIx != null ? CL.MOUNT_STEPS : CL.STEPS;
 const clActsOf = p => p.mountIx != null ? CL.MOUNT_ACTS : CL.ACTS; // v49: 2 akce, s mountem 3
 const clActsLeft = p => Math.max(0, clActsOf(p) - (+S.cl.acted || 0));
@@ -5526,7 +5567,7 @@ function clNewGame() {
   const pool = shuffle(CL_ISLES.filter(i => !i.sta && !CL_NAMED.includes(i.id)).map(i => i.id)).concat(shuffle(CL_NAMED)); // unikátní lokace: každá právě jednou, náhodně
   ['uceni', 'lazne', 'obchod', 'konklave'].forEach((k, j) => { uniq[pool[j]] = k; });
   S.cl = { phase: 'turn', order: [], ti: 0, seen: {}, searched: 0, uniq, terr: {}, claims: {}, card: null, lastCard: null, offer: [], res: null, win: null, steps: 0, acted: false, bought: 0, npcDone: false };
-  S.players.forEach((p, i) => { p.team = clTeamFor(setup.players[i] || p); p.gems = CL.START_GEMS; p.rep = 0; p.mountIx = null; p.ucen = false; p.clb = {}; p.held = []; p.quest = null; p.zk = 0; p.karma = 0; p.hp = MAX_HP; p.loc = clSta(p.team); p.gold = 0; });
+  S.players.forEach((p, i) => { p.team = clTeamFor(setup.players[i] || p); p.gems = CL.START_GEMS; p.rep = 0; p.mountIx = null; p.ucen = false; p.clb = {}; p.clit = []; p.qdone = 0; p.held = []; p.quest = null; p.zk = 0; p.karma = 0; p.hp = MAX_HP; p.loc = clSta(p.team); p.gold = 0; });
   S.log = [];
   addLog(`☁️ Oblačné město Kor'Merinlas! ${CL_TEAM.A.ic} ${CL_TEAM.A.n}: ${S.players.filter(p => p.team === 'A').map(p => p.name).join(', ')} · ${CL_TEAM.B.ic} ${CL_TEAM.B.n}: ${S.players.filter(p => p.team === 'B').map(p => p.name).join(', ')}.`, true);
   addLog(`Učení, Lázně, Obchod s předměty a Konkláve Spojenců leží letos na: ${Object.entries(uniq).map(([id, k]) => CL_UNIQUE[k].n + ' → ' + CL_BY[id].n).join(', ')}.`, true);
@@ -5546,7 +5587,7 @@ function clNext() {
   clRoundEnd();
 }
 function clRoundEnd() {
-  S.players.forEach((p, i) => { const n = Math.min(CL.INCOME_MAX, clOwned(i).length); if (n) { p.gems += n; addLog(`💎 ${p.name}: příjem z území +${n} 💎.`); } });
+  S.players.forEach((p, i) => { const n = Math.min(CL.INCOME_MAX, clOwned(i).length); if (n) { p.gems += n; addLog(`💎 ${p.name}: příjem z území +${n} 💎.`); } const g = clItems(p).reduce((a, it) => a + ((it.x && it.x.gem) || 0), 0); if (g) { p.gems += g; addLog(`💍 ${p.name}: legendární prsten +${g} 💎.`); } });
   Object.entries(S.cl.terr).forEach(([id, x]) => { if (x.units.some(u => CL_UNITS[u].t === 'lecitel')) S.players.forEach(p => { if (p.loc === id && p.team === x.team && p.hp < MAX_HP) { p.hp++; addLog(`🌿 Léčitel na ${CL_BY[id].n} ošetřil ${p.name} (+1 ❤️).`); } }); });
   const a = clPoints('A'), b = clPoints('B');
   addLog(`Konec kola ${S.round}: ${CL_TEAM.A.ic} ${a} b. · ${CL_TEAM.B.ic} ${b} b.`, true);
@@ -5583,12 +5624,91 @@ function clActs(p, any) {
   if (x && x.team === p.team) out.push({ k: 'hlidka', n: '🗼 Strážní věž', img: CL_ACT_IMG.vez, loc: 1, d: `Kolonie tvého týmu. Za ${CL.HLIDKA_COST} 💎 postavíš další patro věže: +${CL.HLIDKA_DEF} obrana (nejvýš ${CL.HLIDKA_MAX} patra; teď ${x.fort || 0}).`, req: [{ ok: (x.fort || 0) < CL.HLIDKA_MAX, t: `patro ${Math.min(CL.HLIDKA_MAX, (x.fort || 0) + 1)}/${CL.HLIDKA_MAX}` }, { ok: p.gems >= CL.HLIDKA_COST, t: `${CL.HLIDKA_COST} 💎 (máš ${p.gems})` }], why: used || why((x.fort || 0) < CL.HLIDKA_MAX, 'Strážní věž má už obě patra.') || why(p.gems >= CL.HLIDKA_COST, 'Nemáš dost drahokamů.') });
   if (u === 'uceni') out.push({ k: 'uceni', n: '📖 Učení', img: CL_UNIQUE.uceni.img, d: `${STAT_NAME[mainStatOf(p)]} +1 (hlavní vlastnost) za ${CL.UCENI_COST} 💎, jednou za hru.`, why: used || why(!p.ucen, 'Učením už jsi prošel.') || why(p.gems >= CL.UCENI_COST, 'Nemáš dost drahokamů.') });
   if (u === 'lazne') out.push({ k: 'lazne', n: '♨️ Lázně', img: CL_UNIQUE.lazne.img, d: 'Vyléčí tě do plna.', why: used || why(p.hp < MAX_HP, 'Jsi zdravý jako rybička.') });
-  if (u === 'obchod') out.push({ k: 'obchod', n: '🛒 Obchod s předměty', img: CL_UNIQUE.obchod.img, d: 'Zatím prázdné – předměty brzy.', why: 'Obchod je zatím prázdný (brzy).' });
+  if (u === 'obchod') out.push({ k: 'obchod', n: '🛒 Koupit', img: CL_UNIQUE.obchod.img, d: `Obchod s předměty: +1 za 2 💎 · fialové +2 za 5 💎 (úroveň 5+, 50 %) · legendární za 10 💎 (úroveň 8+, 80 %). Tvoje úroveň ${clLevel(p)}, předměty ${clItems(p).length}/${CL_ITEM_MAX}. Nákup = 1 akce.`, why: used || (clItems(p).length >= CL_ITEM_MAX ? `Uneseš nejvýš ${CL_ITEM_MAX} předměty.` : null) });
   return out;
 }
 const clMountWhy = p => p.mountIx != null ? 'Létajícího mounta už máš.' : p.loc !== clSta(p.team) ? 'Mount koupíš jen na Hlavním stanovišti svého týmu.' : p.rep < CL.MOUNT_REP ? `Potřebuješ aspoň ${CL.MOUNT_REP} % reputace (máš ${p.rep} %).` : p.gems < CL.MOUNT_COST ? `Mount stojí ${CL.MOUNT_COST} 💎.` : null;
 const clPlaceWhy = p => { const x = clTerr(p.loc); return !p.held.length ? 'Nemáš žádné oblačníky k umístění.' : !x || x.team !== p.team ? 'Oblačníky můžeš umístit jen na území svého týmu, na kterém stojíš.' : x.units.length >= 3 ? 'Na území jsou už 3 oblačníci.' : null; };
 const clRecruitWhy = p => p.gems < CL.UNIT_COST ? `Oblačník stojí ${CL.UNIT_COST} 💎.` : S.cl.bought >= (clUniqAt(p.loc) === 'konklave' ? CL.KONK_MAX : 1) ? (clUniqAt(p.loc) === 'konklave' ? `Víc než ${CL.KONK_MAX} oblačníky za tah Konkláve nedá.` : `Mimo Konkláve Spojenců naverbuješ jen 1 oblačníka za tah (na Konkláve až ${CL.KONK_MAX}).`) : null;
+// v49 předměty Obchodu (cloud_raw/v5/10–20; generováno z items49.json): t = stupeň (1 = +1, 2 = fialové +2, 3 = žluté legendární), cp = pro koho (T tank, B bojovník, M mág, D diplomat), lea = kožené (tankům poloviční bonus)
+const CL_ITEMS = [
+  {"id": "i11_0", "n": "Aegis Věčného Strážce", "st": "Tankové – Štít", "slot": "štít", "t": 2, "cp": "TB", "cpn": "Tanky a bojovníky", "lea": 0, "b": 2, "img": "assets/cloud/items/i11_0.webp"},
+  {"id": "i11_1", "n": "Hromobijec", "st": "Tankové – Obouruční zbraň", "slot": "zbraň", "t": 2, "cp": "TB", "cpn": "Tanky a bojovníky", "lea": 0, "b": 2, "img": "assets/cloud/items/i11_1.webp"},
+  {"id": "i11_2", "n": "Koruna Nezlomné Vůle", "st": "Tankové – Helma", "slot": "helma", "t": 2, "cp": "TB", "cpn": "Tanky a bojovníky", "lea": 0, "b": 2, "img": "assets/cloud/items/i11_2.webp"},
+  {"id": "i11_3", "n": "Pakt Královských Rodů", "st": "Diplomatické – Šperk", "slot": "šperk", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i11_3.webp"},
+  {"id": "i11_4", "n": "Plášť Purpurového Vyjednavače", "st": "Diplomatické – Zámožné šaty", "slot": "oděv", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i11_4.webp"},
+  {"id": "i11_5", "n": "Stínová Kožená Zbroj", "st": "Kožená – Zbroj (lehká)", "slot": "oděv", "t": 2, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 2, "img": "assets/cloud/items/i11_5.webp"},
+  {"id": "i11_6", "n": "Rukavice Mlčenlivého Stíhače", "st": "Kožená – Rukavice (lehká)", "slot": "rukavice", "t": 2, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 2, "img": "assets/cloud/items/i11_6.webp"},
+  {"id": "i11_7", "n": "Kořenový Talisman Živlů", "st": "Magické – Talisman", "slot": "talisman", "t": 2, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i11_7.webp"},
+  {"id": "i12_0", "n": "Bastionovo Kladivo", "st": "Tanková – Obouruční zbraň", "slot": "zbraň", "t": 2, "cp": "TB", "cpn": "Tanky a bojovníky", "lea": 0, "b": 2, "img": "assets/cloud/items/i12_0.webp"},
+  {"id": "i12_1", "n": "Aegis Nezlomných", "st": "Tankový – Štít", "slot": "štít", "t": 2, "cp": "T", "cpn": "Tanky", "lea": 0, "b": 2, "img": "assets/cloud/items/i12_1.webp"},
+  {"id": "i12_2", "n": "Pečeť Železného Paktu", "st": "Diplomatický – Prsten", "slot": "šperk", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i12_2.webp"},
+  {"id": "i12_3", "n": "Šaty Velvetských Rad", "st": "Diplomatické – Zámožné šaty", "slot": "oděv", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i12_3.webp"},
+  {"id": "i12_4", "n": "Stínový Náramenník", "st": "Kožený – Náramenníky", "slot": "náramenníky", "t": 2, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 2, "img": "assets/cloud/items/i12_4.webp"},
+  {"id": "i12_5", "n": "Rukavice Hadího Úderu", "st": "Kožené – Rukavice", "slot": "rukavice", "t": 2, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 2, "img": "assets/cloud/items/i12_5.webp"},
+  {"id": "i12_6", "n": "Živý Tolmač", "st": "Magický – Hole", "slot": "hůl", "t": 2, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i12_6.webp"},
+  {"id": "i12_7", "n": "Amulet Kořenů", "st": "Magický – Talisman", "slot": "talisman", "t": 2, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i12_7.webp"},
+  {"id": "i13_0", "n": "Hůl Prastarého Háje", "st": "Magické – Kouzelná hůl", "slot": "hůl", "t": 2, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i13_0.webp"},
+  {"id": "i13_1", "n": "Talisman Živého Kořene", "st": "Magické – Talisman", "slot": "talisman", "t": 2, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i13_1.webp"},
+  {"id": "i13_2", "n": "Štafy Mlžného Věďce", "st": "Magické – Kouzelná hole", "slot": "hůl", "t": 2, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i13_2.webp"},
+  {"id": "i13_3", "n": "Maska Lesního Ducha", "st": "Magické – Maska", "slot": "maska", "t": 2, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i13_3.webp"},
+  {"id": "i13_4", "n": "Kniha Ztracených Zaříkadel", "st": "Magické – Kouzelná kniha", "slot": "kniha", "t": 2, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i13_4.webp"},
+  {"id": "i13_5", "n": "Rouche Věčného Koloběhu", "st": "Magické – Roucho", "slot": "oděv", "t": 2, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i13_5.webp"},
+  {"id": "i13_6", "n": "Prsten Měsíční Harmonie", "st": "Magické – Šperk", "slot": "šperk", "t": 2, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i13_6.webp"},
+  {"id": "i13_7", "n": "Boty Kroku Stínů", "st": "Magické – Obuv", "slot": "obuv", "t": 2, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i13_7.webp"},
+  {"id": "i14_0", "n": "Náramky Hedvábné Výmluvy", "st": "Diplomatické – Náramky", "slot": "náramky", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i14_0.webp"},
+  {"id": "i14_1", "n": "Náhrdelník Stříbrného Jazyka", "st": "Diplomatické – Šperk", "slot": "šperk", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i14_1.webp"},
+  {"id": "i14_2", "n": "Zámožné Roucho Dvora", "st": "Diplomatické – Zámožné šaty", "slot": "oděv", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i14_2.webp"},
+  {"id": "i14_3", "n": "Klobouk Moudrých Rad", "st": "Diplomatické – Klobouk", "slot": "klobouk", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i14_3.webp"},
+  {"id": "i14_4", "n": "Rukavice Urozeného Paktu", "st": "Diplomatické – Rukavice", "slot": "rukavice", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i14_4.webp"},
+  {"id": "i14_5", "n": "Pevná Obuv Královských Poslů", "st": "Diplomatické – Obuv", "slot": "obuv", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i14_5.webp"},
+  {"id": "i14_6", "n": "Opasek Pečetě Dohod", "st": "Diplomatické – Pásek", "slot": "pásek", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i14_6.webp"},
+  {"id": "i14_7", "n": "Prsten Vznešené Přízně", "st": "Diplomatické – Šperk", "slot": "šperk", "t": 2, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i14_7.webp"},
+  {"id": "i15_0", "n": "Stínový Kožený Zbroj", "st": "Kožená zbroj – Vesta", "slot": "oděv", "t": 1, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 1, "img": "assets/cloud/items/i15_0.webp"},
+  {"id": "i15_1", "n": "Rukavice Stínové Záře", "st": "Kožená zbroj – Rukavice", "slot": "rukavice", "t": 1, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 1, "img": "assets/cloud/items/i15_1.webp"},
+  {"id": "i15_2", "n": "Náramenníky Bleskového Sokola", "st": "Kožená zbroj – Náramenníky", "slot": "náramenníky", "t": 1, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 1, "img": "assets/cloud/items/i15_2.webp"},
+  {"id": "i15_3", "n": "Zápěstní Chrániče Šelmy", "st": "Kožená zbroj – Náramky", "slot": "náramky", "t": 1, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 1, "img": "assets/cloud/items/i15_3.webp"},
+  {"id": "i15_4", "n": "Pás Stínové Lišky", "st": "Kožená zbroj – Pásek", "slot": "pásek", "t": 1, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 1, "img": "assets/cloud/items/i15_4.webp"},
+  {"id": "i15_5", "n": "Kalhoty Tichého Kroku", "st": "Kožená zbroj – Kalhoty", "slot": "kalhoty", "t": 1, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 1, "img": "assets/cloud/items/i15_5.webp"},
+  {"id": "i15_6", "n": "Boty Nočního Lovce", "st": "Kožená zbroj – Boty", "slot": "obuv", "t": 1, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 1, "img": "assets/cloud/items/i15_6.webp"},
+  {"id": "i15_7", "n": "Vázání Stínového Pouta", "st": "Kožená zbroj – Úvazy", "slot": "úvazy", "t": 1, "cp": "TB", "cpn": "Tanky a bojovníky (tankům jen poloviční bonus)", "lea": 1, "b": 1, "img": "assets/cloud/items/i15_7.webp"},
+  {"id": "i16_0", "n": "Hůl Prvotního Plamene", "st": "Magické – Kouzelná hůl", "slot": "hůl", "t": 1, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i16_0.webp"},
+  {"id": "i16_1", "n": "Talisman Věčné Rovnováhy", "st": "Magické – Talisman", "slot": "talisman", "t": 1, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i16_1.webp"},
+  {"id": "i16_2", "n": "Kniha Ztracené Moudrosti", "st": "Magické – Kouzelná kniha", "slot": "kniha", "t": 1, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i16_2.webp"},
+  {"id": "i16_3", "n": "Roucho Přírodní Harmonie", "st": "Magické – Roucho", "slot": "oděv", "t": 1, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i16_3.webp"},
+  {"id": "i16_4", "n": "Štáf Zářivých Hvězd", "st": "Magické – Kouzelná hůl", "slot": "hůl", "t": 1, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i16_4.webp"},
+  {"id": "i16_5", "n": "Prsten Astrálního Klidu", "st": "Magické – Šperk", "slot": "šperk", "t": 1, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i16_5.webp"},
+  {"id": "i16_6", "n": "Maska Ducha Přírody", "st": "Magické – Maska", "slot": "maska", "t": 1, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i16_6.webp"},
+  {"id": "i16_7", "n": "Boty Kroku Větru", "st": "Magické – Obuv", "slot": "obuv", "t": 1, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i16_7.webp"},
+  {"id": "i17_0", "n": "Náramek Hedvábné Výmluvy", "st": "Diplomatické – Náramek", "slot": "náramky", "t": 1, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i17_0.webp"},
+  {"id": "i17_1", "n": "Náhrdelník Stříbrného Jazyka", "st": "Diplomatické – Šperk", "slot": "šperk", "t": 1, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i17_1.webp"},
+  {"id": "i17_2", "n": "Roucho Královského Dvora", "st": "Diplomatické – Zámožné šaty", "slot": "oděv", "t": 1, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i17_2.webp"},
+  {"id": "i17_3", "n": "Klobouk Moudrých Rad", "st": "Diplomatické – Klobouk", "slot": "klobouk", "t": 1, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i17_3.webp"},
+  {"id": "i17_4", "n": "Rukavice Urozeného Paktu", "st": "Diplomatické – Rukavice", "slot": "rukavice", "t": 1, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i17_4.webp"},
+  {"id": "i17_5", "n": "Boty Královských Poslů", "st": "Diplomatické – Obuv", "slot": "obuv", "t": 1, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i17_5.webp"},
+  {"id": "i17_6", "n": "Pásek Pečetě Dohod", "st": "Diplomatické – Pásek", "slot": "pásek", "t": 1, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i17_6.webp"},
+  {"id": "i17_7", "n": "Prsten Vznešené Přízně", "st": "Diplomatické – Prsten", "slot": "šperk", "t": 1, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 1, "img": "assets/cloud/items/i17_7.webp"},
+  {"id": "i10_0", "n": "Epický kouřový meč", "st": "Zbraň", "slot": "zbraň", "t": 2, "cp": "TB", "cpn": "Tanky a bojovníky", "lea": 0, "b": 2, "img": "assets/cloud/items/i10_0.webp"},
+  {"id": "i18_0", "n": "Meč Věčného Přísahu", "st": "Legendární – Meč", "slot": "zbraň", "t": 3, "cp": "TB", "cpn": "Tanky a bojovníky", "lea": 0, "b": 3, "img": "assets/cloud/items/i18_0.webp", "x": {"cha": 1}},
+  {"id": "i19_0", "n": "Hůl Prastaré Harmonie", "st": "Legendární – Hůl", "slot": "hůl", "t": 3, "cp": "M", "cpn": "Magické postavy", "lea": 0, "b": 3, "img": "assets/cloud/items/i19_0.webp", "x": {"roll": 1}},
+  {"id": "i20_0", "n": "Prsten Vznešené Přízně", "st": "Legendární – Prsten", "slot": "šperk", "t": 3, "cp": "D", "cpn": "Diplomatické postavy", "lea": 0, "b": 2, "img": "assets/cloud/items/i20_0.webp", "x": {"gem": 2}}];
+const CL_ITEM_BY = Object.fromEntries(CL_ITEMS.map(i => [i.id, i]));
+const CL_TIER = { 1: { cost: 2, lv: 0, rep: 0, n: '+1', c: 'tier1' }, 2: { cost: 5, lv: 5, rep: 50, n: 'fialové +2', c: 'tier2' }, 3: { cost: 10, lv: 8, rep: 80, n: 'legendární (žluté)', c: 'tier3' } };
+const CL_ITEM_MAX = 3; // nejvýš 3 předměty na hrdinu, každý v jiném slotu
+const CL_RGRP = { tank: 'T', assassin: 'B', hunter: 'B', fighter: 'B', diplomat: 'D', mage: 'M', vampire: 'MD', hybrid: 'BMD', demigod: 'BM' };
+const clGrp = p => CL_RGRP[roleOf(p)] || 'B';
+const clItemFits = (p, it) => [...clGrp(p)].some(g => it.cp.includes(g));
+const clItemB = (p, it) => !clItemFits(p, it) ? 0 : (clGrp(p) === 'T' && it.lea ? it.b / 2 : it.b); // kožené: tank jen polovinu
+const clItems = p => (p.clit || []).map(id => CL_ITEM_BY[id]).filter(Boolean);
+function clItemStat(p, s) { const its = clItems(p); if (!its.length) return 0; let n = s === mainStatOf(p) ? Math.floor(its.reduce((a, it) => a + clItemB(p, it), 0)) : 0; its.forEach(it => { if (it.x && it.x[s]) n += it.x[s]; }); return n; }
+const clRollB = p => clItems(p).reduce((a, it) => a + ((it.x && it.x.roll) || 0), 0);
+const clLevel = p => 1 + (p.qdone || 0) + Math.floor((p.rep || 0) / 25); // v49: úroveň v Oblačném městě = 1 + splněné úkoly + 1 za každých 25 % reputace
+function clBuyWhy(p, it, here) { const T = CL_TIER[it.t], its = clItems(p);
+  return here && clUniqAt(p.loc) !== 'obchod' ? 'Kupuje se jen v Obchodě s předměty.' : here && clActsLeft(p) <= 0 ? 'Na nákup potřebuješ volnou akci.' : !clItemFits(p, it) ? 'Tenhle předmět tvému hrdinovi nesedí.'
+    : its.some(x => x.id === it.id) ? 'Tenhle předmět už máš.' : its.length >= CL_ITEM_MAX ? `Uneseš nejvýš ${CL_ITEM_MAX} předměty.` : its.some(x => x.slot === it.slot) ? `Slot „${it.slot}“ už máš obsazený.`
+    : clLevel(p) < T.lv ? `Potřebuješ úroveň ${T.lv}+ (máš ${clLevel(p)}).` : p.rep < T.rep ? `Potřebuješ ${T.rep} % reputace (máš ${p.rep} %).` : p.gems < T.cost ? `Stojí ${T.cost} 💎 (máš ${p.gems}).` : null; }
+const clItemTxt = (p, it) => { const b = clItemB(p, it); return `${STAT_NAME[mainStatOf(p)]} +${b % 1 ? (Math.floor(b) || '') + '½' : b}${b !== it.b ? ' (tank z kůže jen půlku)' : ''}${it.x && it.x.cha ? ', +1 Charisma' : ''}${it.x && it.x.roll ? ', +1 k hodu kostkou' : ''}${it.x && it.x.gem ? `, +${it.x.gem} 💎 každé kolo` : ''}`; };
+function clRandItem(p, t) { const ok = CL_ITEMS.filter(it => it.t === t && !clBuyWhy(p, Object.assign({}, it, { t: 1 }), false)); return ok.length ? pick(ok) : null; }
 // ---------- v46 nový tok úkolů ----------
 const clRoll = () => { const f = window.GS_CL_FORCE; return f && f.d6 && f.d6.length ? f.d6.shift() : d6(); }; // testovací háček
 const clPct = () => { const f = window.GS_CL_FORCE; return f && f.pct && f.pct.length ? f.pct.shift() : rnd(100); };
@@ -5653,7 +5773,7 @@ function clAct(kind, a, b) {
   } else if (kind === 'qres') { // vyřešení na místě: rozhodnutí (dobrá/zlá karma) nebo hod kostkou
     const q = p.quest;
     if (!q || q.st !== 'go' || clActsLeft(p) <= 0 || p.loc !== q.tgt || !['good', 'bad', 'dice'].includes(a)) return fail('Úkol teď nejde vyřešit (jen na cíli a jen když ti zbývá akce).');
-    const c = CL_NPC_BY[q.c], s = CL_QSTAT[q.path], v = clStat(p, s), r = clRoll(), bonus = a === 'dice' ? 0 : CL.DEC_BONUS;
+    const c = CL_NPC_BY[q.c], s = CL_QSTAT[q.path], v = clStat(p, s) + clRollB(p), r = clRoll(), bonus = a === 'dice' ? 0 : CL.DEC_BONUS;
     const ok = r !== 1 && (r === 6 || r + v + bonus >= CL.NPC_DIFF), kn = a === 'good' ? 'Dobrá karma' : a === 'bad' ? 'Zlá karma' : 'Hod kostkou';
     const how = a === 'dice' ? 'k6' : `k6 +${CL.DEC_BONUS} (rozhodnutí)`;
     let fx = '';
@@ -5675,11 +5795,15 @@ function clAct(kind, a, b) {
     const P = CL.SPECIAL_P * (q.six ? 2 : 1), pc = clPct(); let sp = '';
     if (pc < P) { const k = Math.min(2, Math.floor(pc / (P / 3)));
       if (k === 0) { const st = mainStatOf(p); p.clb[st] = (p.clb[st] || 0) + 1; sp = `✨ vzácný zisk: <b>${STAT_NAME[st]} +1</b> (hlavní vlastnost)`; }
-      else if (k === 1) { p.gems++; sp = '✨ vzácný zisk: <b>předmět – brzy</b> (předměty zatím nejsou, náhradou +1 💎)'; }
+      else if (k === 1) { const it = clRandItem(p, 1); if (it) { p.clit = (p.clit || []).concat(it.id); sp = `✨ vzácný zisk: předmět <b>${it.n}</b> (+1, ${clItemTxt(p, it)})`; } else { p.gems++; sp = '✨ vzácný zisk: předmět – ale nemáš pro něj místo, náhradou +1 💎'; } }
       else { const pool = CL_UNITS.map((u, i) => i).filter(i => CL_UNITS[i].t === 'bojovnik'), u = pick(pool); p.held.push(u); sp = `✨ vzácný zisk: <b>${CL_UNITS[u].n}</b> (Bojovník z Konkláve zdarma – umísti ho na své území)`; } }
-    p.quest = null; const x = clTerr(p.loc); if (p.held.length && x && x.team === p.team && x.units.length < 3 && sp.includes('Bojovník')) { x.units.push(p.held.pop()); sp += ' – rovnou hlídá tento ostrov'; }
+    p.qdone = (p.qdone || 0) + 1; p.quest = null; const x = clTerr(p.loc); if (p.held.length && x && x.team === p.team && x.units.length < 3 && sp.includes('Bojovník')) { x.units.push(p.held.pop()); sp += ' – rovnou hlídá tento ostrov'; }
     S.cl.res = { pi, html: `✅ <b>Dokončení úkolu – ${c.name}</b><br><small>${c.done}</small><br>${txt}${parts.length ? ' (' + parts.join(', ') + ')' : ''}${sp ? '<br>' + sp : ''}`, ok: 1 };
     addLog(`✅ ${p.name} uzavřel úkol ${c.name}: ${txt}${sp ? ' · ' + sp.replace(/<[^>]+>/g, '') : ''}.`, true);
+  } else if (kind === 'buy') { // v49 Obchod: koupě předmětu (1 akce)
+    const it = CL_ITEM_BY[a]; if (!it) return false; const w = clBuyWhy(p, it, true); if (w) return fail(w);
+    const T = CL_TIER[it.t]; p.gems -= T.cost; p.clit = (p.clit || []).concat(it.id); clUse();
+    S.cl.res = { pi, html: `🛒 ${p.name} kupuje <b>${it.n}</b> za ${T.cost} 💎 – ${clItemTxt(p, it)}.` }; addLog(S.cl.res.html.replace(/<[^>]+>/g, ''), it.t === 3);
   } else if (kind === 'qcancel') {
     const q = p.quest; if (!q) return fail('Nemáš úkol.');
     p.rep = Math.max(0, p.rep - CL.CANCEL_REP); p.quest = null; S.cl.res = { pi, html: `✖ ${p.name} zrušil úkol (−${CL.CANCEL_REP} % reputace).` }; addLog(S.cl.res.html);
@@ -5694,7 +5818,7 @@ function clAct(kind, a, b) {
       const c = S.cl.claims[p.loc], x = clTerr(p.loc);
       if (c && c.pi === pi) { delete S.cl.claims[p.loc]; S.cl.terr[p.loc] = { team: p.team, owner: pi, units: [], fort: 0 }; addLog(`🚩 ${p.name} dokončil kolonizaci: ${L.n} patří týmu ${CL_TEAM[p.team].n}!`, true); }
       else if (c) { const cl0 = S.players[c.pi]; if (c.paid) cl0.gems += CL.CLAIM_COST; addLog(`⚔️ ${p.name} oblehl ${L.n} a překazil kolonizaci (${cl0.name})${c.paid ? ` – ${cl0.name} dostává ${CL.CLAIM_COST} 💎 zpět` : ''}.`); delete S.cl.claims[p.loc]; }
-      else if (x) { const r = d6(), v = clStat(p, 'boj'), def = clDef(p.loc), ok = r + v >= def;
+      else if (x) { const r = d6(), v = clStat(p, 'boj') + clRollB(p), def = clDef(p.loc), ok = r + v >= def;
         if (ok) { delete S.cl.terr[p.loc]; p.gems -= CL.CLAIM_COST; S.cl.claims[p.loc] = { pi, r: S.round, paid: 1 }; S.cl.res = { pi, html: `⚔️ ${p.name} útočí na ${L.n}: 🎲 ${r} + Boj ${v} = ${r + v} proti obraně ${def} → ✅ obránci padli, kolonie padla a začíná nová kolonizace.` }; }
         else { const loss = CL.FIGHT_LOSS + (x.units.some(u => CL_UNITS[u].t === 'kouzelnik') ? 1 : 0); p.hp = Math.max(0, p.hp - loss); S.cl.res = { pi, html: `⚔️ ${p.name} útočí na ${L.n}: 🎲 ${r} + Boj ${v} = ${r + v} proti obraně ${def} → ❌ odražen, −${loss} ❤️.` }; }
         addLog(S.cl.res.html, true); if (p.hp <= 0) clKo(p); }
@@ -5763,7 +5887,7 @@ function clRenderBoard() {
 function clPlayerCard(p, big) {
   const m = p.mountIx != null ? CL_MOUNTS[p.mountIx] : null;
   return `<div class="cl-pc${big ? ' big' : ''}" style="border-color:${p.color}"><img src="${clHeroImg(p)}" alt=""><div><b>${isAI(p) ? '🤖 ' : ''}${p.name}</b> ${clFlag(p.team)}<br>
-    <span>❤️ ${p.hp}/${MAX_HP} · 💎 ${p.gems} · ⭐ ${p.rep} %${m ? ` · 🦅 ${m.n}` : ''}</span><br><small>☯ karma ${p.karma || 0} · zk. ${p.zk || 0}</small><br><small>📍 ${CL_BY[p.loc].n}${clUniqAt(p.loc) ? ' (' + CL_UNIQUE[clUniqAt(p.loc)].n + ')' : ''}${p.held.length ? ` · v záloze: ${p.held.map(u => CL_UTYPE[CL_UNITS[u].t].ic).join('')}` : ''}${p.ucen ? ' · 📖' : ''}</small></div></div>`;
+    <span>❤️ ${p.hp}/${MAX_HP} · 💎 ${p.gems} · ⭐ ${p.rep} %${m ? ` · 🦅 ${m.n}` : ''}</span><br><small>☯ karma ${p.karma || 0} · zk. ${p.zk || 0} · úroveň ${clLevel(p)}${clItems(p).length ? ` · 🎒 ${clItems(p).map(it => `<img class="cl-it-mini" src="${it.img}" alt="" title="${it.n}">`).join('')}` : ''}</small><br><small>📍 ${CL_BY[p.loc].n}${clUniqAt(p.loc) ? ' (' + CL_UNIQUE[clUniqAt(p.loc)].n + ')' : ''}${p.held.length ? ` · v záloze: ${p.held.map(u => CL_UTYPE[CL_UNITS[u].t].ic).join('')}` : ''}${p.ucen ? ' · 📖' : ''}</small></div></div>`;
 }
 const CL_LOC_K = ['search', 'claim', 'hlidka'];
 function clLocPanel(p, acts, btn) {
@@ -5799,7 +5923,7 @@ function clRender() {
   h += `<ol class="cl-log">${S.log.slice(-25).reverse().map(e => `<li class="${e.r ? 'r' : ''}">${e.t}</li>`).join('')}</ol>`;
   const sd = $('cl-side'); sd.innerHTML = h;
   sd.querySelectorAll('.cl-btn').forEach(b => { b.onclick = () => { const k = b.dataset.k, a = b.dataset.a;
-    if (k === 'qres') return clQuestModal(); if (k === 'npcopen') return clNpcModal(); if (k === 'konkopen') return clKonkModal(); if (k === 'mountopen') return clMountModal();
+    if (k === 'qres') return clQuestModal(); if (k === 'obchod') return clShopModal(); if (k === 'npcopen') return clNpcModal(); if (k === 'konkopen') return clKonkModal(); if (k === 'mountopen') return clMountModal();
     clAct(k, a === '' ? null : a); }; });
   // modaly jen hráči na tahu
   const m = $('cl-modal'), kind = m.dataset.kind;
@@ -5808,12 +5932,13 @@ function clRender() {
   else if (kind === 'npc' && !S.cl.npcDone) clNpcModal();
   else if (kind === 'qres' && (clActsLeft(p) <= 0 || !p.quest || p.quest.st !== 'go')) clClose();
   else if (kind === 'konk') clKonkModal();
+  else if (kind === 'shop') clShopModal();
   if (S.over && kind !== 'win' && clWinSeen !== S.gid + S.round) { clWinSeen = S.gid + S.round; clWinModal(); }
   netBar();
 }
 let clWinSeen = null;
 function clModal(kind, html) { const m = $('cl-modal'); m.dataset.kind = kind; m.innerHTML = `<div class="cl-sheet parchment">${html}</div>`; m.classList.remove('hidden');
-  m.onclick = e => { if (e.target === m && kind !== 'npc') clClose(); }; const x = m.querySelector('[data-close]'); if (x) x.onclick = () => clClose(); return m; }
+  m.onclick = e => { if (e.target === m) clClose(); }; const x = m.querySelector('[data-close]'); if (x) x.onclick = () => clClose(); return m; }
 function clClose() { const m = $('cl-modal'); if (!m) return; if (m.dataset.kind === 'konk') m.dataset.skip = S.round + ':' + S.cur; m.classList.add('hidden'); m.dataset.kind = ''; m.innerHTML = ''; }
 function clInfo(id) {
   const i = CL_BY[id], u = clUniqAt(id), x = clTerr(id), c = S.cl.claims[id];
@@ -5838,7 +5963,7 @@ function clNpcModal() {
       h += `<div class="cl-q"><b>${k}) ${CL_QN[k]}</b> <small>${STAT_NAME[s]} ${clStat(p, s)}</small>
         <div class="cl-qt good"><b>Dobrá karma:</b> ${c.q[k].good}</div><div class="cl-qt bad"><b>Zlá karma:</b> ${c.q[k].bad}</div>
         <button class="btn btn-gold btn-sm" data-q="${k}">Přijmout cestu ${k}</button></div>`; });
-    h += `<div class="cl-done"><b>Dokončení úkolu</b><br>${c.done}</div><div class="cl-mact"><button class="btn btn-dark" data-skip>✖ Odmítnout kartu</button></div>`;
+    h += `<div class="cl-done"><b>Dokončení úkolu</b><br>${c.done}</div><div class="cl-mact"><button class="btn btn-dark" data-close>⏳ Později</button><button class="btn btn-dark" data-skip>✖ Odmítnout kartu</button></div>`;
   }
   const m = clModal('npc', h);
   m.querySelectorAll('[data-q]').forEach(b => { b.onclick = () => { clClose(); clAct('quest', b.dataset.q); }; });
@@ -5868,6 +5993,17 @@ function clKonkModal() {
   m.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => clAct('recruit', b.dataset.s); });
   m.querySelector('#cl-konk-done').onclick = () => clClose();
 }
+function clShopModal() { // v49 Obchod s předměty – nabídka podle hrdiny
+  const p = clP(), here = clUniqAt(p.loc) === 'obchod', its = clItems(p);
+  let h = `<div class="cl-npc-h"><img src="${CL_UNIQUE.obchod.img}" alt=""><div><h3>🛒 Obchod s předměty</h3><small>${p.name}: úroveň ${clLevel(p)} · ⭐ ${p.rep} % · 💎 ${p.gems} · předměty ${its.length}/${CL_ITEM_MAX} · akce ${clActsLeft(p)}. Nabídka jen pro tvou roli (${ROLE_NAME[roleOf(p)] || roleOf(p)}). Předmět přidá k hlavní vlastnosti (${STAT_NAME[mainStatOf(p)]}).</small></div></div>`;
+  if (its.length) h += `<p>🎒 Máš: ${its.map(it => `<b>${it.n}</b> (${clItemTxt(p, it)})`).join(', ')}</p>`;
+  [3, 2, 1].forEach(t => { const T = CL_TIER[t], L = CL_ITEMS.filter(it => it.t === t && clItemFits(p, it)); if (!L.length) return;
+    h += `<div class="cl-shop-h ${T.c}"><b>${T.n}</b> · ${T.cost} 💎${T.lv ? ` · úroveň ${T.lv}+ · ${T.rep} % reputace` : ' · bez požadavků'}</div><div class="cl-shop">`;
+    L.forEach(it => { const w = clBuyWhy(p, it, true); h += `<div class="cl-item ${T.c}"><img src="${it.img}" alt=""><div><b>${it.n}</b><small>${it.st} · ${it.cpn}</small><small class="cl-ib">${clItemTxt(p, it)}</small><button class="btn btn-gold btn-sm" data-buy="${it.id}" ${w || !here ? 'disabled' : ''} title="${w || ''}">Koupit (${T.cost} 💎)</button>${w ? `<small class="cl-why">${w}</small>` : ''}</div></div>`; });
+    h += '</div>'; });
+  h += `<div class="cl-mact"><button class="btn btn-dark" data-close>Zavřít</button></div>`;
+  const m = clModal('shop', h); m.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => clAct('buy', b.dataset.buy); });
+}
 function clMountModal() {
   const p = clP(), why = clMountWhy(p);
   let h = `<h3>🦅 Létající mount</h3><img class="cl-card" src="${CL_ACT_IMG.mount}" alt=""><p>${CL.MOUNT_COST} 💎 · potřeba ${CL.MOUNT_REP} % reputace · ${CL.MOUNT_STEPS} pochody a ${CL.MOUNT_ACTS} akce za tah místo ${CL.STEPS} a ${CL.ACTS}. Vzhled je jen pro radost.</p><div class="cl-mounts">`;
@@ -5882,12 +6018,13 @@ function clRules() {
   <p>⚔️ <b>Dva týmy:</b> ${clFlag('A')} (kladní hrdinové) proti ${clFlag('B')} (záporní hrdinové). Neutrální hrdinové si vyberou stranu. Každý tým má své <b>Hlavní stanoviště</b> na opačném konci města.</p>
   <p>💎 <b>Drahokamy</b> místo zlata (1 💎 = ${CL.GOLD_PER_GEM} zlatých). Start: ${CL.START_GEMS} 💎, 0 % reputace, ${MAX_HP} ❤️.</p>
   <p>🔁 <b>Tahy po jednom:</b> hráči se střídají po týmech (${CL_TEAM.A.n} 1, ${CL_TEAM.B.n} 1, ${CL_TEAM.A.n} 2…; menší tým se točí dokola). Ve svém tahu máš <b>${CL.STEPS} pochody a ${CL.ACTS} akce</b> (s létajícím mountem <b>${CL.MOUNT_STEPS} pochody a ${CL.MOUNT_ACTS} akce</b>) a můžeš je libovolně střídat; pak <b>Ukončit tah</b>. Akce: <b>Prohledávání</b> (jednou za tah), <b>Kolonizace</b>, <b>Strážní věž</b>, <b>Obléhat</b>, vyřešení úkolu, Učení, Lázně. Na začátku kola se otočí <b>karta Oblačného města</b> (${CL_NPC.length} karet) – kdo nemá úkol, může si ve svém tahu vzít cestu A/B/C. Verbovat oblačníky (${CL.UNIT_COST} 💎) jde v tahu kdekoli (1, na Konkláve až ${CL.KONK_MAX}). Po tazích všech hráčů: příjem z kolonií, Léčitel, kontrola vítězství.</p>
-  <p>📜 <b>Úkoly:</b> karta ti dá úkol s <b>cílem</b> (🎯 na mapě). Dojdi tam (pochody) a ve fázi akcí ho <b>vyřeš</b> (spotřebuje akci): buď <b>rozhodnutí</b> Dobrá / Zlá karma (k6 +${CL.DEC_BONUS} + vlastnost cesty), nebo <b>hod kostkou</b> (k6 + vlastnost; šestka +1 💎 a dvojnásobná šance na vzácný zisk); k6 = 1 vždy selže, 6 projde, potřeba ${CL.NPC_DIFF}. <b>Nezdar</b> úkol zruší a dá útěchu (třeba +1 zk., karma ±1, +1–2 % reputace, −1 až −2 ❤️). <b>Úspěch:</b> vrať se za zadavatelem (📜 na mapě) a uzavři úkol (akci nespotřebuje): reputace +5 až +10 %, 1–3 💎 (podle karty), karma podle zvolené cesty a vzácně (~${CL.SPECIAL_P} %) +1 hlavní vlastnost / předmět (zatím „brzy“ = +1 💎) / zdarma Bojovník z Konkláve. Jen jeden aktivní úkol najednou; zrušit ho jde za −${CL.CANCEL_REP} % reputace. Každé ${CL.ZK_PER_GEM} zk. = +1 💎.</p>
+  <p>📜 <b>Úkoly:</b> karta ti dá úkol s <b>cílem</b> (🎯 na mapě). Dojdi tam (pochody) a ve svém tahu ho <b>vyřeš</b> (spotřebuje akci): buď <b>rozhodnutí</b> Dobrá / Zlá karma (k6 +${CL.DEC_BONUS} + vlastnost cesty), nebo <b>hod kostkou</b> (k6 + vlastnost; šestka +1 💎 a dvojnásobná šance na vzácný zisk); k6 = 1 vždy selže, 6 projde, potřeba ${CL.NPC_DIFF}. <b>Nezdar</b> úkol zruší a dá útěchu (třeba +1 zk., karma ±1, +1–2 % reputace, −1 až −2 ❤️). <b>Úspěch:</b> vrať se za zadavatelem (📜 na mapě) a uzavři úkol (akci nespotřebuje): reputace +5 až +10 %, 1–3 💎 (podle karty), karma podle zvolené cesty a vzácně (~${CL.SPECIAL_P} %) +1 hlavní vlastnost / náhodný předmět +1 / zdarma Bojovník z Konkláve. Jen jeden aktivní úkol najednou; zrušit ho jde za −${CL.CANCEL_REP} % reputace. Každé ${CL.ZK_PER_GEM} zk. = +1 💎.</p>
   <p>🦅 <b>Létající mount</b> na svém stanovišti: ${CL.MOUNT_REP} % reputace a ${CL.MOUNT_COST} 💎.</p>
   <p>🚩 <b>Kolonizace</b> (akce každé obyčejné lokace – ne na stanovištích, Učení, Lázních, Obchodě a Konkláve): potřeba ${CL.CLAIM_REP} % reputace a ${CL.CLAIM_COST} 💎 (platí se při zahájení), trvá 2 kola (v příštím kole ji dokončíš další akcí; odejdeš-li, drahokam propadá, oblehne-li tě soupeř, dostaneš ho zpět). Na kolonii pak tvůj tým staví <b>🗼 Strážní věž</b> (${CL.HLIDKA_COST} 💎 za patro, +${CL.HLIDKA_DEF} obrana, nejvýš ${CL.HLIDKA_MAX} patra); soupeř tam vidí jen <b>⚔️ Obléhat</b>: k6 + Boj proti obraně (${CL.FIGHT_BASE} + oblačníci + věž + Obrana hrdinů týmu, kteří tam stojí na hlídce).</p>
-  <p>🏛️ Učení, Lázně, Obchod s předměty (zatím prázdný) a Konkláve Spojenců jsou na mapě každá jednou, pokaždé jinde. Na Konkláve se dá naverbovat až ${CL.KONK_MAX} oblačníků za kolo, jinde 1.</p>
+  <p>🏛️ Učení, Lázně, Obchod s předměty a Konkláve Spojenců jsou na mapě každá jednou, pokaždé jinde. Na Konkláve se dá naverbovat až ${CL.KONK_MAX} oblačníků za kolo, jinde 1.</p>
   <p>🏆 Území = 1 bod (diplomat +1). Vyhrává tým, který na konci kola má ${CL.WIN_PTS} bodů, jinak po ${CL.MAX_ROUND}. kole víc bodů (remíza → vyšší reputace). Každé vlastní území dává na konci kola +1 💎 (max ${CL.INCOME_MAX}).</p>
-  <p>🚫 Bez bossů, orků, klasických akcí, předmětů i klasických NPC.</p></div><div class="cl-mact"><button class="btn btn-gold" data-close>Rozumím</button></div>`);
+  <p>🛒 <b>Obchod s předměty</b> (akce Koupit, 1 akce): předměty +1 za 2 💎; fialové +2 za 5 💎 (úroveň 5+, 50 % reputace); žluté legendární za 10 💎 (úroveň 8+, 80 % reputace). Bonus jde k hlavní vlastnosti, jen když předmět sedí roli (tank, bojovník, mág, diplomat); kožené dávají tankům polovinu. Nejvýš ${CL_ITEM_MAX} předměty, každý v jiném slotu. Úroveň = 1 + splněné úkoly + 1 za každých 25 % reputace.</p>
+  <p>🚫 Bez bossů, orků, klasických akcí i klasických NPC.</p></div><div class="cl-mact"><button class="btn btn-gold" data-close>Rozumím</button></div>`);
 }
 function clMenu() {
   const m = clModal('menu', `<h3>Menu</h3><div class="cl-menu"><button class="btn btn-dark" id="cl-m-rules">📜 Pravidla</button><button class="btn btn-dark" id="cl-m-new">🆕 Nová hra</button><button class="btn btn-dark" id="cl-m-title">🏠 Hlavní menu</button><button class="btn btn-gold" data-close>Zavřít</button></div>`);
@@ -5904,6 +6041,7 @@ function clWinModal() {
 let clAiT = 0;
 function clAiKick(ms) { clearTimeout(clAiT); if (!isCloud() || S.over || NET.role === 'guest' || !isAI(clP())) return; clAiT = setTimeout(clAiStep, ms != null ? ms : Math.max(60, aiDelay)); }
 function clDist(from) { const d = { [from]: 0 }, q = [from]; while (q.length) { const a = q.shift(); CL_ADJ[a].forEach(b => { if (d[b] == null) { d[b] = d[a] + 1; q.push(b); } }); } return d; }
+function clAiItem(p) { const res = p.rep >= CL.CLAIM_REP ? CL.CLAIM_COST : 0; return CL_ITEMS.filter(it => !clBuyWhy(p, it, false) && p.gems >= CL_TIER[it.t].cost + res).sort((a, b) => b.t - a.t)[0] || null; }
 function clAiGoal(p) {
   const pi = S.players.indexOf(p), d = clDist(p.loc), uq = k => Object.keys(S.cl.uniq).find(id => S.cl.uniq[id] === k);
   const myClaim = Object.keys(S.cl.claims).find(k => S.cl.claims[k].pi === pi); if (myClaim) return myClaim;
@@ -5912,6 +6050,7 @@ function clAiGoal(p) {
   if (p.quest) return p.quest.st === 'go' ? p.quest.tgt : p.quest.gv; // v46 úkol: nejdřív na cíl, pak zpět k zadavateli
   if (p.held.length) { const t = Object.keys(S.cl.terr).filter(id => S.cl.terr[id].team === p.team && S.cl.terr[id].units.length < 3).sort((a, b) => d[a] - d[b])[0]; if (t) return t; } // v46: nasadit naverbované oblačníky
   if (!p.ucen && p.gems >= CL.UCENI_COST + 1 && d[uq('uceni')] <= 3) return uq('uceni');
+  if (clAiItem(p) && d[uq('obchod')] <= 3) return uq('obchod'); // v49 nákup v Obchodě
   if (p.rep >= CL.CLAIM_REP && p.gems < CL.CLAIM_COST) { const t = CL_ISLES.filter(i => clClaimable(i.id) && !S.cl.claims[i.id] && !clTerr(i.id)).sort((a, b) => d[a.id] - d[b.id])[0]; if (t) return t.id; } // v48: bez drahokamu si nejdřív najde nejbližší volný ostrov a prohledá ho
   if (p.rep >= CL.CLAIM_REP) {
     const t = CL_ISLES.filter(i => clClaimable(i.id) && !S.cl.claims[i.id] && (!clTerr(i.id) || (clTerr(i.id).team !== p.team && clDef(i.id) <= clStat(p, 'boj') + 4)))
@@ -5936,6 +6075,7 @@ function clAiDo(p) { // v49: celý tah jednoho hráče – pochody a akce prokl�
   if (a) return clAct(a.k);
   { const free = Object.values(S.cl.terr).filter(x => x.team === p.team).reduce((s, x) => s + 3 - x.units.length, 0) - S.players.filter(q => q.team === p.team).reduce((s, q) => s + q.held.length, 0);
     if (!clRecruitWhy(p) && free > 0 && p.gems >= CL.UNIT_COST + (p.mountIx == null ? 1 : 0) + (p.rep >= CL.CLAIM_REP ? CL.CLAIM_COST : 0)) { const s = S.cl.offer.map((u, i) => [i, CL_UTYPE[CL_UNITS[u].t].def]).sort((x, y) => y[1] - x[1])[0][0]; return clAct('recruit', s); } }
+  if (ok.find(x => x.k === 'obchod')) { const it = clAiItem(p); if (it) return clAct('buy', it.id); }
   const g = clAiGoal(p);
   if (ok.find(x => x.k === 'search') && (!g || g === p.loc || S.cl.steps <= 0)) return clAct('search');
   if (S.cl.steps > 0 && g && g !== p.loc) { const dg = clDist(g); const nx = CL_ADJ[p.loc].slice().sort((x, y) => dg[x] - dg[y])[0]; if (dg[nx] < dg[p.loc]) return clAct('move', nx); }
@@ -5999,6 +6139,6 @@ function bind() {
 bind(); initTitle();
 window.GS = { get NET() { return NET; }, fzTune, fzScale, fzBossGb, iceSummon, iceSummonAll, fzBuffEnd, milLocs, guildWhy, knightBonus, mrakVisit, gulSupport, guildKnight, knightsOf, knightDice, knightSt, aiKnightVal, aiFzLocValue, fzMilGoal, fzVillageBlock, evPool, KNIGHT_BY_ID, KNIGHTS, ICE_BOSSES, FZ_EVENTS, get GUL() { return GUL; }, get FZ() { return { FZ_DEF_CAP, FZ_FINAL_ROUND, FZ_SHIELD_ABS, FZ_KNIGHT_HELP, FZ_FIN_MAX, FZ_SCALE, FZ_USES, GUILD_COST, ICE_CUT }; }, netLobbyBroadcast: () => netLobbyBroadcast(), fzSetupWhy, giveReward, REW_OK, addGp: (p, n) => addGp(p, n), ownedBy, pvpBlock, netLobbyData: () => netLobbyData(), save, npcText, isFrozen, fzShipsOn, fzNextShip, gulLoc, gulNear, fzFrozenAt, fzWarm, gulRoundEnd, gulFinalStart, giveGift: (...a) => giveGift(...a), giveWhy, openGive, fzRollSides, fzSideSet, fzSideLock, fzCold, aiGive, fzTeamGb, openFzRules, GUL, GMODES, FZ_FINAL_ROUND, FZ_STEPS, baseSteps, setGType, passTurn: () => passTurn(), advanceTurn: () => advanceTurn(), stay: () => stay(), get Juice() { return window.Juice; }, pawnSpot, renderHeroPawns, MAP_W, MAP_H, renderCombat, openCombat, charmOn, charmTgt, charmMage, ctrlIdx, charmTargets, charmEnd: () => charmEnd(), CHARM_TYPES, buyTitle: v => buyTitle(v), inBed, claimsNow, claimAt, claimHit, titleCan, titleElig, titleOwners, orcAct: (k, a, b) => orcAct(k, a, b), isIntVoter, isChaVoter, isTank, isMageR, isDipl, isChaCardHero, isBojVoter, bratBonus, BOJ_VOTE, heroSex, FEMALE, chaChatterOn, syncChaTalk, INT_VOTE, CHA_VOTE, orcVote: (s, v) => orcVote(s, v), orcMajority, forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), drawNpc, NPC_SEQ: { after: 138, id: 143, p: 0.5 }, NPC_SEQS, NPC_LOC_P, npcLocFits, flyTo: id => flyTo(id), flyWhy, isFlyer, flyReady, flyLeft, flyLabel, FLY_CD, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, shopPx, bardOff, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
 Object.assign(window.GS, { fzVote, fzTieRoll, fzVoteCheck, fzVoteReset, fzTally, colorImg, setupImg, fzIsleSail, FZ_ISLE_PRICE, WHEEL, WHEEL_ANG, wheelStart, wheelSpin, wheelAct: (...a) => wheelAct(...a), wheelSeatOk, wheelActor, wheelForce, wheelRoundStart, wheelQuestVisit, wheelRoadBlock, wheelNoFire, wheelCold, wheelSkip, wheelCut, wheelStat, mainStatOf, wheelQuestCut, wheelOn, wheelAnimating, renderWheel, forceWheel: k => { FORCE_WHEEL = k; }, setWheelAnim: ms => { WHEEL_ANIM = ms; }, aiWheel, WHEEL_HUNT_CUT, WHEEL_HUNT_GB }); // v40
-Object.assign(window.GS, { CL, CL_ISLES, CL_BRIDGES, CL_ADJ, CL_UNIQUE, CL_MOUNTS, CL_UTYPE, CL_UNITS, CL_NPC, CL_NAMED, CL_TEAM, clClaimable, isCloud, maxPl, clTeamFor, clSetupWhy, clActs, clAct: (...a) => clAct(...a), clPoints, clDef, clStepsOf, clMountWhy, clRecruitWhy, clPlaceWhy, clStat, clRender, clRules, clNpcModal, clKonkModal, clMountModal, clInfo, clAiStep, clNewGame, COLORS, clQuestModal, clTarget, clQuestLine, clApplyFx, CL_NPC_BY, clIsleName, clGainZk, clActsLeft, clActsOf, clOrder, clClose, clUniqAt, clNext }); // v45/v46 (+v49)
+Object.assign(window.GS, { CL, CL_ISLES, CL_BRIDGES, CL_ADJ, CL_UNIQUE, CL_MOUNTS, CL_UTYPE, CL_UNITS, CL_NPC, CL_NAMED, CL_TEAM, clClaimable, isCloud, maxPl, clTeamFor, clSetupWhy, clActs, clAct: (...a) => clAct(...a), clPoints, clDef, clStepsOf, clMountWhy, clRecruitWhy, clPlaceWhy, clStat, clRender, clRules, clNpcModal, clKonkModal, clMountModal, clInfo, clAiStep, clNewGame, COLORS, clQuestModal, clTarget, clQuestLine, clApplyFx, CL_NPC_BY, clIsleName, clGainZk, clActsLeft, clActsOf, clOrder, clClose, clUniqAt, clNext, CL_ITEMS, CL_ITEM_BY, CL_TIER, clBuyWhy, clLevel, clItemStat, clItems, clShopModal, clRandItem, clRollB, clAiItem, clItemB }); // v45/v46 (+v49)
 Object.assign(window.GS, { sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
 })();

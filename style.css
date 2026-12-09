@@ -942,3 +942,15 @@ body.frozen-mode #paths line{stroke:rgba(30,70,110,.55)}
 .cl-lt .cl-lti { width: 44px; height: 44px; border-radius: 8px; float: left; margin: 0 8px 4px 0; object-fit: cover; }
 .cl-lt::after { content: ''; display: block; clear: both; }
 .cl-end { display: block; width: 100%; margin-top: 8px; }
+/* v49 Oblačné město: obchod s předměty */
+.cl-shop-h { margin: 10px 0 4px; padding: 4px 8px; border-radius: 8px; color: #fff; }
+.cl-shop-h.tier1 { background: linear-gradient(90deg, #2f6b3a, #1f4f7a); }
+.cl-shop-h.tier2 { background: linear-gradient(90deg, #5b2a86, #3a1a5c); }
+.cl-shop-h.tier3 { background: linear-gradient(90deg, #b8860b, #e0b13a); color: #2b1d00; }
+.cl-shop { display: grid; grid-template-columns: 1fr; gap: 6px; }
+@media (min-width: 700px) { .cl-shop { grid-template-columns: 1fr 1fr; } }
+.cl-item { display: flex; gap: 8px; align-items: flex-start; background: rgba(255,255,255,.6); border: 2px solid #9b7a3c; border-radius: 10px; padding: 6px; }
+.cl-item.tier2 { border-color: #8a4fd0; } .cl-item.tier3 { border-color: #e0b13a; box-shadow: 0 0 8px rgba(224,177,58,.7); }
+.cl-item img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; flex: none; }
+.cl-item small { display: block; } .cl-item .cl-ib { color: #2d5a1e; font-weight: 600; }
+.cl-it-mini { width: 20px; height: 20px; border-radius: 4px; vertical-align: middle; margin-left: 2px; }
