@@ -877,8 +877,6 @@ body.frozen-mode #paths line{stroke:rgba(30,70,110,.55)}
 .cl-side { width: 360px; overflow-y: auto; padding: 10px; background: #f1e4c3; color: #2b1d0e; border-left: 3px solid #c9a44c; }
 @media (max-width: 760px) { .cl-main { flex-direction: column; } .cl-scroll { flex: 0 0 52%; } .cl-side { width: auto; flex: 1; border-left: 0; border-top: 3px solid #c9a44c; } }
 .cl-phase { font-weight: 700; color: #1d3563; margin-bottom: 6px; }
-.cl-pc { display: flex; gap: 8px; align-items: center; border: 2px solid; border-radius: 10px; padding: 6px; background: #fff8e6; margin-bottom: 8px; }
-.cl-pc img { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; }
 .cl-flag { display: inline-block; font-size: 12px; padding: 1px 6px; border-radius: 8px; color: #fff; }
 .cl-flag.cl-A { background: #a8840f; } .cl-flag.cl-B { background: #8e1b2c; }
 .cl-btn { margin: 4px 0; } .cl-why { display: block; color: #8a2d1a; font-size: 12px; }
@@ -954,3 +952,42 @@ body.frozen-mode #paths line{stroke:rgba(30,70,110,.55)}
 .cl-item img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; flex: none; }
 .cl-item small { display: block; } .cl-item .cl-ib { color: #2d5a1e; font-weight: 600; }
 .cl-it-mini { width: 20px; height: 20px; border-radius: 4px; vertical-align: middle; margin-left: 2px; }
+
+/* ===== v51 Oblačné město: vzhled a rozvržení jako v klasické hře (topbar, pill, pcard, panel, Kronika) ===== */
+.cl-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: linear-gradient(#3a2716, #1c120a); border-bottom: 2px solid var(--gold-dark); flex-wrap: wrap; font-size: inherit; }
+.cl-top .tb-mid { flex: 1; justify-content: center; }
+.cl-top .logo { font-size: 15px; }
+.cl-top .pill b { color: #fff; }
+.cl-turn { display: flex; gap: 6px; margin: 0; flex-wrap: wrap; }
+.cl-turn span { flex: none; text-align: left; background: #1f3a1c; border: 1px solid #5fbf5a; border-radius: 20px; padding: 5px 12px; font-size: 14px; }
+.cl-turn span.done { background: #3a1c1c; border-color: #bf5a5a; color: #f5c0c0; }
+.cl-turn b { font-size: 1em; }
+.cl-score { display: inline-flex; gap: 4px; align-items: center; }
+.cl-score small { font-weight: 400; opacity: .8; }
+.cl-qchip { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cl-endwrap { display: inline-flex; }
+.cl-top .cl-end { display: inline-block; width: auto; margin: 0; }
+.cl-side { width: 340px; flex-shrink: 0; overflow-y: auto; padding: 8px; background: linear-gradient(#24170d, #120b06); color: #f2e6c9; border-left: 2px solid var(--gold-dark); display: flex; flex-direction: column; gap: 8px; }
+.cl-pnl { padding: 10px 12px; flex-shrink: 0; }
+.cl-pnl .cl-loc { margin: 0 0 8px; }
+.cl-pnl > .cl-wait { margin: 4px 0; }
+#cl-players { display: flex; flex-direction: column; gap: 8px; }
+.cl-pcard .cl-flag { margin-top: 3px; }
+.cl-pcard .stats { grid-template-columns: repeat(5, 1fr); font-size: 12.5px; }
+.cl-pcard .stats small { font-size: 10px; opacity: .8; }
+.cl-pcard .inv img.cl-it-mini { width: 26px; height: 26px; border-radius: 5px; margin-right: 3px; vertical-align: middle; }
+.cl-pcard .pc-mount { object-fit: cover; }
+.cl-pcard.active { border-color: var(--gold); box-shadow: 0 0 12px rgba(217, 178, 90, .55); }
+.cl-logbox { padding: 10px 12px; min-height: 120px; flex-shrink: 0; }
+.cl-logbox .cl-log { max-height: 220px; margin: 0; }
+@media (max-width: 900px) {
+  .cl-top .logo { display: none; }
+  .cl-top .tb-mid { justify-content: flex-start; flex-basis: 100%; order: 3; }
+  .cl-main { flex-direction: column; }
+  .cl-scroll { flex: 0 0 40%; }
+  .cl-side { width: auto; flex: 1; border-left: none; border-top: 2px solid var(--gold-dark); padding: 6px; }
+  #cl-players { flex-direction: row; overflow-x: auto; }
+  #cl-players .pcard { min-width: 236px; flex: 0 0 auto; }
+}
+#cl-players { flex-shrink: 0; }
+.cl-scroll { background: #120b06; }
