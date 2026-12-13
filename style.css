@@ -844,150 +844,17 @@ body.frozen-mode #paths line{stroke:rgba(30,70,110,.55)}
 .npc-spoiler b{color:#ff3b30;letter-spacing:.05em}
 .npc-bard{margin-top:6px;font-style:italic}
 .npc-qt{font-variant:small-caps}
-/* ===== v45 Oblačné město (Kor'Merinlas) ===== */
-#screen-cloud { flex-direction: column; height: 100vh; height: 100dvh; background: #12223f; color: #f4ecd8; }
-#screen-cloud.active { display: flex; }
-.cl-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; background: linear-gradient(#1d3563, #142849); border-bottom: 2px solid #c9a44c; font-size: 14px; }
-.cl-logo { font-weight: 700; color: #ffe39a; letter-spacing: .5px; }
-.cl-round { opacity: .95; } .cl-score { font-weight: 700; } .cl-score small { font-weight: 400; opacity: .8; }
-.cl-tb { margin-left: auto; display: flex; gap: 6px; }
-.cl-A { color: #f2cf5b; } .cl-B { color: #ff6b7d; }
-.cl-main { flex: 1; display: flex; min-height: 0; }
-.cl-scroll { flex: 1; overflow: auto; position: relative; -webkit-overflow-scrolling: touch; }
-.cl-board { position: relative; width: max(100%, 1000px); overflow: hidden; }
-.cl-isle.sta .cl-lbl { text-align: center; }
-.cl-isle.sta.tB .cl-lbl { transform: translateX(-22%); } .cl-isle.sta.tA .cl-lbl { transform: translateX(22%); }
-.cl-board > img { display: block; width: 100%; height: auto; user-select: none; }
-#cl-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#cl-svg line { stroke: rgba(255, 244, 214, .55); stroke-width: 5; stroke-dasharray: 10 8; }
-#cl-svg line.reach { stroke: #7cf3ff; stroke-width: 8; stroke-dasharray: none; }
-#cl-tokens { position: absolute; inset: 0; }
-.cl-isle { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 0; cursor: pointer; color: #fff; z-index: 2; }
-.cl-isle .cl-ic, .cl-isle .cl-uimg { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: rgba(20, 40, 80, .85); border: 3px solid #e8f1ff; box-shadow: 0 2px 6px #0008; object-fit: cover; }
-.cl-isle.uniq .cl-uimg { width: 54px; height: 54px; border-color: #ffe39a; }
-.cl-isle.sta .cl-ic { width: 56px; height: 56px; font-size: 30px; }
-.cl-isle.tA .cl-ic { border-color: #f2cf5b; background: rgba(120, 90, 10, .9); } .cl-isle.tB .cl-ic { border-color: #ff4d64; background: rgba(90, 10, 25, .9); }
-.cl-isle.reach .cl-ic, .cl-isle.reach .cl-uimg { box-shadow: 0 0 0 4px #7cf3ff, 0 0 18px #7cf3ff; animation: clPulse 1.2s infinite; }
-.cl-isle.here .cl-ic, .cl-isle.here .cl-uimg { box-shadow: 0 0 0 3px #fff, 0 0 14px #fff; }
-@keyframes clPulse { 50% { transform: scale(1.1); } }
-.cl-lbl { margin-top: 2px; font-size: 12px; font-weight: 700; background: rgba(10, 20, 45, .78); padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
-.cl-pawns { display: flex; margin-top: 2px; }
-.cl-pawn { width: 26px; height: 26px; border-radius: 50%; border: 2px solid; object-fit: cover; margin-left: -6px; background: #000; }
-.cl-pawn:first-child { margin-left: 0; }
-.cl-side { width: 360px; overflow-y: auto; padding: 10px; background: #f1e4c3; color: #2b1d0e; border-left: 3px solid #c9a44c; }
-@media (max-width: 760px) { .cl-main { flex-direction: column; } .cl-scroll { flex: 0 0 52%; } .cl-side { width: auto; flex: 1; border-left: 0; border-top: 3px solid #c9a44c; } }
-.cl-phase { font-weight: 700; color: #1d3563; margin-bottom: 6px; }
-.cl-flag { display: inline-block; font-size: 12px; padding: 1px 6px; border-radius: 8px; color: #fff; }
-.cl-flag.cl-A { background: #a8840f; } .cl-flag.cl-B { background: #8e1b2c; }
-.cl-btn { margin: 4px 0; } .cl-why { display: block; color: #8a2d1a; font-size: 12px; }
-.cl-acts { display: flex; flex-direction: column; gap: 6px; }
-.cl-act { display: flex; gap: 8px; align-items: flex-start; background: #fffaf0; border: 1px solid #d8c08a; border-radius: 8px; padding: 6px; }
-.cl-act img { width: 56px; height: 56px; border-radius: 6px; object-fit: cover; }
-.cl-act small { display: block; font-size: 12px; }
-.cl-res { background: #e3ecff; border-left: 4px solid #2f6fe0; padding: 6px 8px; margin: 8px 0; border-radius: 6px; font-size: 14px; }
-.cl-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
-.cl-team { background: #fffaf0; border-radius: 8px; padding: 6px; font-size: 13px; border-top: 4px solid; }
-.cl-team.cl-A { border-color: #e0b52c; color: #2b1d0e; } .cl-team.cl-B { border-color: #b0283c; color: #2b1d0e; }
-.cl-prow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 3px; } .cl-prow.cur { font-weight: 700; }
-.cl-prow img { width: 22px; height: 22px; border-radius: 50%; border: 2px solid; object-fit: cover; }
-.cl-log { font-size: 12px; padding-left: 18px; max-height: 220px; overflow-y: auto; } .cl-log li.r { font-weight: 700; }
-.cl-good { color: #1d7a2c; font-weight: 700; } .cl-bad { color: #a3192c; font-weight: 700; }
-.cl-modal { position: fixed; inset: 0; z-index: 90; background: rgba(5, 10, 25, .7); display: flex; align-items: center; justify-content: center; padding: 10px; }
-.cl-modal.hidden { display: none; }
-.cl-sheet { max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 14px; color: #2b1d0e; background: #f6ecd2; border: 3px solid #c9a44c; border-radius: 12px; }
-.cl-sheet h3 { margin: 0 0 6px; color: #1d3563; }
-.cl-card { width: 100%; max-height: 260px; object-fit: contain; border-radius: 8px; }
-.cl-mact { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
-.cl-npc-h { display: flex; gap: 10px; align-items: center; } .cl-npc-h img { width: 84px; height: 84px; border-radius: 50%; border: 3px solid #4f7fd0; object-fit: cover; }
-.cl-q { margin: 8px 0; } .cl-q small { opacity: .8; }
-.cl-qb { display: block; width: 100%; text-align: left; margin-top: 4px; padding: 7px; border-radius: 8px; border: 1px solid #c9b07a; background: #fffaf0; font: inherit; font-size: 13px; cursor: pointer; color: #2b1d0e; }
-.cl-qb.good b { color: #1d7a2c; } .cl-qb.bad b { color: #a3192c; } .cl-qb:hover { background: #fff1c9; }
-.cl-done { background: #e3ecff; padding: 8px; border-radius: 8px; font-size: 13px; text-align: center; }
-.cl-hint { font-size: 12px; opacity: .9; }
-.cl-units { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
-.cl-unit { background: #fffaf0; border: 1px solid #d8c08a; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
-.cl-unit img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; } .cl-unit small { font-size: 11px; }
-.cl-mounts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.cl-mount { display: flex; flex-direction: column; gap: 3px; padding: 6px; border-radius: 8px; border: 1px solid #c9b07a; background: #fffaf0; font: inherit; font-size: 13px; text-align: left; cursor: pointer; color: #2b1d0e; }
-.cl-mount img { width: 100%; aspect-ratio: 3/2; object-fit: cover; border-radius: 6px; } .cl-mount small { font-size: 11px; } .cl-mount:disabled { opacity: .6; cursor: default; }
-.cl-menu { display: flex; flex-direction: column; gap: 8px; }
-.cl-rules p { margin: 6px 0; font-size: 14px; }
-.cl-setup { background: #e9f0ff; border: 2px solid #4f7fd0; border-radius: 10px; padding: 8px; margin: 6px 0; font-size: 14px; color: #2b1d0e; }
-.cl-teampick { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; } .cl-teampick small { opacity: .8; }
-/* v46 úkoly s cestou */
-.cl-qchip { font-size: 12px; background: rgba(255, 227, 154, .18); border: 1px solid #c9a44c; border-radius: 10px; padding: 1px 8px; color: #ffe39a; max-width: 100%; }
-.cl-quest { display: flex; gap: 8px; align-items: center; background: #fff3cf; border: 2px solid #c9a44c; border-radius: 10px; padding: 6px; margin-bottom: 8px; font-size: 13px; }
-.cl-quest img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #4f7fd0; }
-.cl-qm { position: absolute; top: -26px; font-size: 26px; filter: drop-shadow(0 0 4px #000); pointer-events: none; animation: clPulse 1s infinite; }
-.cl-qm.gv { top: -22px; left: 62%; font-size: 20px; } .cl-qm.hot { font-size: 30px; left: 50%; transform: translateX(-50%); }
-.cl-isle { position: absolute; }
-.cl-qt { font-size: 13px; background: #fffaf0; border: 1px solid #d8c08a; border-radius: 6px; padding: 5px 7px; margin-top: 3px; }
-.cl-qt.good b { color: #1d7a2c; } .cl-qt.bad b { color: #a3192c; }
-.cl-qb.qroll { background: #e3ecff; } .cl-qb:disabled { opacity: .55; cursor: default; }
-/* v48: panel akcí lokace */
-.cl-loc { margin: 8px 0; padding: 8px; border: 2px solid #c9a44c; border-radius: 12px; background: #fff8e6; }
-.cl-loc-h { font-size: 14px; margin-bottom: 4px; } .cl-loc-h small { color: #6b5a3a; font-weight: 400; margin-left: 4px; }
-.cl-loc-s { font-size: 13px; background: #fff0b8; border-radius: 8px; padding: 4px 8px; margin: 4px 0; }
-.cl-lt { background: #fff; border: 1px solid #e0cfa0; border-radius: 10px; padding: 7px 9px; margin: 6px 0; display: flex; flex-direction: column; gap: 4px; }
-.cl-lt > b { font-size: 15px; } .cl-lt > small { color: #4d4128; line-height: 1.3; }
-.cl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.cl-chips span { font-size: 12px; padding: 2px 7px; border-radius: 10px; font-weight: 600; }
-.cl-chips .ok { background: #d7f3d2; color: #1d5a15; } .cl-chips .no { background: #fbd9d9; color: #8a1d1d; }
-/* v49 Oblačné město: tah hráče */
-.cl-turn { display: flex; gap: 8px; margin: 4px 0 6px; }
-.cl-turn span { flex: 1; text-align: center; background: rgba(255,255,255,.55); border: 1px solid #c9a55a; border-radius: 10px; padding: 4px 6px; font-size: .95em; }
-.cl-turn b { font-size: 1.15em; }
-.cl-lt .cl-lti { width: 44px; height: 44px; border-radius: 8px; float: left; margin: 0 8px 4px 0; object-fit: cover; }
-.cl-lt::after { content: ''; display: block; clear: both; }
-.cl-end { display: block; width: 100%; margin-top: 8px; }
-/* v49 Oblačné město: obchod s předměty */
-.cl-shop-h { margin: 10px 0 4px; padding: 4px 8px; border-radius: 8px; color: #fff; }
-.cl-shop-h.tier1 { background: linear-gradient(90deg, #2f6b3a, #1f4f7a); }
-.cl-shop-h.tier2 { background: linear-gradient(90deg, #5b2a86, #3a1a5c); }
-.cl-shop-h.tier3 { background: linear-gradient(90deg, #b8860b, #e0b13a); color: #2b1d00; }
-.cl-shop { display: grid; grid-template-columns: 1fr; gap: 6px; }
-@media (min-width: 700px) { .cl-shop { grid-template-columns: 1fr 1fr; } }
-.cl-item { display: flex; gap: 8px; align-items: flex-start; background: rgba(255,255,255,.6); border: 2px solid #9b7a3c; border-radius: 10px; padding: 6px; }
-.cl-item.tier2 { border-color: #8a4fd0; } .cl-item.tier3 { border-color: #e0b13a; box-shadow: 0 0 8px rgba(224,177,58,.7); }
-.cl-item img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; flex: none; }
-.cl-item small { display: block; } .cl-item .cl-ib { color: #2d5a1e; font-weight: 600; }
-.cl-it-mini { width: 20px; height: 20px; border-radius: 4px; vertical-align: middle; margin-left: 2px; }
-
-/* ===== v51 Oblačné město: vzhled a rozvržení jako v klasické hře (topbar, pill, pcard, panel, Kronika) ===== */
-.cl-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: linear-gradient(#3a2716, #1c120a); border-bottom: 2px solid var(--gold-dark); flex-wrap: wrap; font-size: inherit; }
-.cl-top .tb-mid { flex: 1; justify-content: center; }
-.cl-top .logo { font-size: 15px; }
-.cl-top .pill b { color: #fff; }
-.cl-turn { display: flex; gap: 6px; margin: 0; flex-wrap: wrap; }
-.cl-turn span { flex: none; text-align: left; background: #1f3a1c; border: 1px solid #5fbf5a; border-radius: 20px; padding: 5px 12px; font-size: 14px; }
-.cl-turn span.done { background: #3a1c1c; border-color: #bf5a5a; color: #f5c0c0; }
-.cl-turn b { font-size: 1em; }
-.cl-score { display: inline-flex; gap: 4px; align-items: center; }
-.cl-score small { font-weight: 400; opacity: .8; }
-.cl-qchip { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#cl-endwrap { display: inline-flex; }
-.cl-top .cl-end { display: inline-block; width: auto; margin: 0; }
-.cl-side { width: 340px; flex-shrink: 0; overflow-y: auto; padding: 8px; background: linear-gradient(#24170d, #120b06); color: #f2e6c9; border-left: 2px solid var(--gold-dark); display: flex; flex-direction: column; gap: 8px; }
-.cl-pnl { padding: 10px 12px; flex-shrink: 0; }
-.cl-pnl .cl-loc { margin: 0 0 8px; }
-.cl-pnl > .cl-wait { margin: 4px 0; }
-#cl-players { display: flex; flex-direction: column; gap: 8px; }
-.cl-pcard .cl-flag { margin-top: 3px; }
-.cl-pcard .stats { grid-template-columns: repeat(5, 1fr); font-size: 12.5px; }
-.cl-pcard .stats small { font-size: 10px; opacity: .8; }
-.cl-pcard .inv img.cl-it-mini { width: 26px; height: 26px; border-radius: 5px; margin-right: 3px; vertical-align: middle; }
-.cl-pcard .pc-mount { object-fit: cover; }
-.cl-pcard.active { border-color: var(--gold); box-shadow: 0 0 12px rgba(217, 178, 90, .55); }
-.cl-logbox { padding: 10px 12px; min-height: 120px; flex-shrink: 0; }
-.cl-logbox .cl-log { max-height: 220px; margin: 0; }
-@media (max-width: 900px) {
-  .cl-top .logo { display: none; }
-  .cl-top .tb-mid { justify-content: flex-start; flex-basis: 100%; order: 3; }
-  .cl-main { flex-direction: column; }
-  .cl-scroll { flex: 0 0 40%; }
-  .cl-side { width: auto; flex: 1; border-left: none; border-top: 2px solid var(--gold-dark); padding: 6px; }
-  #cl-players { flex-direction: row; overflow-x: auto; }
-  #cl-players .pcard { min-width: 236px; flex: 0 0 auto; }
-}
-#cl-players { flex-shrink: 0; }
-.cl-scroll { background: #120b06; }
+/* ===== v52 Oblačné město na klasickém enginu (staré styly v45–v51 smazány) ===== */
+body.cloud-mode #board { background: #a9cdef; }
+body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray: 9 6; }
+.opts button.clit { display: inline-flex; align-items: center; gap: 4px; text-align: left; }
+.clit-ic { width: 30px; height: 30px; object-fit: cover; border-radius: 5px; flex-shrink: 0; }
+.opts button.clit.tier2 { border-color: #9b4fd6; box-shadow: inset 0 0 0 1px #9b4fd6; }
+.opts button.clit.tier3 { border-color: #d9a400; background: #fff3c0; box-shadow: inset 0 0 0 1px #d9a400; }
+.opts button.clit-no { opacity: .55; }
+.cl-inv { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.clchip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 1px; border-radius: 12px; background: #efe3c4; color: #3a2a12; border: 1px solid #b8955a; font-size: 12px; }
+.clchip img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.clchip.tier2 { border-color: #9b4fd6; } .clchip.tier3 { border-color: #d9a400; background: #fff3c0; }
+.cl-bought { display: flex; gap: 10px; align-items: center; } .cl-bought img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
+.cl-rep { white-space: nowrap; }
