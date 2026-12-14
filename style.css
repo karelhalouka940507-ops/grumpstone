@@ -860,7 +860,7 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 .cl-rep { white-space: nowrap; }
 
 /* ===== v54 Oblačné město: území, strážní věže, oblačníci ===== */
-.cl-terr-tok { position: absolute; transform: translate(-50%, -50%); z-index: 6; min-width: 26px; height: 22px; padding: 0 4px; border: 2px solid #fff; border-radius: 11px; background: rgba(30, 20, 60, .85); color: #fff; font-size: 12px; line-height: 18px; text-align: center; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.cl-terr-tok { position: absolute; transform: translate(-50%, -50%); z-index: 7; min-width: 26px; height: 22px; padding: 0 4px; border: 2px solid #fff; border-radius: 11px; background: rgba(30, 20, 60, .85); color: #fff; font-size: 12px; line-height: 18px; text-align: center; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 .cl-terr-tok i { font-style: normal; font-weight: 700; margin-left: 2px; background: #fff; color: #301c5c; border-radius: 7px; padding: 0 4px; font-size: 10px; }
 .cl-terr { margin: 8px 0 4px; padding: 8px 10px; border: 2px solid #b9a3ff; border-radius: 10px; background: rgba(60, 40, 120, .12); font-size: 13px; }
 .cl-terr.free { border-style: dashed; }

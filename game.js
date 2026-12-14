@@ -5932,7 +5932,7 @@ const CL_UPOR = [ // portréty oblačníků: [id, typ, jméno, obrázek] – o_*
   ['u_19', 'bojovy', 'Ještěří strážce Kessar', 'assets/cloud/u_19.webp'], ['u_20', 'bojovy', 'Ještěří kopinice Ssaya', 'assets/cloud/u_20.webp'] ];
 const CL_UPOR_BY = Object.fromEntries(CL_UPOR.map(x => [x[0], x]));
 Object.assign(ASSETS, { cl_konklave: 'assets/cloud/act_konklave.webp', cl_vez: 'assets/cloud/act_vez.webp', cl_kolon: 'assets/cloud/act_kolonizace.webp', cl_hlidka: 'assets/cloud/act_hlidka.webp' });
-Object.assign(CL_AIMG, { konklave: 'cl_konklave', clvez: 'cl_vez', clkolon: 'cl_kolon', clutok: 'cl_hlidka' });
+Object.assign(CL_AIMG, { konklave: 'cl_konklave', clvez: 'cl_vez', clkolon: 'cl_kolon' }); // Útok na území: bez obrázku (ikona 🏴), dodaný obrázek nemáme
 const clRows = s => ({ combat: { deff: s.deff, atk: s.atk }, magic: { deff: s.deff, atk: s.atk }, charisma: { deff: s.deff, atk: s.atk } });
 CL_UPOR.forEach(([pid, t, n, img]) => { const T = CL_UT[t];
   BOSS_BY_ID['clu_' + pid] = { id: 'clu_' + pid, name: n, tier: 2, clUnit: t, focus: T.focus, evil: false, loc: null, sh: CL_US.sh, hp: CL_US.hp, rows: clRows(CL_US), deff: CL_US.deff, atk: CL_US.atk,
@@ -5977,7 +5977,7 @@ ABILITIES.clkolon = { name: 'Kolonizace', img: 'cl_kolon', cloudOnly: true,
   apply: (p, l) => { const o = clOwner(l.id); p.gems -= CL54.KOLON_GEM; S.clt = S.clt || {}; S.clt[l.id] = { by: S.players.indexOf(p), tower: null, def: [], since: S.round }; S.clKol = null;
     const n = clTeamCount(p); clTerrWin(p);
     return { log: 'kolonizoval území ' + l.name + (o ? ' (vzal ho hráči ' + o.name + ')' : '') + ' – ' + n + '/' + CL54.WIN_TERR + ' území, −' + CL54.KOLON_GEM + ' 💎', html: '🚩 <b>' + l.name + '</b> je tvoje! Tvůj tým ovládá <b>' + n + '/' + CL54.WIN_TERR + '</b> území.' }; } };
-ABILITIES.clutok = { name: 'Útok na území', img: 'cl_hlidka', cloudOnly: true, clCombat: true,
+ABILITIES.clutok = { name: 'Útok na území', icon: '🏴', cloudOnly: true, clCombat: true,
   text: 'Zaútoč na cizí území: postupně bojuješ s každým obráncem (oblačník = boss 2. stupně) a nakonec se strážní věží – jako s bossem. Padlý oblačník mizí navždy (+2 🔷 GB). Když padne celá obrana, můžeš tu ještě toto kolo použít Kolonizaci.',
   req: (p, l) => p.hp <= 0 ? 'Jsi vyčerpaný.' : !clTerr(l.id) || clMine(p, l.id) ? 'Tady není na koho útočit.' : !clDefended(l.id) ? 'Území už nikdo nebrání – použij Kolonizaci.' : null };
 function clDefNext(id) { const t = clTerr(id); if (!t) return null; if ((t.def || []).length) return { kind: 'unit', u: t.def[0] }; if (t.tower) return { kind: 'tower' }; return null; }
@@ -6037,7 +6037,7 @@ function clPanelExtra(loc, p, stEl) {
   stEl.appendChild(box); }
 function clTerrMarks(pw) { Object.entries((S && S.clt) || {}).forEach(([id, t]) => { const pl = BY_ID[id], o = S.players[t.by]; if (!pl || !o) return;
   const n = (t.def || []).length, d = el('div', 'cl-terr-tok', '🚩' + (t.tower ? '🗼' : '') + (n ? '<i>' + n + '</i>' : ''));
-  d.dataset.clt = id; d.style.borderColor = o.color; d.style.left = ((pl.x + 22) / MAP_W * 100) + '%'; d.style.top = ((pl.y - 34) / MAP_H * 100) + '%';
+  d.dataset.clt = id; d.style.borderColor = o.color; d.style.left = ((pl.x - 30) / MAP_W * 100) + '%'; d.style.top = ((pl.y + 26) / MAP_H * 100) + '%'; // místo žetonu bosse (bossové v Oblačném městě nejsou), figurky hrdinů ho nezakryjí
   d.title = '🚩 ' + o.name + ' ovládá ' + pl.name + (t.tower ? ' · 🗼 strážní věž' : '') + (n ? ' · obránci: ' + t.def.map(u => u.n).join(', ') : '');
   d.onclick = e => { e.stopPropagation(); openPanel(id); }; pw.appendChild(d); }); }
 function clRoundIncome() { if (!isCloud()) return; S.players.forEach((p, i) => {
