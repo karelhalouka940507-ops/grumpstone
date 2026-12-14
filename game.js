@@ -1541,8 +1541,8 @@ function setGameMode(m) {
 const loreHTML = lines => (lines || []).map(t => { const s = String(t == null ? '' : t).trim(); const m = s.match(/^##\s+(.+)$/); let title = m ? m[1] : null; if (title == null && /^<b>[\s\S]*<\/b>$/.test(s) && s.indexOf('</b>') === s.length - 4) title = s.slice(3, -4); return title != null ? `<h4 class="lore-h">${title}</h4>` : `<p>${s}</p>`; }).join('');
 function setGType(k) { if (isGuest() || !GMODES[k]) return; const was = setup.gmode; setup.gmode = k; setup.froll = null;
   if (k === 'frozen' && was !== 'frozen') fzVoteReset(); // v40: nové hlasování, hráči zatím bez hrdiny
-  if (setup.players.length > MAX_PLAYERS && !NET.role) { setup.players.length = MAX_PLAYERS; setup.n = MAX_PLAYERS; setupTab = Math.min(setupTab, MAX_PLAYERS - 1); } // v45: 7–8 hráčů jen v Oblačném městě
-  { const six = COLORS.slice(0, 6).map(c => c.id); setup.players.forEach(pl => { if (!six.includes(pl.color)) pl.color = six.find(c => !setup.players.some(q => q.color === c)) || six[0]; }); }
+  if (setup.players.length > MAX_PLAYERS && k !== 'cloud' && !NET.role) { setup.players.length = MAX_PLAYERS; setup.n = MAX_PLAYERS; setupTab = Math.min(setupTab, MAX_PLAYERS - 1); } // v45: 7–8 hráčů jen v Oblačném městě
+  { const six = COLORS.slice(0, k === 'cloud' ? 8 : 6).map(c => c.id); setup.players.forEach(pl => { if (!six.includes(pl.color)) pl.color = six.find(c => !setup.players.some(q => q.color === c)) || six[0]; }); }
   if (k !== 'frozen') { const used = new Set(setup.players.map(p => p.hero).filter(Boolean)); setup.players.forEach(pl => { if (!pl.hero) { const h = HEROES.find(x => !used.has(x.id)); pl.hero = h.id; used.add(h.id); } }); }
   renderSetup(); if (isHostNet() && !netInGame()) netLobbyBroadcast(); }
 function renderSetup() {
@@ -1600,7 +1600,7 @@ function renderSetup() {
   inp.onchange = () => netSeatChanged(i);
   head.appendChild(el('b', '', `Hráč ${i + 1}`)); head.appendChild(inp);
   const cols = el('div', 'colors');
-  COLORS.slice(0, 6).forEach(c => {
+  COLORS.slice(0, setup.gmode === 'cloud' ? 8 : 6).forEach(c => { // v57
     const b = el('button', pl.color === c.id ? 'on' : ''); b.style.background = c.c; b.title = c.n;
     b.disabled = setup.players.some((o, j) => j !== i && o.color === c.id);
     b.onclick = () => { pl.color = c.id; renderSetup(); netSeatChanged(i); };
@@ -1632,12 +1632,13 @@ function renderSetup() {
     const hov = () => !window.matchMedia || window.matchMedia('(hover: hover)').matches;
     b.onmouseenter = () => { if (hov()) showDetail(h); }; b.onfocus = () => { if (hov()) showDetail(h); };
     b.onmouseleave = () => { if (hov()) showDetail(heroById(pl.hero)); };
-    b.onclick = () => { pl.hero = h.id; renderSetup(); netSeatChanged(i); };
+    b.onclick = () => { pl.hero = h.id; if (setup.gmode === 'cloud') pl.team = null; renderSetup(); netSeatChanged(i); if (setup.gmode === 'cloud' && !pl.ai && h.side === 'neutral') clTeamAsk(i); };
     hs.appendChild(b);
   });
   d.appendChild(hs);
   });
   showDetail(heroById(pl.hero));
+  if (setup.gmode === 'cloud') d.appendChild(clTeamSetupBox(pl, i)); // v57 týmy
   box.appendChild(d);
 }
 
@@ -1649,7 +1650,8 @@ function newGame() {
     players: setup.players.map(pl => ({
       name: (pl.name || '').trim() || 'Hráč', hero: pl.hero, side: heroById(pl.hero).side, color: COLORS.find(c => c.id === pl.color).c,
       hp: MAX_HP, gold: 5, karma: 0, level: 1, gp: 0, loc: START, items: [], potions: 0, horse: false, mount: null,
-      train: { boj: 0, obr: 0, int: 0, cha: 0 }, intel: [], xp: 0, quests: [], blessing: false, equip: [], bag: [], status: [], usedCards: [], ai: !!pl.ai
+      train: { boj: 0, obr: 0, int: 0, cha: 0 }, intel: [], xp: 0, quests: [], blessing: false, equip: [], bag: [], status: [], usedCards: [], ai: !!pl.ai,
+      team: setup.gmode === 'cloud' ? (pl.team || null) : undefined // v57
     }))
   };
   S.players.forEach(q => { if (isZyr(q)) q.egg = { s: 'carry', since: 1 }; }); // v37 Zyrasha: vajíčko na zádech od 1. kola
@@ -1682,6 +1684,7 @@ function startGame() {
   document.body.classList.toggle('frozen-mode', isFrozen());
   $('btn-trade').innerHTML = isFrozen() ? '🎁 Darovat' : '🤝 Obchod mezi hráči'; $('btn-trade').title = isFrozen() ? 'Darovat zlaťáky nebo předmět spoluhráči na stejné lokaci' : 'Obchod s ostatními hráči';
   buildBoard();
+  if (isCloud()) clAssignTeams(true); // v57
   renderAll();
   setTimeout(centerOnActive, 60);
   $('menu-npc').textContent = 'NPC karty: ' + (S.npcOn === false ? 'vypnuto' : 'zapnuto');
@@ -1868,7 +1871,7 @@ function openShipModal(id) {
   $('ship-ok').onclick = () => { if (boardShip(id)) m.remove(); };
 }
 
-function renderAll() { ensureMap(); renderCharmBar(); renderTop(); renderBoardState(); renderPlayers(); renderLog(); netDecorate(); netBar(); maybeShowEvent(); maybeEvq(); maybeFleeAsk(); renderOrcMeter(); renderOrc(); renderWheel(); }
+function renderAll() { ensureMap(); renderCharmBar(); renderTop(); renderBoardState(); renderPlayers(); try { cl57Decorate(); } catch (e) { console.warn(e); } renderLog(); netDecorate(); netBar(); maybeShowEvent(); maybeEvq(); maybeFleeAsk(); renderOrcMeter(); renderOrc(); renderWheel(); }
 // ---- Karta osudu: losování a překryv (obrázek → otočit → text → ✔ Přečteno) ----
 function drawEvent() {
   if (!EVENTS.length || isCloud() || S.round < EVENT_START_ROUND || S.eventsOn === false || window.GS_NO_EVENTS) return null;
@@ -4881,6 +4884,7 @@ function netLobbySeat(seat, m) {
   if (m.hero && HEROES.some(h => h.id === m.hero) && !setup.players.some((q, j) => j !== seat && q.hero === m.hero) && (!fzSideLock() || heroById(m.hero).side === fzSideLock())) pl.hero = m.hero;
   if (m.vote && setup.gmode === 'frozen') fzVote(seat, String(m.vote)); // v40: hlas o stranu (jen vlastní místo)
   if (m.color && COLORS.some(c => c.id === m.color) && !setup.players.some((q, j) => j !== seat && q.color === m.color)) pl.color = m.color;
+  if (setup.gmode === 'cloud') pl.team = (m.team === 'blue' || m.team === 'red') ? m.team : null; // v57
   netLobbyBroadcast();
 }
 function netRemoveSeat(i) { // jen počítačová místa
@@ -5297,7 +5301,7 @@ tradePropose = netWrap('tradePropose', tradePropose); giveGift = netWrap('giveGi
 // krčma = Lázně, mounti = létající, u Zbrojmistra obchod Oblačného města. Bez orků, karet událostí a bossů; NPC karty jen Oblačného města. (Popis výše platí z v52a.)
 // Starý samostatný engine (v45–v51: #screen-cloud, S.cl, týmy, kolonizace, oblačníci, drahokamy) je smazaný.
 const isCloud = () => !!(S && S.mode === 'cloud');
-const maxPl = () => MAX_PLAYERS;
+const maxPl = () => (setup && setup.gmode === 'cloud') ? 8 : MAX_PLAYERS; // v57: Oblačné město až 8 hráčů
 const CL_ISLES = [ // souřadnice v pixelech mapy 1536×1024 (assets/cloud/map.webp)
   { id: 'staA', n: 'Hlavní stanoviště', x: 70, y: 318, sta: 'A' },
   { id: 'staB', n: 'Hlavní stanoviště', x: 1466, y: 384, sta: 'B' },
@@ -6062,7 +6066,8 @@ function ensureMap() { if (!S || !S.players) return false; const want = isCloud(
 function clNewGame() {
   applyMap('cloud'); mapMode = null; // mapa se po startu znovu vykreslí (ensureMap)
   S.abilities = clAbilities(); S.orcsOn = false; S.eventsOn = false; S.npcDeck = null; S.npcDiscard = []; S.bosses = {}; S.clg = {}; S.clt = {}; S.clKol = null;
-  S.players.forEach(p => { p.loc = CL_START; p.rep = 0; p.qdone = 0; p.clit = []; p.gems = CL54.START_GEM; p.clu = []; });
+  clAssignTeams(); // v57
+  S.players.forEach(p => { p.loc = p.team === 'red' ? 'staB' : CL_START; p.rep = 0; p.qdone = 0; p.clit = []; p.gems = CL54.START_GEM; p.clu = []; });
   S.log = [];
   addLog('☁️ Oblačné město Kor’Merinlas! Výprava vyráží z Hlavního stanoviště. Hraje se jako klasický Grumpstone (pochody, akce lokací, souboje) – bez lodí, orků, karet událostí a bossů. Cíl: tvůj tým musí jako první ovládat 8 území (Kolonizace = 1 akce + 2 💎).', true);
   addLog('🦅 Mounti jsou tu létající (Fialka, Růženka, Dupák, Chapadlouš): 4 pochody za kolo, ale stále nejvýš 2 akce lokací. Krčmy nahradily Lázně, u Zbrojmistra je obchod a směnárna (1 💎 = 4 🪙).');
@@ -6155,7 +6160,7 @@ CL_UPOR.forEach(([pid, t, n, img]) => { const T = CL_UT[t];
     specials: [], reward: {}, image: img, token: img, desc: T.n + ' (síla bosse 2. stupně) – brání území, které mu svěřil jeho pán.', lore: '' }; });
 BOSS_BY_ID.cl_tower = { id: 'cl_tower', name: 'Strážní věž', tier: 2, clTower: true, focus: ['combat'], evil: false, loc: null, sh: CL_TS.sh, hp: CL_TS.hp, rows: clRows(CL_TS), deff: CL_TS.deff, atk: CL_TS.atk,
   specials: [], reward: {}, image: 'assets/cloud/act_vez.webp', token: 'assets/cloud/act_vez.webp', desc: 'Strážní věž (síla bosse 2. stupně) – padne až po všech obráncích území.', lore: '' };
-const clTeamOf = p => p ? (p.team || 'p' + S.players.indexOf(p)) : null;
+const clTeamOf = p => p ? (p.team === 'blue' || p.team === 'red' ? p.team : 'p' + S.players.indexOf(p)) : null; // v57: modrý / červený tým
 const clTerr = id => (S && S.clt && S.clt[id]) || null;
 const clOwner = id => { const t = clTerr(id); return t ? S.players[t.by] || null : null; };
 const clMine = (p, id) => { const o = clOwner(id); return !!o && clTeamOf(o) === clTeamOf(p); };
@@ -6294,6 +6299,67 @@ ABILITIES.clshop = { name: 'Zbrojmistr – obchod', img: 'cl_zbrojmistr', cloudO
     const gb = String(o).startsWith('gb:'), it = CL_ITEM_BY[gb ? o.slice(3) : o], T = CL_TIER[it.t]; if (gb) p.gp -= CL54.GB_ITEM; else p.gold -= T.cost; p.clit = (p.clit || []).concat(it.id);
     const cost = gb ? CL54.GB_ITEM + ' 🔷 GB' : T.cost + ' 🪙';
     return { log: 'koupil u Zbrojmistra „' + it.n + '“ (−' + cost + ')', html: '<div class="cl-bought"><img src="' + it.img + '" alt=""><div>🛒 <b>' + it.n + '</b> (' + T.n + ') za ' + cost + '<br><small>' + clItemTxt(p, it) + '</small></div></div>' }; } };
+
+// ===== v57: týmy Oblačného města (jen cloud) =====
+const CL57_TEAM = { blue: { n: 'Modrý tým', ic: '🔵', c: '#2f6fe0', base: 'staA' }, red: { n: 'Červený tým', ic: '🔴', c: '#d83a2e', base: 'staB' } };
+const cl57Side = pl => { const h = pl && pl.hero && heroById(pl.hero); return h ? h.side : null; };
+function cl57Smaller(list, key) { const b = list.filter(x => key(x) === 'blue').length, r = list.filter(x => key(x) === 'red').length; return b <= r ? 'blue' : 'red'; }
+// doplní týmy: kladní → modrý, záporní → červený, neutrálové → menší tým (AI i nerozhodnutí lidé)
+function clAssignTeams(loaded) {
+  if (!S || !isCloud()) return;
+  const P = S.players;
+  P.forEach(p => { const sd = sideOf(p); if (sd === 'good') p.team = 'blue'; else if (sd === 'evil') p.team = 'red'; else if (p.team !== 'blue' && p.team !== 'red') p.team = null; });
+  P.forEach(p => { if (!p.team) p.team = cl57Smaller(P, q => q.team); });
+  if (loaded) P.forEach(p => { if (!p.cl57based) { p.cl57based = 1; } });
+  P.forEach(p => { p.cl57based = 1; });
+  if (!S.cl57logged) { S.cl57logged = 1; addLog('🔵🔴 Týmy: ' + ['blue', 'red'].map(t => CL57_TEAM[t].ic + ' ' + CL57_TEAM[t].n + ' (' + (BY_ID[CL57_TEAM[t].base] ? BY_ID[CL57_TEAM[t].base].name + (t === 'blue' ? ', vlevo' : ', vpravo') : '') + '): ' + (P.filter(p => p.team === t).map(p => p.name).join(', ') || 'nikdo')).join(' · ') + '. Vyhrává celý tým s 8 územími.', true); }
+}
+function clSetupTeamOf(pl, idx) { // tým v nastavení (pro zobrazení); neutrál bez volby = null
+  const sd = cl57Side(pl); if (sd === 'good') return 'blue'; if (sd === 'evil') return 'red';
+  if (pl.team === 'blue' || pl.team === 'red') return pl.team;
+  return null;
+}
+function clTeamAsk(i) {
+  const pl = setup.players[i]; if (!pl || setup.gmode !== 'cloud' || cl57Side(pl) !== 'neutral') return;
+  let m = document.getElementById('cl57-ask'); if (m) m.remove();
+  m = el('div', 'cl57-ask'); m.id = 'cl57-ask';
+  const h = heroById(pl.hero);
+  m.innerHTML = `<div class="cl57-box"><b>${h ? h.name : ''}</b> je neutrální hrdina.<br>Ke kterému týmu se přidáš?<div class="cl57-btns"><button class="btn cl57-blue" data-team="blue">🔵 Přidat se do modrého týmu</button><button class="btn cl57-red" data-team="red">🔴 Přidat se do červeného týmu</button></div><small>Když nevybereš, přidělí se ti menší tým.</small></div>`;
+  m.querySelectorAll('button[data-team]').forEach(b => b.onclick = () => { pl.team = b.dataset.team; m.remove(); renderSetup(); netSeatChanged(i); });
+  m.onclick = e => { if (e.target === m) m.remove(); };
+  document.body.appendChild(m);
+}
+function clTeamSetupBox(pl, i) {
+  const box = el('div', 'cl57-setup'); const t = clSetupTeamOf(pl, i), sd = cl57Side(pl);
+  const cnt = tm => setup.players.filter((q, j) => clSetupTeamOf(q, j) === tm).length;
+  box.innerHTML = `<div class="cl57-sum">🔵 Modrý tým: <b>${cnt('blue')}</b> · 🔴 Červený tým: <b>${cnt('red')}</b> · max. 8 hráčů</div>` +
+    (!sd ? '' : t ? `<div class="cl57-mine ${t}">${CL57_TEAM[t].ic} ${pl.ai ? 'Počítač hraje' : 'Hraješ'} za <b>${CL57_TEAM[t].n}</b>${sd === 'neutral' ? ' (neutrální hrdina)' : sd === 'good' ? ' (kladný hrdina)' : ' (záporný hrdina)'} · start: ${t === 'blue' ? 'levé' : 'pravé'} Hlavní stanoviště</div>`
+      : `<div class="cl57-mine none">⚪ Neutrální hrdina – ${pl.ai ? 'počítač se přidá k menšímu týmu' : 'vyber si tým'}</div>`);
+  if (sd === 'neutral' && !pl.ai && netCanEditSeat(i)) {
+    const row = el('div', 'cl57-btns');
+    ['blue', 'red'].forEach(tm => { const b = el('button', 'btn btn-sm ' + (tm === 'blue' ? 'cl57-blue' : 'cl57-red') + (t === tm ? ' on' : ''), (tm === 'blue' ? '🔵 Přidat se do modrého týmu' : '🔴 Přidat se do červeného týmu')); b.dataset.team = tm; b.onclick = () => { pl.team = tm; renderSetup(); netSeatChanged(i); }; row.appendChild(b); });
+    box.appendChild(row);
+  }
+  return box;
+}
+function clTeamBadge(p) { const t = p && p.team; if (t !== 'blue' && t !== 'red') return ''; return `<span class="cl57-badge ${t}" title="${CL57_TEAM[t].n}">${CL57_TEAM[t].ic} ${CL57_TEAM[t].n}</span>`; }
+function cl57Decorate() {
+  if (!S || !isCloud()) { const x = document.getElementById('tb-team'); if (x) x.classList.add('hidden'); document.body.classList.remove('cl57'); return; }
+  document.body.classList.add('cl57');
+  // HUD
+  let tb = document.getElementById('tb-team'); if (!tb) { tb = el('span', 'pill tb-team'); tb.id = 'tb-team'; $('tb-round').after(tb); }
+  tb.classList.remove('hidden');
+  const cnt = t => Object.values(S.clt || {}).filter(x => S.players[x.by] && clTeamOf(S.players[x.by]) === t).length;
+  tb.innerHTML = `<span class="cl57-hb blue">🔵 ${cnt('blue')}/${CL54.WIN_TERR}</span> <span class="cl57-hb red">🔴 ${cnt('red')}/${CL54.WIN_TERR}</span>`;
+  const me = cur(); tb.title = 'Území týmů (vyhrává tým s ' + CL54.WIN_TERR + '). ' + (me.team ? 'Na tahu: ' + me.name + ' – ' + CL57_TEAM[me.team].n : '');
+  tb.classList.toggle('turn-blue', me.team === 'blue'); tb.classList.toggle('turn-red', me.team === 'red');
+  // seznam hráčů
+  document.querySelectorAll('#players .pcard').forEach((c, i) => { const p = S.players[i]; if (!p) return; c.classList.remove('cl57-blue', 'cl57-red'); if (p.team) c.classList.add('cl57-' + p.team);
+    if (!c.querySelector('.cl57-badge')) c.insertAdjacentHTML('afterbegin', '<div class="cl57-row">' + clTeamBadge(p) + '</div>'); // v57: vlastní řádek nahoře, aby se vešel do karty
+  });
+  // žetony hrdinů
+  document.querySelectorAll('#pawns .pawn[data-pi]').forEach(d => { const p = S.players[+d.dataset.pi]; d.classList.remove('cl57-blue', 'cl57-red'); if (p && p.team) { d.classList.add('cl57-' + p.team); d.dataset.team = p.team; } });
+}
 // ===== CLOUD v52 END =====
 
 // ---------- OVLÁDÁNÍ ----------

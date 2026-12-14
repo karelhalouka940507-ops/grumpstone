@@ -874,3 +874,25 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 .pcard .cl-comp { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
 .clgem { font-weight: 700; }
 
+
+/* v57: týmy Oblačného města */
+.cl57-ask { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.cl57-box { background: #f6ecd2; color: #2a2118; border: 3px solid #8a6a2f; border-radius: 14px; padding: 18px; max-width: 380px; text-align: center; font-size: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.cl57-btns { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 6px; }
+.cl57-btns .btn { font-weight: bold; color: #fff; border: 2px solid transparent; }
+.cl57-btns .btn.on { border-color: #fff; box-shadow: 0 0 0 3px #f2c14e; }
+.btn.cl57-blue { background: #2f6fe0; } .btn.cl57-red { background: #d83a2e; }
+.cl57-setup { margin: 8px 0; padding: 8px; border-radius: 10px; background: rgba(0,0,0,.06); }
+.cl57-sum { font-size: 14px; margin-bottom: 4px; }
+.cl57-mine { font-weight: bold; padding: 4px 8px; border-radius: 8px; color: #fff; }
+.cl57-mine.blue { background: #2f6fe0; } .cl57-mine.red { background: #d83a2e; } .cl57-mine.none { background: #777; }
+.cl57-row { margin: 0 0 4px; }
+.cl57-badge { display: inline-block; margin-left: 0; padding: 1px 7px; border-radius: 10px; font-size: 12px; font-weight: bold; color: #fff; white-space: nowrap; }
+.cl57-badge.blue { background: #2f6fe0; } .cl57-badge.red { background: #d83a2e; }
+#players .pcard.cl57-blue { border-left: 6px solid #2f6fe0; } #players .pcard.cl57-red { border-left: 6px solid #d83a2e; }
+.pawn.cl57-blue { box-shadow: 0 0 0 3px #2f6fe0, 0 0 8px 3px rgba(47,111,224,.8) !important; }
+.pawn.cl57-red { box-shadow: 0 0 0 3px #d83a2e, 0 0 8px 3px rgba(216,58,46,.8) !important; }
+.tb-team { white-space: nowrap; }
+.tb-team.turn-blue { outline: 2px solid #2f6fe0; } .tb-team.turn-red { outline: 2px solid #d83a2e; }
+.cl57-hb { font-weight: bold; padding: 0 4px; border-radius: 6px; }
+.cl57-hb.blue { color: #9cc0ff; } .cl57-hb.red { color: #ff9a90; }
