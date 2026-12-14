@@ -858,3 +858,19 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 .clchip.tier2 { border-color: #9b4fd6; } .clchip.tier3 { border-color: #d9a400; background: #fff3c0; }
 .cl-bought { display: flex; gap: 10px; align-items: center; } .cl-bought img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
 .cl-rep { white-space: nowrap; }
+
+/* ===== v54 Oblačné město: území, strážní věže, oblačníci ===== */
+.cl-terr-tok { position: absolute; transform: translate(-50%, -50%); z-index: 6; min-width: 26px; height: 22px; padding: 0 4px; border: 2px solid #fff; border-radius: 11px; background: rgba(30, 20, 60, .85); color: #fff; font-size: 12px; line-height: 18px; text-align: center; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.cl-terr-tok i { font-style: normal; font-weight: 700; margin-left: 2px; background: #fff; color: #301c5c; border-radius: 7px; padding: 0 4px; font-size: 10px; }
+.cl-terr { margin: 8px 0 4px; padding: 8px 10px; border: 2px solid #b9a3ff; border-radius: 10px; background: rgba(60, 40, 120, .12); font-size: 13px; }
+.cl-terr.free { border-style: dashed; }
+.cl-defs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cl-unit { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px 2px 2px; border-radius: 14px; background: rgba(255,255,255,.75); border: 1px solid #9b86e0; font-size: 12px; color: #2b1d4f; }
+.cl-unit img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.cl-unit.t-bojovy { border-color: #c0392b; } .cl-unit.t-magicky { border-color: #6c3fc9; } .cl-unit.t-diplomaticky { border-color: #d4a017; } .cl-unit.t-lecitel { border-color: #27ae60; }
+.cl-st-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cl-kol-now { margin-top: 6px; font-weight: 700; color: #1d7a3a; }
+.cl-gem, .cl-terrn { white-space: nowrap; }
+.pcard .cl-comp { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.clgem { font-weight: 700; }
+
