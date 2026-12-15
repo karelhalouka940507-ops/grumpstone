@@ -4076,9 +4076,9 @@ function restHeal(p) {
   const loc = BY_ID[p.loc], b = p.hp;
   let how;
   if ((isSettlement(loc) && (S.abilities[loc.id] || []).includes('krcma')) || (isCloud() && (S.abilities[loc.id] || []).includes('lazne'))) { // v52 Lázně místo krčmy
-    if (p.gold >= 1) { p.gold -= 1; p.hp = MAX_HP; how = `v krčmě za 1Z – plné zdraví`; }
-    else { p.hp = Math.min(MAX_HP, p.hp + MAX_HP / 2); how = `v krčmě bez peněz – jen polovina`; }
-  } else { p.hp = Math.min(MAX_HP, p.hp + 1); how = isSettlement(loc) ? 'bez krčmy – jen 1 život' : 'v divočině – jen 1 život'; }
+    if (p.gold >= 1) { p.gold -= 1; p.hp = MAX_HP; how = isCloud() ? `v Lázních za 1Z – plné zdraví` : `v krčmě za 1Z – plné zdraví`; }
+    else { p.hp = Math.min(MAX_HP, p.hp + MAX_HP / 2); how = isCloud() ? `v Lázních bez peněz – jen polovina` : `v krčmě bez peněz – jen polovina`; }
+  } else { p.hp = Math.min(MAX_HP, p.hp + 1); how = isSettlement(loc) ? (isCloud() ? 'bez lázní – jen 1 život' : 'bez krčmy – jen 1 život') : 'v divočině – jen 1 život'; }
   addLog(`${p.name} odpočívá (Odpočinek, spotřebován 1 pochod) – ${loc.name}, ${how}: životy ${b} → ${p.hp}.`);
   return `😴 <b>Odpočinek</b> (${how}): životy ${b} → <b>${p.hp}</b>. Spotřebován 1 pochod.`;
 }
