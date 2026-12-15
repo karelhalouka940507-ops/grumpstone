@@ -907,3 +907,21 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 .cl58-cl { font-size: .72em; opacity: .85; }
 .cl58-swap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; padding: 5px 7px; background: #eef6ff; border: 1px solid #9cc0ef; border-radius: 8px; font-size: .9em; }
 .cl58-duel { margin-top: 6px; padding: 5px 7px; background: #fff1e6; border-left: 3px solid #d83a2e; border-radius: 4px; font-size: .9em; }
+/* v60 Oblačné město: karty oblačníků v Konkláve, názvy předmětů, karty předmětů/oblačníků v okně, směnárna oběma směry */
+.opts button.cl60-oc{display:inline-flex;flex-direction:column;align-items:center;width:calc(33.3% - 6px);min-width:88px;padding:4px 3px 5px;margin:3px;vertical-align:top;font-size:.72rem;line-height:1.15;text-align:center;white-space:normal}
+.opts button.cl60-oc .cl60-oc-img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:6px;margin-bottom:3px}
+.opts button.cl60-oc .cl60-oc-n{font-weight:700}
+.opts button.cl60-oc .cl60-oc-m{font-size:.66rem;opacity:.9}
+.opts button.cl60-oc .cl60-oc-p{font-size:.72rem;font-weight:700;color:#ffe08a}
+.opts button.cl60-oc.t-bojovy{border-color:#c0603a}.opts button.cl60-oc.race{border-color:#5d9b3a}.opts button.cl60-oc.t-magicky{border-color:#7a5bd0}.opts button.cl60-oc.t-lecitel{border-color:#3aa86b}.opts button.cl60-oc.t-diplomaticky{border-color:#d0a63a}
+.opts button.cl60-oc.clit-no{opacity:.6}
+.opts button.cl60-it{white-space:normal;text-align:left}
+.opts button.cl60-it .cl60-in{font-weight:700;text-decoration:underline dotted}
+.cl60-card img.full{width:100%;max-height:46vh;object-fit:contain;background:#1b1b2a}
+.cl60-card .icard-bonus b{color:#2f7a1f}
+.cl60-card.cl60-tier2 .icard-band{background:linear-gradient(90deg,#6a3fb0,#9b6be0)}
+.cl60-card.cl60-tier3 .icard-band{background:linear-gradient(90deg,#b08a1f,#e6c34a)}
+.cl60-ocard.t-bojovy .icard-band{background:linear-gradient(90deg,#8a3a22,#c0603a)}.cl60-ocard.t-magicky .icard-band{background:linear-gradient(90deg,#4a2f90,#7a5bd0)}.cl60-ocard.t-lecitel .icard-band{background:linear-gradient(90deg,#1f7046,#3aa86b)}.cl60-ocard.t-diplomaticky .icard-band{background:linear-gradient(90deg,#8f6b16,#d0a63a)}
+.cl58-swap .cl60-swapback{margin-left:4px}
+.cl-unit sup{font-size:.6em;margin-left:1px}
+.acard.sel:has(.opts button.cl60-oc),.acard.sel:has(.opts button.cl60-it){grid-column:1/-1} /* v60: otevřený obchod / Konkláve přes celou šířku */
