@@ -896,3 +896,14 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 .tb-team.turn-blue { outline: 2px solid #2f6fe0; } .tb-team.turn-red { outline: 2px solid #d83a2e; }
 .cl57-hb { font-weight: bold; padding: 0 4px; border-radius: 6px; }
 .cl57-hb.blue { color: #9cc0ff; } .cl57-hb.red { color: #ff9a90; }
+
+/* v58 Oblačné město: vlajky týmů, kulatá strážní věž, směnárna, souboj o území */
+.cl-terr-tok.cl58 { display: flex; align-items: center; gap: 2px; padding: 1px 3px; background: rgba(255,255,255,.9); border: 2px solid #888; border-radius: 12px; line-height: 1; height: auto; min-height: 22px; }
+.cl-terr-tok.cl58.blue { border-color: #2f6fe0 !important; box-shadow: 0 0 0 1px #fff, 0 1px 4px rgba(47,111,224,.6); }
+.cl-terr-tok.cl58.red { border-color: #d83a2e !important; box-shadow: 0 0 0 1px #fff, 0 1px 4px rgba(216,58,46,.6); }
+.cl-terr-tok.cl58 .cl58-flag { display: block; width: 20px; height: 20px; }
+.cl-terr-tok.cl58 .cl58-tower { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 2px solid #f3d27a; box-shadow: 0 0 0 1px #3a2a12; background: #cfe4ff; }
+.cl-terr-tok.cl58 i { font-style: normal; font-weight: 700; font-size: 11px; background: #3a2a12; color: #fff; border-radius: 8px; padding: 1px 4px; }
+.cl58-cl { font-size: .72em; opacity: .85; }
+.cl58-swap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; padding: 5px 7px; background: #eef6ff; border: 1px solid #9cc0ef; border-radius: 8px; font-size: .9em; }
+.cl58-duel { margin-top: 6px; padding: 5px 7px; background: #fff1e6; border-left: 3px solid #d83a2e; border-radius: 4px; font-size: .9em; }
