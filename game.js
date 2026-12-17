@@ -6781,6 +6781,56 @@ function clAiSwap(p) { if (!clShopAt(p.loc)) return false;
   if ((p.gems || 0) < 10) { const n = Math.floor((p.gold - 1) / CL54.GEM_GOLD); if (n >= 1) return !!clExchange(n); }
   if (p.gold < 1 && (p.gems || 0) >= 8 && p.hp <= 6) return !!clExchange(1, 'sell');
   return false; }
+
+// ===== v61 (Kája t1325u): zk. za splněný úkol karty (i na místě, 1. etapa NPC úkolu) · zk. za zabitého nepřátelského oblačníka / zbořenou věž · strážní věž za 4 💎 =====
+const CL61 = { VEZ_GEM: 4, NPC_LEG1_XP: true, QUEST_XP_MIN: 3, KILL_XP: { 1: 2, 2: 3 }, TOWER_XP: 3 }; // k doladění (viz NOTES # v61)
+CL54.VEZ_GEM = CL61.VEZ_GEM;
+ABILITIES.clvez.text = ABILITIES.clvez.text.replace('za 2 💎 postav', 'za ' + CL54.VEZ_GEM + ' 💎 postav');
+// ---------- úkoly ----------
+const _clCompleteQuests61 = clCompleteQuests;
+clCompleteQuests = function (p) {
+  const here = (p.quests || []).filter(q => q.target === p.loc); if (!here.length) return '';
+  return here.map(q => { const c = CL_NPC_BY[q.cl];
+    if (c && CL61.NPC_LEG1_XP && q.leg !== 2 && c.gv && BY_ID[c.gv] && c.gv !== p.loc) { // 1. etapa: úkol na místě splněn → zk. hned
+      q.leg = 2; q.target = c.gv; q.goal = '✅ ' + c.name + ' – zpět pro odměnu'; q.cl61xp = 1;
+      const xu = addXp(p, CL59.NPC_XP);
+      addLog('🎯 ' + p.name + ' splnil na místě úkol pro ' + c.name + ' (' + BY_ID[p.loc].name + '): +' + CL59.NPC_XP + ' ⭐ zk. – teď se vrací za zadavatelem na ' + BY_ID[c.gv].name + ' pro odměnu.', true);
+      return '<div class="quest-done">🎯 <b>Úkol na místě splněn:</b> ' + (q.task || '') + ' <small>(' + c.name + ')</small><br>⭐ Za splněný úkol <b>+' + CL59.NPC_XP + ' zk.</b>' + xu + '<br>Teď se vrať za zadavatelem na <b>' + BY_ID[c.gv].name + '</b> – tam dostaneš odměnu.</div>'; }
+    if (c && q.cl61xp) { // 2. etapa: zk. už byly na místě, tady jen odměna
+      p.quests = p.quests.filter(x => x !== q);
+      const rep = CL54.NPC_REP, gbN = clRange(CL59.NPC_GB), gemN = CL60.NPC_GEM, goldN = CL60.NPC_GOLD;
+      p.rep = Math.min(100, (p.rep || 0) + rep); p.gold += goldN; p.gems = (p.gems || 0) + gemN; addGp(p, gbN); p.qdone = (p.qdone || 0) + 1;
+      const gainTxt = ['+' + rep + ' % reputace', '+' + goldN + ' 🪙', '+' + gemN + ' 💎', '+' + gbN + ' 🔷 GB'];
+      addLog('✅ ' + p.name + ' dokončil úkol pro ' + c.name + ': ' + gainTxt.join(', ') + ' (zk. už dostal na místě úkolu).', true);
+      return '<div class="quest-done">✅ <b>Úkol dokončen – ' + c.name + '</b><br><small>' + c.done + '</small><br>Odměna: <b>' + gainTxt.join(' · ') + '</b> <small>(+' + CL59.NPC_XP + ' ⭐ zk. už za splnění úkolu na místě)</small></div>'; }
+    if (!c) { const r = q.reward || {}; if (!(r.xp > 0)) q.reward = Object.assign({}, r, { xp: CL61.QUEST_XP_MIN }); } // každá úkolová karta dá aspoň zk.
+    return _clCompleteQuests61(p);
+  }).join('');
+};
+// ---------- boj o území: zk. za zabitého oblačníka a zbořenou věž ----------
+const _clFinishFight61 = clFinishFight;
+clFinishFight = function () {
+  const C = S.combat, K = C && C.cl, t = K && clTerr(K.loc), p = cur();
+  const won = !!(C && C.F && C.F.result === 'win' && t);
+  const u = won && K.kind === 'unit' ? (t.def || []).find(x => x.uid === K.uid) : null;
+  _clFinishFight61();
+  if (!won || !C.cl) return;
+  let xp = 0, what = '';
+  if (K.kind === 'unit') { if (!u) return; const tier = u.tier === 1 ? 1 : 2; xp = CL61.KILL_XP[tier]; what = 'zabití oblačníka ' + u.n + ' (' + tier + '. stupeň)'; }
+  else { if (t.tower) return; xp = CL61.TOWER_XP; what = 'zboření strážní věže'; }
+  if (!(xp > 0)) return;
+  const xu = addXp(p, xp);
+  addLog('⭐ ' + p.name + ': +' + xp + ' zk. za ' + what + '.');
+  C.summary = (C.summary || '') + '<br>⭐ Za ' + what + ': <b>+' + xp + ' zk.</b>' + xu;
+};
+// ---------- AI: šetří na věž za 4 💎 ----------
+const clAiTowerSave = p => clUntowered(p) > 0 ? CL54.VEZ_GEM : 0;
+const _clAiRecruit61 = clAiRecruit;
+clAiRecruit = function (p) { const o = _clAiRecruit61(p); if (!o) return o; const c = CL60_OC_BY[o]; const price = c ? clCardPrice(c) : 0;
+  return (p.gems || 0) - price >= clAiTowerSave(p) ? o : null; };
+const _clAiShop61 = clAiShop;
+clAiShop = function (p, aid) { const s = _clAiShop61(p, aid); if (!s || /^gb:/.test(s.opt)) return s; const it = CL_ITEM_BY[s.opt];
+  return it && (p.gems || 0) - CL_TIER[it.t].gem < clAiTowerSave(p) ? null : s; };
 // ===== CLOUD v52 END =====
 
 // ---------- OVLÁDÁNÍ ----------
@@ -6825,6 +6875,6 @@ bind(); initTitle();
 window.GS = { get NET() { return NET; }, fzTune, fzScale, fzBossGb, iceSummon, iceSummonAll, fzBuffEnd, milLocs, guildWhy, knightBonus, mrakVisit, gulSupport, guildKnight, knightsOf, knightDice, knightSt, aiKnightVal, aiFzLocValue, fzMilGoal, fzVillageBlock, evPool, KNIGHT_BY_ID, KNIGHTS, ICE_BOSSES, FZ_EVENTS, get GUL() { return GUL; }, get FZ() { return { FZ_DEF_CAP, FZ_FINAL_ROUND, FZ_SHIELD_ABS, FZ_KNIGHT_HELP, FZ_FIN_MAX, FZ_SCALE, FZ_USES, GUILD_COST, ICE_CUT }; }, netLobbyBroadcast: () => netLobbyBroadcast(), fzSetupWhy, giveReward, REW_OK, addGp: (p, n) => addGp(p, n), ownedBy, pvpBlock, netLobbyData: () => netLobbyData(), save, npcText, isFrozen, fzShipsOn, fzNextShip, gulLoc, gulNear, fzFrozenAt, fzWarm, gulRoundEnd, gulFinalStart, giveGift: (...a) => giveGift(...a), giveWhy, openGive, fzRollSides, fzSideSet, fzSideLock, fzCold, aiGive, fzTeamGb, openFzRules, GUL, GMODES, FZ_FINAL_ROUND, FZ_STEPS, baseSteps, setGType, passTurn: () => passTurn(), advanceTurn: () => advanceTurn(), stay: () => stay(), get Juice() { return window.Juice; }, pawnSpot, renderHeroPawns, MAP_W, MAP_H, renderCombat, openCombat, charmOn, charmTgt, charmMage, ctrlIdx, charmTargets, charmEnd: () => charmEnd(), CHARM_TYPES, buyTitle: v => buyTitle(v), inBed, claimsNow, claimAt, claimHit, titleCan, titleElig, titleOwners, orcAct: (k, a, b) => orcAct(k, a, b), isIntVoter, isChaVoter, isTank, isMageR, isDipl, isChaCardHero, isBojVoter, bratBonus, BOJ_VOTE, heroSex, FEMALE, chaChatterOn, syncChaTalk, INT_VOTE, CHA_VOTE, orcVote: (s, v) => orcVote(s, v), orcMajority, forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), drawNpc, NPC_SEQ: { after: 138, id: 143, p: 0.5 }, NPC_SEQS, NPC_LOC_P, npcLocFits, flyTo: id => flyTo(id), flyWhy, isFlyer, flyReady, flyLeft, flyLabel, FLY_CD, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, shopPx, bardOff, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
 Object.assign(window.GS, { fzVote, fzTieRoll, fzVoteCheck, fzVoteReset, fzTally, colorImg, setupImg, fzIsleSail, FZ_ISLE_PRICE, WHEEL, WHEEL_ANG, wheelStart, wheelSpin, wheelAct: (...a) => wheelAct(...a), wheelSeatOk, wheelActor, wheelForce, wheelRoundStart, wheelQuestVisit, wheelRoadBlock, wheelNoFire, wheelCold, wheelSkip, wheelCut, wheelStat, mainStatOf, wheelQuestCut, wheelOn, wheelAnimating, renderWheel, forceWheel: k => { FORCE_WHEEL = k; }, setWheelAnim: ms => { WHEEL_ANIM = ms; }, aiWheel, WHEEL_HUNT_CUT, WHEEL_HUNT_GB }); // v40
 Object.assign(window.GS, { CL59, clXpNeed, charmStart, clRenderOffer, CL58, clExchange: (...a) => clExchange(...a), clShopAt, clTeamClaimed, clUntowered, clDuelBlockers, clDuelWhy, clPvpBlock, clMarketOpts, clBuyWhy, clTextSwap, CL_NO_SEARCH, pvpBlock, startPvp, CL54, CL_UT, CL_UPOR, CL_US, CL_TS, clTerr, clTeamCount, clTeamOf, clStation: (...a) => clStation(...a), clStartAttack, clTerrWin, clComp, clMakeUnit, clDefNext, clGbWhy, clMine, clDefended, clRoundIncome, clItemFits, clAt, CL_MOUNT_SKIN, isCloud, maxPl, CL_ISLES, CL_BRIDGES, CL_NAMED, CL_NPC, CL_NPC_BY, CL_NPC_CARDS, CL_ITEMS, CL_ITEM_BY, CL_TIER, CL_RULES, CL_UNIQ, CL_UNAME, CL_START, clBuyWhy, clLevel, clItemStat, clItems, clQuestTargets, clUniqAt, clUniqOf, applyMap, ensureMap, COLORS, PLACES, NPC_BY_ID, get mapMode() { return mapMode; } }); Object.defineProperty(window.GS, 'MAP_W', { get: () => MAP_W }); Object.defineProperty(window.GS, 'MAP_H', { get: () => MAP_H }); // v52 Oblačné město na klasickém enginu
-Object.assign(window.GS, { CL60, CL60_OC, CL60_OC_BY, CL60_SEARCH, clCounts, clFights, clUSt, clUMax, clCardPrice, clKonklaveWhy, clShopItems, clMarketOpts, clMarketReq, clCardModal, clItemCardHTML, clOcCardHTML, clPickSearch, clSearchW, clSearchItems, clNeedGuard, clNotCounting, clAiRecruit, clAiFree, clAiShop, clAiSwap, clAiLocValue, clGenericDone, STATUS, startTurnStatus, addStatus }); // v60
+Object.assign(window.GS, { CL61, CL60, CL60_OC, CL60_OC_BY, CL60_SEARCH, clCounts, clFights, clUSt, clUMax, clCardPrice, clKonklaveWhy, clShopItems, clMarketOpts, clMarketReq, clCardModal, clItemCardHTML, clOcCardHTML, clPickSearch, clSearchW, clSearchItems, clNeedGuard, clNotCounting, clAiRecruit, clAiFree, clAiShop, clAiSwap, clAiLocValue, clGenericDone, STATUS, startTurnStatus, addStatus }); // v60
 Object.assign(window.GS, { sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
 })();
