@@ -1500,10 +1500,63 @@ function loadSave() { try { const s = JSON.parse(localStorage.getItem('grumpston
 // ---------- OBRAZOVKY ----------
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
 
+// ---------- v62: ÚVODNÍ PŘEDFILM ----------
+// Po kliknutí na „Začít hru“ se přes celou obrazovku přehraje assets/intro.mp4; „Přeskočit ⏭“, Escape, konec videa nebo chyba načtení → normální výběr hry.
+const INTRO_SRC = 'assets/intro.mp4';
+let introOpen = false;
+function introWanted() { // automatické testy (Playwright, navigator.webdriver) předfilm přeskakují; ?intro=1 ho vynutí, ?nointro=1 vypne
+  if (!$('intro-overlay')) return false;
+  try { const q = new URLSearchParams(location.search); if (q.get('intro') === '1') return true; if (q.get('nointro') === '1') return false; } catch (e) {}
+  return !navigator.webdriver;
+}
+function introFinish() {
+  if (!introOpen) return; introOpen = false;
+  const ov = $('intro-overlay'), v = $('intro-video');
+  try { v.pause(); } catch (e) {}
+  try { v.currentTime = 0; } catch (e) {}
+  try { v.removeAttribute('src'); v.load(); } catch (e) {}
+  ov.classList.add('hidden'); ov.setAttribute('aria-hidden', 'true');
+  document.removeEventListener('keydown', introKey, true);
+  try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {}
+  initSetup(); show('screen-setup');
+}
+function introKey(e) { if (introOpen && (e.key === 'Escape' || e.key === 'Esc')) { e.preventDefault(); e.stopPropagation(); introFinish(); } }
+function introStart() {
+  if (!introWanted()) { initSetup(); show('screen-setup'); return; }
+  const ov = $('intro-overlay'), v = $('intro-video'), play = $('intro-play'), snd = $('intro-sound');
+  introOpen = true;
+  play.classList.add('hidden'); snd.classList.add('hidden');
+  ov.classList.remove('hidden'); ov.setAttribute('aria-hidden', 'false');
+  document.addEventListener('keydown', introKey, true);
+  v.muted = false; v.src = INTRO_SRC;
+  const tryPlay = () => {
+    let pr; try { pr = v.play(); } catch (e) { pr = Promise.reject(e); }
+    if (!pr || !pr.then) return;
+    pr.catch(() => { // zvuk/autoplay zablokován → zkusit bez zvuku + nabídnout zapnutí zvuku; jinak tlačítko Přehrát
+      if (!introOpen) return;
+      v.muted = true;
+      let p2; try { p2 = v.play(); } catch (e) { p2 = Promise.reject(e); }
+      Promise.resolve(p2).then(() => { if (introOpen) snd.classList.remove('hidden'); })
+        .catch(() => { if (introOpen) { v.muted = false; play.classList.remove('hidden'); } });
+    });
+  };
+  tryPlay();
+  try { play.focus({ preventScroll: true }); } catch (e) {}
+}
+(function introInit() {
+  const ov = $('intro-overlay'); if (!ov) return;
+  const v = $('intro-video');
+  $('intro-skip').onclick = e => { e.stopPropagation(); introFinish(); };
+  $('intro-play').onclick = e => { e.stopPropagation(); $('intro-play').classList.add('hidden'); v.muted = false; try { const p = v.play(); if (p && p.catch) p.catch(() => { if (introOpen) $('intro-play').classList.remove('hidden'); }); } catch (er) {} };
+  $('intro-sound').onclick = e => { e.stopPropagation(); v.muted = false; $('intro-sound').classList.add('hidden'); };
+  v.addEventListener('ended', introFinish);
+  v.addEventListener('error', () => { if (introOpen) introFinish(); });
+})();
+
 function initTitle() {
   $('title-img').src = ASSETS.title;
   $('btn-continue').classList.toggle('hidden', !loadSave());
-  $('btn-start').onclick = () => { initSetup(); show('screen-setup'); };
+  $('btn-start').onclick = () => { introStart(); }; // v62: nejdřív úvodní předfilm, pak výběr hry
   $('btn-continue').onclick = () => { S = loadSave(); if (S) startGame(); };
   const gs = netLoadGuest(), rj = $('btn-rejoin');
   if (rj) { rj.classList.toggle('hidden', !(gs && gs.code && gs.token)); if (gs) rj.textContent = `🌐 Zpět do online hry ${gs.code}`;

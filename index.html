@@ -250,6 +250,14 @@
   </div>
 </section>
 
+<!-- v62: ÚVODNÍ PŘEDFILM (po kliknutí na „Začít hru“) -->
+<div id="intro-overlay" class="hidden" aria-hidden="true">
+  <video id="intro-video" playsinline webkit-playsinline preload="none"></video>
+  <button id="intro-play" class="intro-play hidden" type="button">▶ Přehrát</button>
+  <button id="intro-sound" class="intro-sound hidden" type="button">🔊 Zapnout zvuk</button>
+  <button id="intro-skip" class="intro-skip" type="button">Přeskočit ⏭</button>
+</div>
+
 <script src="peerjs.min.js"></script>
 <script src="net_config.js"></script>
 <script src="pwa.js"></script>
