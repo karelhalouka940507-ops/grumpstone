@@ -6111,6 +6111,17 @@ Object.assign(CL_QMETA, {
   tiberiuspevny: { gv: 'c31', tgt: 'random', tn: "místo s klidným vzduchem", rw: {rep: [5, 8], gem: [1, 2]}, fail: {hp: -1} },
   aureliamlzna: { gv: 'c35', tgt: 'random', tn: "vzácná bylinka", rw: {rep: [5, 8], gem: [1, 2]}, fail: {hp: -1} },
   cassianvetrosecny: { gv: 'c37', tgt: 'random', tn: "způsob, jak pomoci zvířatům", rw: {rep: [5, 8], gem: [1, 2]}, fail: {hp: -1} } });
+// v63: nová NPC karta Rytíř Pred z Bittu (jen Oblačné město; texty doslova z karty, včetně překlepů)
+CL_NPC.push(
+  { id: "rytirpredzbittu", name: "Rytíř Pred z Bittu", img: 'assets/cloud/npc_rytirpredzbittu.webp', por: 'assets/cloud/npc_rytirpredzbittu_p.webp',
+    quote: "„Právě jsem dorazil porazit oblačníka Hektoria , aby každé věiděl, kdo je tady nej. Jenže ten dracan se schovámej za hradbama pod sukní svý starý. Pojď se mnou tvář před hradby jeho jméno, ať ho vyprovokujem.“",
+    q: { A: { good: "Hektorius je vyprovokován a vyjde před hradby. Čeká tě čestný souboj, který vstoupí do legend.", bad: "Hektorius odmítne vyjít a schová se ještě hlouběji. Lidé se ti smějí i za zády." },
+      B: { good: "Tvůj výzva je tak ostrá, že i jeho matka zrudne. Hektorius vyleze, aby bránil svou čest.", bad: "Přeháníš to a urazíš jeho matku. Stráže tě zatknou a odnese tě buřičková klec." },
+      C: { good: "Slož báseň, která rozezvučí celé náměstí a Hektoriovo jméno zní z každých úst.", bad: "Báseň je tak špatná, že i vítr pláče. Oblačníci tě vypískají z náměstí." } },
+    qt: { A: "Hrdinský úkol", B: "Provokační úkol", C: "Proslulý úkol" },
+    done: "Ať už Hektorius vyjde, nebo ne, Rytíř Před z Bittu zůstane nejhlasitější postavou dne. Sláva, respekt... a možná i pár modřin." });
+Object.assign(CL_QMETA, {
+  rytirpredzbittu: { gv: 'c15', tgt: 'random', tn: "Hektorius před hradbami", rw: {rep: [5, 8], gem: [1, 2]}, fail: {hp: -1} } });
 CL_NPC.forEach(c => Object.assign(c, CL_QMETA[c.id]));
 const CL_NPC_BY = {}; CL_NPC.forEach(c => { CL_NPC_BY[c.id] = c; });
 // v49 předměty Obchodu (cloud_raw/v5/10–20; generováno z items49.json): t = stupeň (1 = +1, 2 = fialové +2, 3 = žluté legendární), cp = pro koho (T tank, B bojovník, M mág, D diplomat), lea = kožené (tankům poloviční bonus)
