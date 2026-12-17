@@ -937,3 +937,33 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 .intro-sound{left:max(14px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));font-size:16px;padding:10px 18px}
 .intro-play.hidden,.intro-sound.hidden{display:none}
 @media (max-width:480px){.intro-skip{min-width:120px;min-height:46px;font-size:16px;padding:9px 16px}}
+
+/* v64 Kasárna */
+.kasarna-modal{position:fixed;inset:0;z-index:1600;background:rgba(10,7,4,.82);display:flex;align-items:center;justify-content:center;padding:12px}
+.kasarna-sheet{width:min(920px,96vw);max-height:92vh;overflow:auto;background:linear-gradient(#261c12,#17110b);border:2px solid #c89d4c;border-radius:14px;padding:14px;color:#f5e7c8;box-shadow:0 12px 40px rgba(0,0,0,.75)}
+.kasarna-head{display:flex;gap:14px;align-items:center;margin-bottom:10px}
+.kasarna-banner{width:130px;height:130px;border-radius:10px;object-fit:cover;border:2px solid #d4aa5a;flex-shrink:0}
+.kasarna-title{font-size:20px;font-weight:800;color:#ffe08a;margin-bottom:4px}
+.kasarna-sub{font-size:13px;line-height:1.4;color:#e8d8b5}
+.kasarna-cur{color:#ffd066}
+.kasarna-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.kasarna-tabs .ktab.on{background:#a5731e;color:#fff;border-color:#ffd76e}
+.kasarna-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.kasarna-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kasarna-head{flex-direction:column;text-align:center}}
+.merc-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:10px;border:2px solid #59442a;background:#1e160e;color:#f5e7c8;cursor:pointer;text-align:center;transition:transform .12s,border-color .12s}
+.merc-card:hover{transform:translateY(-2px);border-color:#d4aa5a}
+.merc-card.sel{border-color:#ffd76e;background:#332411;box-shadow:0 0 14px rgba(255,215,110,.4)}
+.merc-card.alch{border-color:#5eb86e}
+.merc-card.alch.sel{border-color:#7dff93;box-shadow:0 0 14px rgba(125,255,147,.45)}
+.merc-card img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:top;border-radius:8px;background:#110c07}
+.merc-n{font-weight:800;font-size:14px;color:#ffe6a8}
+.merc-t{font-size:11px;color:#d6c39a}
+.merc-s{font-size:11px;font-weight:700;color:#9ee6ff}
+.merc-card.alch .merc-s{color:#8dff9e}
+.kasarna-act{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+.pc-merc{display:inline-flex;align-items:center;gap:4px;background:#2f2210;border:1px solid #d4aa5a;border-radius:6px;padding:0 5px;color:#ffe9a8;font-size:12px;font-weight:700}
+.merc-mini{width:16px;height:16px;border-radius:3px;object-fit:cover}
+.merc-hired{display:flex;align-items:center;gap:10px}
+.merc-hired img{width:64px;height:64px;border-radius:8px;object-fit:cover;border:2px solid #d4aa5a}
+.cb-merc{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0;padding:3px 8px;border-radius:7px;background:#2e2110;border:1px solid #d4aa5a;font-size:12px;color:#ffe9a8}
+.cb-merc img{width:26px;height:26px;border-radius:5px;object-fit:cover}

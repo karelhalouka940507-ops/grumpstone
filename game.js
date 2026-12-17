@@ -5,7 +5,7 @@
 // ---------- ASSETY (při sestavení jednosouborové verze se nahradí base64) ----------
 const ASSETS = {
   title: 'assets/title.jpg', map: 'assets/map.jpg', map_frozen: 'assets/map_frozen.jpg',
-  krcma: 'assets/t_krcma.jpg', gilda: 'assets/t_gilda.webp', pomluvy: 'assets/t_pomluvy.jpg', zabrat: 'assets/t_zabrat.jpg', uhranuti: 'assets/t_uhranuti.jpg', kovarna: 'assets/t_kovarna.jpg', trziste: 'assets/t_trziste.jpg',
+  krcma: 'assets/t_krcma.jpg', gilda: 'assets/t_gilda.webp', kasarna: 'assets/kasarna/kasarna_banner.webp', pomluvy: 'assets/t_pomluvy.jpg', zabrat: 'assets/t_zabrat.jpg', uhranuti: 'assets/t_uhranuti.jpg', kovarna: 'assets/t_kovarna.jpg', trziste: 'assets/t_trziste.jpg',
   arena: 'assets/t_arena.jpg', zpoved: 'assets/t_zpoved.jpg', mucirna: 'assets/t_mucirna.jpg',
   knihovna: 'assets/t_knihovna.jpg', alchymista: 'assets/t_alchymista.jpg',
   prace2: 'assets/t_prace2.jpg', sutiny: 'assets/events/popel_trosky.jpg', pulec: 'assets/events/pulec_t.jpg', prace3: 'assets/t_prace3.jpg', mount: 'assets/t_mount.jpg',
@@ -174,7 +174,10 @@ function givePotion(p) { if ((p.potions || 0) < POTION_MAX) { p.potions = (p.pot
 // Krok navíc s mountem neplatí v tahu, kdy je hrdina zdržen: vynucený odpočinek po 0 životech, Prokletí nebo nezdar (mlha).
 // Dobrovolný odpočinek (např. v krčmě) je akce lokace – krok navíc platí.
 const baseSteps = () => isFrozen() ? FZ_STEPS : STEPS; // v38 Zmrzlej kraj: 3 pochody
-const stepsOf = p => isGrumpy(p) ? 1 : Math.max(1, baseSteps() + (hasMount(p) && !(S && S.noMount && S.players && p === cur()) ? (isCloud() ? 2 : 1) : 0) + (luckyFor(p) ? 1 : 0) - (p && S && p.fleeLose === S.round ? 1 : 0) + (S && orcFx('spal_jako_dudek') ? 1 : 0) - (p && S && orcFx('orci_valka') && orcFx('orci_valka').who.includes(S.players.indexOf(p)) ? 1 : 0) - (p && S && orcFx('orci_sarvatka') && (orcFx('orci_sarvatka').who || []).includes(S.players.indexOf(p)) ? 1 : 0) - (p && S && orcFx('orkove_za_humny') && (orcFx('orkove_za_humny').who || []).includes(S.players.indexOf(p)) ? 1 : 0) + (p && bratBonus(p) === 'march' ? 1 : 0)); // v27 Anchelus: po útěku o 1 pochod méně; v29 orčí karty
+const isMordraga = p => !!p && p.hero === 'mordraga'; // v64 Mordraga: 3 pochody, každé 3. kolo unavená (2 pochody)
+const mordTired = p => isMordraga(p) && !!(S && S.round && S.round % 3 === 0);
+const mordBadge = p => mordTired(p) ? ' · <span class="pc-ev bad" title="Mordraga je unavená – každé 3. kolo může udělat jen 2 pochody">🐴💤 Unavená (2 pochody)</span>' : '';
+const stepsOf = p => isGrumpy(p) ? 1 : Math.max(1, baseSteps() + (hasMount(p) && !(S && S.noMount && S.players && p === cur()) ? (isMordraga(p) ? ((mordTired(p) ? 2 : 3) - baseSteps()) : (isCloud() ? 2 : 1)) : 0) + (luckyFor(p) ? 1 : 0) - (p && S && p.fleeLose === S.round ? 1 : 0) + (S && orcFx('spal_jako_dudek') ? 1 : 0) - (p && S && orcFx('orci_valka') && orcFx('orci_valka').who.includes(S.players.indexOf(p)) ? 1 : 0) - (p && S && orcFx('orci_sarvatka') && (orcFx('orci_sarvatka').who || []).includes(S.players.indexOf(p)) ? 1 : 0) - (p && S && orcFx('orkove_za_humny') && (orcFx('orkove_za_humny').who || []).includes(S.players.indexOf(p)) ? 1 : 0) + (p && bratBonus(p) === 'march' ? 1 : 0)); // v27 Anchelus + v64 Mordraga
 const MAXST = () => S && S.charm ? CHARM_STEPS : stepsOf(S && S.players ? cur() : null); // v32 Uhranutí: 3 pochody
 const isMountStep = p => hasMount(p) && S.steps > baseSteps();
 // v25 Kája: s mountem (3 pochody) smí hrdina za kolo vyhodnotit celkem 2 akce lokací – kdekoli ze 3 lokací, tedy i až na konci 3. pochodu,
@@ -226,7 +229,7 @@ const HEROES = [
   { id: 'goro', sex: 'm', name: 'Goro Whiterock', cls: 'Tank', ic: '👊', al: 'CE', desc: 'Tank. Albínský ork – brutální navždy.',
     motto: '„Krev neurčuje, kým člověk – nebo ork – skutečně je.“',
     lore: 'Goro se narodil jako albín do Krvežíznivého kmene Drápů, kde byla jeho odlišnost považována za prokletí. Jeho bílá kůže a rudé oči připomínaly orkům ducha člověka uvězněného v těle jejich vlastního druhu. Od prvního dne byl terčem nenávisti, ponižování a krutosti. Ostatní orkové ho mlátili, plivali na něj a nejednou se ho pokusili zabít. Goro se však odmítal poddat. Každou ránu si zapamatoval a každou urážku proměnil v další důvod, proč zesílit.|Postupem času se z něj stal jeden z nejnebezpečnějších bojovníků kmene. Byl rychlejší, zuřivější a chladnokrevnější než ostatní. Jeho bílá postava se na bojišti pohybovala jako přízrak a rudé oči naháněly strach i těm, kteří ho kdysi šikanovali. Přesto mu nikdy nebylo dovoleno stát se skutečným členem kmene. Pro Drápy byl stále jen prokletým albínem, kterého využívali, když potřebovali někoho, kdo se nebojí zemřít.|Zlom přišel jednoho dne, kdy mu náčelník přikázal zabít zajatou lidskou holčičku. Goro se na dítě podíval a odmítl. V tu chvíli pochopil, že se stal přesně tím monstrem, které z něj ostatní chtěli vytvořit. Kmen jeho neposlušnost potrestal veřejným zbičováním a vypálením znamení odpadlíka na hrudi. Když ho pak chtěli vyhnat do divočiny, Goro se postavil svému otci, bývalému náčelníkovi, který ho celý život nenáviděl.|Jejich souboj byl krátký a krvavý. Goro svého otce zabil a jako trofej si odnesl jeho kostěnou přilbu. Ne jako symbol vítězství, ale jako připomínku všeho, co mu jeho vlastní krev způsobila.|Od té doby putuje světem sám. Stal se žoldákem, lovcem a postrachem těch, kteří si myslí, že mohou beztrestně ubližovat slabším. Jeho bílá kůže je často potřísněná krví a jeho rudé oči nikdy nepřestávají hledat dalšího nepřítele. Goro sbírá staré orkské artefakty a sílu, protože jednoho dne se chce vrátit do země Krvežíznivých Drápů. Nechce se vrátit jako jejich syn ani jako jejich bratr. Chce se vrátit jako jejich nejhorší noční můra.|Přesto v něm zůstala jediná hranice, kterou nikdy nepřekročí. Nikdy nezabije dítě ani bezmocného. Je to jediná věc, kterou mu jeho kmen nedokázal vzít. Goro ví, že je brutální, krutý a plný nenávisti. Ví, že se v něm skrývá monstrum. Ale dokud dokáže ušetřit někoho, kdo se nemůže bránit, věří, že ještě není úplně ztracen.|A tak kráčí dál. Osamělý albínský ork, kterého vlastní lid zavrhl, ale který se nikdy nepřestal snažit dokázat, že krev neurčuje, kým člověk – nebo ork – skutečně je.'.split('|') },
-  { id: 'mordraga', sex: 'f', female: true, name: 'Mordraga', cls: 'Tank (kentaurka)', ic: '🐴', al: 'CE', alName: 'Chaoticky zlá', desc: 'Tank. Bývalá hraběnka, která v močálu vypila zásobu lektvarů od nejhorších alchymistů a vynořila se jako obří vrásčitá kentaurka.',
+  { id: 'mordraga', sex: 'f', female: true, name: 'Mordraga', cls: 'Tank (kentaurka)', ic: '🐴', al: 'CE', alName: 'Chaoticky zlá', desc: 'Tank. Bývalá hraběnka, která v močálu vypila zásobu lektvarů od nejhorších alchymistů a vynořila se jako obří vrásčitá kentaurka. 3 pochody (každé 3. kolo unavená – jen 2 pochody).',
     motto: '„Krása pomíjí. Ošklivost je věčná.“', lore: 'Jenže Mordraga měla jednu drobnou slabost. Nikdy nikam nechodila bez zásoby lektvarů od těch nejhorších alchymistů v království. Jejich sloučeniny dokázaly způsobit nepředstavitelná muka, ale také propůjčovaly prazvláštní schopnosti. Někteří nešťastníci po jejich požití levitovali, jiným při tom šlehal z pozadí oheň. Mordraga měla z podobných vedlejších účinků menší obavy než z bahna, které jí právě plnilo ústa.|Z posledních sil sáhla do svého pihovatého výstřihu a vytáhla první lahvičku. Vypila ji. Potom druhou. A třetí. A další a další…|Pak se propadla pod bahno a do rána byl klid.|Alespoň dočasný.|Následující noc už lesem duněla kopyta. Z močálu se totiž vynořilo něco, co bylo ještě odpornější než původní hraběnka. Mohutná, vrásčitá kentaurka s šedým drdolem, ostrým nosem a tělem, které jako by samo odporovalo přírodním zákonům.|Od té doby se lesem nese její hrůzný smích. Když nějakého nešťastníka rozdupe na kaši, obvykle si ještě upraví drdol a zkontroluje svůj odraz v kaluži.|Mordraga totiž nezemřela. Jen se stala ještě méně snesitelnou.'.split('|') },
   { id: 'houbik', sex: 'm', name: 'Houbík', cls: 'Mág (toxická kouzla)', ic: '🍄', al: 'TN', alName: 'Pravý neutrál', desc: 'Mág. Němý poutník s kloboukem muchomůrky a brněním z kůry. Toxická kouzla, spory a podhoubí – obchoduje se všemi a smí na obě lodě.',
     motto: '„…“ (Houbík nemluví. Houbík roste.)', lore: 'Nikdo neví, jak se doopravdy jmenuje. Nikdo ho nikdy neslyšel promluvit. Jméno Houbík mu daly děti, které si hrály v lese a jednoho rána našly pod smrky muchomůrku velkou jako deštník. Muchomůrka se na ně podívala dvěma žlutě svítícíma očima a pomalu odkráčela.|Od té doby Houbík chodí krajinou. Tiše, trpělivě, v brnění z kůry a spadaného listí. Obchoduje s každým, kdo se nebojí – elfové, piráti, skřeti, jemu je to jedno. Platí se u něj sušenými hříbky, lesní jahody bere jako zálohu.|Houbík není zlý. Chodí kolem mraveniště po špičkách, zalévá zvadlé kapradí a každý večer navštěvuje svou oblíbenou rodinku koroptví. Táta koroptev, máma koroptev a jedenáct koroptvíčat. Počítá je. Pokaždé.|Jednou na podzim jich bylo jen deset.|Pytláka našli až na jaře. Seděl opřený o pařez, z uší mu rašily václavky a vnitřnosti měl prorostlé podhoubím tak důkladně, že z něj houbaři ještě dva roky sbírali bedly. V krku měl nacpané šišky. Smrkové. Pečlivě vybrané.|Koroptve jsou od té doby v kraji nejbezpečnějšími ptáky. A pytláci si na houby raději chodí do obchodu.'.split('|') },
@@ -253,7 +256,7 @@ const HEROES = [
     lore: 'Igiorio byl kdysi opravdový dobrák. Malý starý čaroděj, který chodíval po vesnicích a zdarma léčil nemoci, zaháněl kobylky a dokonce jednou proměnil celou řepnou poličku v hotovou polévku, když vesničané neměli co jíst. Lidé ho zbožňovali. Říkali mu „Strýček Igiorio“ a dávali mu jablečný mošt a sušenky.|To bylo před 328 lety.|Teď už je Igiorio tak starý, že si občas nepamatuje, jestli ještě žije, nebo jestli je to jen další z jeho halucinací. Jeho kouzla jsou pořád extrémně silná… jenže jeho mozek už funguje jako rozbitá ruleta v zaplaveném kasinu.|<b>Typický den Igioria</b>|Přijde do vesnice, kde ho někdo zavolal, protože „tam ten čaroděj zase něco provedl“. Igiorio se postaví doprostřed náměstí, zamžourá, zamumlá si něco o „té zatracené artritidě v prstech“ a spustí kouzlo.|Chtěl vyléčit starého farmáře z bolesti zad → farmář se proměnil v obrovské tlusté střevo, které teď leží uprostřed náměstí a tiše bublá.|Chtěl teleportovat zuřivého válečníka, který na něj tasil meč → místo toho mu narostly další dvě svalnaté paže přímo z ramen. Válečník teď vypadá jako obří pavouk a zuřivě řve, zatímco se snaží všema čtyřma rukama seškrábat Igioria ze stromu.|Když se Igiorio lekne a chce rychle teleportovat pryč → „jen“ vypálí celou vesnici kolem sebe v krásném zeleno-fialovém ohni. Pak se omlouvá: „No… aspoň máte teď hezké výhledy na spáleniště.“|Jednou se pokusil vyčarovat si jen šálek čaje. Výsledek? V celém okolí 300 metrů se na tři dny spustil déšť z živých slepic.|Přestože je naprosto senilní, když se mu náhodou podaří soustředit (což se stane tak jednou za deset let), dokáže kouzla, ze kterých by i nejlepší mágové kontinentu dostali husí kůži. Pak na chvíli zvážní, podívá se do dálky a řekne tiše:|„Býval jsem dobrý člověk… myslím. Nebo to byl jen sen? No, každopádně… chceš čaj?“|A pak zase někomu omylem naroste ocas.'.split('|') },
   { id: 'laurencio', sex: 'm', name: 'Laurencio Fešák z Fešákova', cls: 'Diplomat (bard)', ic: '🎵', al: 'TN', alName: 'Pravý neutrál', desc: 'Diplomat (bard). Mistr loutny a svůdce z Fešákova, rival barda Finna. V krčmě si za píseň vydělá +2 🪙, v kovárně, na tržišti i na černém trhu má slevu (−1 / −2 / −4 zlaťáky) a každý bojový útok mu vynese 1 🪙. Schopnosti neplatí na lodi.',
     motto: '„Lidé říkají, že hudba se dotýká duše. Já říkám, že se dotýká především měšců, pokud víte, jak správně zahrát.“', lore: 'Bard, svůdník a muž, který nikdy neodpustil, že mu někdo ukradl publikum.|Narodil se ve Fešákově, kde se muži učí česat vlasy dříve než chodit. Mistr loutny a svůdce, jehož písně opěvují především jeho vlastní osobu.|Na velkém hudebním festivalu ho porazil trpasličí bard Finn magickou písní o Conradovi a Thorneovi a odvedl mu celé publikum. Od té doby Laurencio shání magický nástroj, který by Finnovi konkuroval, většinou ale kupuje loutny, které umí jen prskat nebo přivolávat slepice.|Tvrdí, že festival prohrál jen kvůli špatnému vkusu poroty.'.split('|') },
-  { id: 'zyrasha', sex: 'f', female: true, name: 'Zyrasha Ocásková', cls: 'Asasín (ještěří bojovnice)', ic: '🦎', al: 'CG', alName: 'Chaoticky dobrá', desc: 'Bojovnice (rychlý asasín). Ještěří bojovnice s dvěma srpy, ocasem jako třetí rukou a vajíčkem nenarozeného bratra na zádech. Boj; v boji rychlá a nebezpečná. 🪨 Schovat se pod kámen: neúspěch v NPC úkolu ji nestojí životy (1× za 2 kola). 🥚 Bratrovo vajíčko: každé 4 kola ho musí zahrabat mimo města a vesnice a po 4 kolech vyhrabat, jinak má −2 v boji.',
+  { id: 'zyrasha', sex: 'f', female: true, name: 'Zyrasha Ocásková', cls: 'Asasín (ještěří bojovnice)', ic: '🦎', al: 'CG', alName: 'Chaoticky dobrá', desc: 'Bojovnice (rychlý asasín). Ještěří bojovnice s dvěma srpy, ocasem jako třetí rukou a vajíčkem nenarozeného bratra na zádech. Boj; v boji rychlá a nebezpečná. 🪨 Schovat se pod kámen: neúspěch v NPC úkolu ji nestojí životy (1× za 2 kola).',
     motto: '„Můj bratr se ještě ani nevylíhl, ale už procestoval víc světa než většina dobrodruhů.“', lore: '## Rod Ssykharů|Zyrasha pochází ze vzácného ještěřího rodu Ssykharů, jehož příslušníci jsou proslulí neuvěřitelnou rychlostí, hbitostí a mimořádně rychlými reflexy. Jejich těla jsou dokonale přizpůsobena pohybu. Dokážou se protáhnout i těmi nejužšími otvory, kam by se běžný člověk nikdy nedostal, vyšplhat po téměř hladkých površích a zmizet dříve, než si jejich protivník vůbec uvědomí, co se stalo.|## Dva srpy a obratný ocas|Zyrasha patří mezi nejrychlejší bojovnice svého druhu. Bojuje dvěma zahnutými srpy, se kterými dokáže provádět neuvěřitelně rychlé a přesné útoky. Její největší zvláštností je však mimořádně obratný ocas, který ovládá téměř jako další končetinu. Dokáže jím zachytit letící nůž, odzbrojit protivníka, podrazit mu nohy nebo sebrat předmět, aniž by přerušila vlastní útok. V boji tak dokáže používat obě ruce i ocas současně, což z ní činí velmi nebezpečného protivníka.|## Ještěrka s rodinným citem|Zyrasha se však od ostatních příslušníků svého rodu odlišuje jednou zásadní vlastností. Zatímco její rasa zastává zásadu, že každý se musí postarat sám o sebe a slabší jedinci jsou ponecháni vlastnímu osudu, ona má nečekaně silný smysl pro rodinu a ochranu blízkých.|Její matka se totiž krátce po nakladení vajíček rozhodla potomstvo opustit, protože očekávala další vrh a o předchozí potomky už nejevila zájem. Zyrasha tehdy zjistila, že jedno z opuštěných vajíček patří jejímu nenarozenému bratrovi. Zatímco ostatní by ho bez váhání nechali napospas osudu, ona se rozhodla, že ho ochrání.|## Vajíčko na zádech|Od té doby nosí vajíčko svého bratra na zádech ve velkém koženém batohu, pečlivě připevněné popruhy. Vajíčko ji doprovází na všech cestách a dobrodružstvích. Když se však chystá na obzvlášť nebezpečný úkol nebo potřebuje využít svou přirozenou schopnost protahovat se úzkými otvory, najde bezpečné a opuštěné místo, vyhrabe malou jámu a vajíčko do ní opatrně zahrabe. Poté vyrazí splnit svůj úkol a po jeho dokončení se pro bratra vždy vrací.|Její způsob péče je poněkud svérázný. Někdy vajíčko zahrabe v lese, jindy ve sklepě opuštěného domu nebo pod hromadou kamení. Občas se po návratu nestačí divit, co všechno se kolem jejího úkrytu mezitím odehrálo. Přesto nikdy nepřestane svého bratra chránit.|## Drzá, soutěživá a citlivá|Zyrasha je sebevědomá, drzá, soutěživá a miluje rychlost. Nesnáší pomalost, ráda provokuje své protivníky a často si až příliš věří. V nebezpečí reaguje instinktivně a málokdo ji dokáže překvapit. Přesto má nečekaně citlivou stránku, kterou projevuje především vůči svému nenarozenému bratrovi. Často na vajíčko mluví, vypráví mu o svých dobrodružstvích a je přesvědčená, že ji jednou poslouchá. Občas mu dokonce vyčítá, že jí ještě nikdy neodpověděl.|Když někdo označí její drahocenný náklad za obyčejné vajíčko nebo kus skořápky, okamžitě se urazí a důrazně vysvětlí, že jde o jejího mladšího bratra, budoucího velkého válečníka.|## Nejrychlejší s pasažérem|Zyrasha je zkrátka nebezpečná a mimořádně rychlá ještěří bojovnice, která dokáže porazit protivníka dříve, než stačí vytáhnout zbraň. Jenže zatímco se jí celý svět snaží stačit, ona má na zádech jednoho velmi důležitého pasažéra, kvůli kterému se vždycky vrací.|Její bratr se ještě ani nevylíhl, ale už procestoval více světa než většina dobrodruhů.|## 🪨 Schovat se pod kámen|Když se při NPC úkolu nepovede hod a hrozí ztráta ❤️, může se Zyrasha schovat pod kámen a ztrátu životů zrušit celou. Po použití je kámen znovu k dispozici až o 2 kola později. Karma ani zlato se tím nemění.|## 🥚 Bratrovo vajíčko|Vajíčko nosí na zádech. Do 4 kol ho musí zahrabat na lokaci mimo města a vesnice (akce lokace), po dalších 4 kolech se pro něj musí vrátit a vyhrabat ho (taky akce lokace). Dokud lhůtu nesplní, má v útoku −2 proti bossům i hráčům. Místo, kde je vajíčko zahrabané, vidí na mapě každý jako 🥚.'.split('|') },
 ];
 HEROES.forEach(h => { const a = AL[h.al]; h.alCz = h.alName || a[0]; h.alEn = a[1]; h.side = a[2]; h.img = 'hero_' + h.id; });
@@ -315,11 +318,11 @@ const TRAIN_ALLOW = { tank: ['obr'], assassin: ['boj'], hunter: ['boj'], diploma
 const STAT_NAME = { boj: 'Boj', obr: 'Obrana', int: 'Inteligence', cha: 'Charisma' };
 const STAT_IC = { boj: '⚔️', obr: '🛡️', int: '📖', cha: '💬' };
 const HSTAT = {
-  conrad: [1, 3, 0, 1], kragthar: [1, 4, 0, 1], goro: [1, 4, 0, 0], mordraga: [2, 3, 0, 1], // Mordraga: prozatímní
+  conrad: [1, 3, 0, 1], kragthar: [1, 3, 0, 1], goro: [1, 3, 0, 0], mordraga: [2, 2, 0, 1], // v64
   thorne: [3, 1, 1, 2], silvia: [3, 1, 0, 2], hargan: [3, 1, 1, 1], rhina: [3, 2, 1, 1], // v22 Rhina: Boj 3 (hlavní), Obrana 2 (hbitost)
   snekryt: [1, 3, 0, 0], // v23 Šnekryt: tank – Obrana 3 (hlavní, útočí jí), Boj 1, Charisma 0 (urazí každého)
   elara: [0, 0, 1, 4], piddlewick: [0, 0, 1, 4], everett: [1, 1, 1, 3], // v17 Everett: Charisma 3 (hlavní), ostatní 1
-  josepho: [1, 1, 3, 2], igiorio: [0, 0, 4, 1], zara: [1, 1, 3, 2], houbik: [1, 2, 3, 0], vodicka: [0, 1, 4, 1], olgrich: [1, 1, 3, 3], chadimpetro: [3, 3, 0, 1], finn: [1, 2, 2, 2],
+  josepho: [1, 1, 3, 2], igiorio: [0, 1, 4, 1], zara: [1, 1, 3, 2], houbik: [1, 2, 3, 0], vodicka: [0, 2, 4, 1], olgrich: [1, 1, 3, 3], chadimpetro: [3, 3, 0, 1], finn: [1, 2, 2, 2],
   rubio: [1, 3, 1, 1], // v27 Rubio: tank – Obrana 3 (hlavní, útočí jí), Boj 1, Inteligence 1 (magický štít), Charisma 1
   anchelus: [3, 1, 3, 0], // v34 Anchelus: polobůh – Boj 3 i Inteligence 3 (obojí hlavní), Obrana 1, Charisma 0
   varkhon: [0, 1, 4, 1], // v27 Varkhon: mág – Inteligence 4, Obrana 1, Charisma 1 (zdvořilý), Boj 0
@@ -526,7 +529,7 @@ const ABILITIES = {
 };
 // v16 Chadimpetro – uhlí: každé kolo (na konci jeho tahu, cestou podzemím) +1 🪨 pytel uhlí do vlastního počítadla (nezabírá brašnu). Prodat ho smí jen on, na Tržišti za 4Z/pytel.
 const MOLE_HEROES = new Set(['chadimpetro']);
-const isMole = p => !!p && MOLE_HEROES.has(p.hero);
+const isMole = p => !!p && MOLE_HEROES.has(p.hero) && !isCloud(); // v64
 const COAL_PRICE = 4;
 function coalOpts(p) { const n = isMole(p) ? (p.coal || 0) : 0; if (!n) return [];
   const o = [{ id: 'coal:1', label: `Prodat 1 🪨 pytel uhlí +${COAL_PRICE}Z`, cls: 't-coal' }]; if (n > 1) o.push({ id: 'coal:all', label: `Prodat všechno uhlí (${n}× 🪨) +${n * COAL_PRICE}Z`, cls: 't-coal' }); return o; }
@@ -563,16 +566,10 @@ function feedShell(p) { if (!isShell(p)) return ''; p.fatAt = S.round + FATIGUE_
 // Počítadlo k = kol od poslední změny. Od k ≥ 4 (a dokud vajíčko nezahrabe / nevyhrabe) má Zyrasha −2 v útoku proti bossům i hráčům. Místo zahrabání vidí na mapě každý.
 const isZyr = p => !!p && ZYR_HEROES.has(p.hero);
 const stoneReady = p => isZyr(p) && (p.stoneAt || 0) <= S.round;
-const eggOf = p => !isZyr(p) ? null : (p.egg && (p.egg.s === 'buried' || p.egg.s === 'carry') ? p.egg : { s: 'carry', since: 1 }); // nemutuje; starší uložené hry (bez p.egg) = nosí od 1. kola
-const eggAge = p => { const e = eggOf(p); return e ? Math.max(0, S.round - (e.s === 'buried' ? e.at : e.since)) : 0; };
-const eggLate = p => !!eggOf(p) && eggAge(p) >= EGG_EVERY;
-const eggPen = p => eggLate(p) ? EGG_PEN : 0;
-const eggSpots = () => S && S.players ? S.players.map((q, i) => ({ q, i, e: eggOf(q) })).filter(x => x.e && x.e.s === 'buried' && BY_ID[x.e.loc]) : [];
-function eggCan(p, loc) { if (!isZyr(p) || !loc) return false; const e = eggOf(p); return e.s === 'buried' ? e.loc === loc.id : !isSettlement(loc); }
+// v64: Zyrasha – mechanika s Bratrovým vajíčkem úplně zrušena ve všech módech
+const eggOf = () => null, eggAge = () => 0, eggLate = () => false, eggPen = () => 0;
+const eggCan = () => false, eggSpots = () => [], eggBadge = () => '';
 function npcFailDmg(c, o, dice) { const boss = c.is_boss || o.boss; return (dice ? (boss ? 3 : 2) : (boss ? 2 : 1)) + (c.onfail_extra_dmg || 0); }
-const eggBadge = p => { if (!isZyr(p)) return ''; const e = eggOf(p), k = Math.min(eggAge(p), EGG_EVERY), late = eggLate(p);
-  const t = e.s === 'buried' ? `🥚 zahrabáno: ${BY_ID[e.loc].name} ${k}/${EGG_EVERY}${late ? ' · vyhrabat! −' + EGG_PEN + ' v boji' : ''}` : `🥚 na zádech ${k}/${EGG_EVERY}${late ? ' · zahrabat! −' + EGG_PEN + ' v boji' : ''}`;
-  return ` · <span class="pc-egg${late ? ' late' : ''}" title="Bratrovo vajíčko: každé ${EGG_EVERY} kola ho zahrabat mimo město a vesnici, po ${EGG_EVERY} kolech vyhrabat. Po lhůtě −${EGG_PEN} k útoku proti bossům i hráčům.">${t}</span>`; };
 const stoneBadge = p => !isZyr(p) ? '' : stoneReady(p) ? ' · <span class="pc-stone ready" title="Neúspěch v NPC úkolu, který by ubral životy, může zrušit schováním pod kámen">🪨 Kámen připraven</span>' : ` · <span class="pc-stone" title="Schovat se pod kámen lze zas v kole ${p.stoneAt}">🪨 Kámen v kole ${p.stoneAt}</span>`;
 const eventBadge = p => { const b = [];
   if (isJailed(p)) b.push('<span class="pc-ev bad" title="Zpytování svědomí: nevyzpovídal se – celé kolo v žaláři, tahy přeskočeny">⛓️ V žaláři</span>');
@@ -603,9 +600,116 @@ function cheatDice(p, r) { const t = Math.min(6, r) + 1; p.gold -= 2; const W = 
     return { log: `vyhrál v herně podváděním (hod ${r}+1, +${W}Z${diceMul() > 1 ? ', Šťastná kostka ×2' : ''}) a dostal přes hubu (−${o - p.hp} ❤️)`, html: `🎲 Hod: <span class="dice">${r}</span> + 1 🃏 (kostka z rukávu) = <b>${t}</b> Výhra! <b>+${W} zlaťáků</b>${diceMul() > 1 ? LUCKY_TXT : ''}.<br>👊 …a pak si toho ostatní hráči všimli. <b>Dostal jsi přes hubu: −${o - p.hp} ❤️</b> (životy ${o} → ${p.hp}).<br><i>„Tohle je útok na šlechtu! Matka se o tom dozví!“</i>` }; }
   return { log: `prohrál v herně i s podváděním (hod ${r}+1, −2Z)`, html: `🎲 Hod: <span class="dice">${r}</span> + 1 🃏 = <b>${t}</b> Ani kostka z rukávu nepomohla. <b>−2 zlaťáky</b>.<br><i>„To je spiknutí. Ty kostky mě nenávidí.“</i>` }; }
 const VILLAGE_POOL = ['krcma', 'prace', 'trziste', 'zpoved', 'alchymista', 'kovarna', 'lecitel', 'svatyne', 'herna', 'cech'];
-const CITY_SPECIAL = ['mount', 'zbrojmistr', 'spolecensky', 'arena', 'knihovna', 'mucirna', 'cech', 'cerny_trh', 'vestkyne'];
+// ---------- v64 KASÁRNA (jen Klasika) – 30 žoldáků pro diplomaty a charismatického Olgricha ----------
+const KASARNA_COST = 8;
+const MERC_RACES = [
+  { id: 'skret', n: 'Skřeti', ic: '👺' },
+  { id: 'tauren', n: 'Taureni', ic: '🐂' },
+  { id: 'pulcik', n: 'Půlčíci', ic: '🗡️' },
+  { id: 'elf', n: 'Elfové', ic: '🧝' },
+  { id: 'trpaslik', n: 'Trpaslíci', ic: '🧔' }
+];
+const MERCENARIES = [
+  { id: 'skret_01', race: 'skret', name: 'Krvavý Grishnak', type: 'combat', img: 'assets/kasarna/skret_01.webp', desc: 'Bojový žoldák s mečem' },
+  { id: 'skret_02', race: 'skret', name: 'Jedooký Snaga', type: 'combat', img: 'assets/kasarna/skret_02.webp', desc: 'Bojový lučištník' },
+  { id: 'skret_03', race: 'skret', name: 'Řetězový Bolg', type: 'combat', img: 'assets/kasarna/skret_03.webp', desc: 'Bojový žoldák s řemdihem' },
+  { id: 'skret_04', race: 'skret', name: 'Šaman Zog-Kull', type: 'magic', img: 'assets/kasarna/skret_04.webp', desc: 'Kouzelný šaman s lebkou' },
+  { id: 'skret_05', race: 'skret', name: 'Stínový Vrag', type: 'combat', img: 'assets/kasarna/skret_05.webp', desc: 'Bojový žoldák se dvěma dýkami' },
+  { id: 'skret_06', race: 'skret', name: 'Kopiník Urgok', type: 'combat', img: 'assets/kasarna/skret_06.webp', desc: 'Bojový žoldák s kopím a štítem' },
+  { id: 'tauren_01', race: 'tauren', name: 'Hromový Baine', type: 'combat', img: 'assets/kasarna/tauren_01.webp', desc: 'Bojový tauren se sekerou' },
+  { id: 'tauren_02', race: 'tauren', name: 'Druid Zelený Roh', type: 'magic', img: 'assets/kasarna/tauren_02.webp', desc: 'Kouzelný druid s přírodní holí' },
+  { id: 'tauren_03', race: 'tauren', name: 'Kladivář Torak', type: 'combat', img: 'assets/kasarna/tauren_03.webp', desc: 'Bojový tauren s kladivem' },
+  { id: 'tauren_04', race: 'tauren', name: 'Mág Modrý Hrom', type: 'magic', img: 'assets/kasarna/tauren_04.webp', desc: 'Kouzelný modrý mág s holí' },
+  { id: 'tauren_05', race: 'tauren', name: 'Střelec Karga', type: 'combat', img: 'assets/kasarna/tauren_05.webp', desc: 'Bojový tauren s lukem' },
+  { id: 'tauren_06', race: 'tauren', name: 'Paladin Zlatý Štít', type: 'combat', img: 'assets/kasarna/tauren_06.webp', desc: 'Bojový paladin se štítem' },
+  { id: 'pulcik_01', race: 'pulcik', name: 'Rychlý Pipin', type: 'combat', img: 'assets/kasarna/pulcik_01.webp', desc: 'Bojový půlčík s dýkou' },
+  { id: 'pulcik_02', race: 'pulcik', name: 'Zrzka Berta', type: 'combat', img: 'assets/kasarna/pulcik_02.webp', desc: 'Bojová půlčice s kuší' },
+  { id: 'pulcik_03', race: 'pulcik', name: 'Sekerník Bodo', type: 'combat', img: 'assets/kasarna/pulcik_03.webp', desc: 'Bojový půlčík se sekerou' },
+  { id: 'pulcik_04', race: 'pulcik', name: 'Kladivářka Tilda', type: 'combat', img: 'assets/kasarna/pulcik_04.webp', desc: 'Bojová půlčice s kladívkem' },
+  { id: 'pulcik_05', race: 'pulcik', name: 'Drtič Barnabáš', type: 'combat', img: 'assets/kasarna/pulcik_05.webp', desc: 'Bojový půlčík s palcátem' },
+  { id: 'pulcik_06', race: 'pulcik', name: 'Dýkařka Mína', type: 'combat', img: 'assets/kasarna/pulcik_06.webp', desc: 'Bojová půlčice s dýkou' },
+  { id: 'elf_01', race: 'elf', name: 'Kopiník Thalor', type: 'combat', img: 'assets/kasarna/elf_01.webp', desc: 'Bojový elfí paladin s kopím' },
+  { id: 'elf_02', race: 'elf', name: 'Hraničář Lyraen', type: 'combat', img: 'assets/kasarna/elf_02.webp', desc: 'Bojový elfí hraničář s lukem' },
+  { id: 'elf_03', race: 'elf', name: 'Kněz Solarius', type: 'magic', img: 'assets/kasarna/elf_03.webp', desc: 'Kouzelný kněz se sluneční holí' },
+  { id: 'elf_04', race: 'elf', name: 'Vlčí lovec Fenril', type: 'combat', img: 'assets/kasarna/elf_04.webp', desc: 'Bojový lovec ve vlčí kůži' },
+  { id: 'elf_05', race: 'elf', name: 'Čarodějka Nyxara', type: 'magic', img: 'assets/kasarna/elf_05.webp', desc: 'Kouzelná elfí čarodějka' },
+  { id: 'elf_06', race: 'elf', name: 'Arcimág Aelindor', type: 'magic', img: 'assets/kasarna/elf_06.webp', desc: 'Kouzelný elfí mág s holí' },
+  { id: 'trpaslik_01', race: 'trpaslik', name: 'Sekerník Thorin', type: 'combat', img: 'assets/kasarna/trpaslik_01.webp', desc: 'Bojový trpaslík se sekerou' },
+  { id: 'trpaslik_02', race: 'trpaslik', name: 'Alchymista Brumbál', type: 'alchemist', img: 'assets/kasarna/trpaslik_02.webp', desc: 'Speciální alchymista: každé kolo +2 🪙 a +5 ❤️' },
+  { id: 'trpaslik_03', race: 'trpaslik', name: 'Kladivář Dvalin', type: 'combat', img: 'assets/kasarna/trpaslik_03.webp', desc: 'Bojový trpaslík s kladivem' },
+  { id: 'trpaslik_04', race: 'trpaslik', name: 'Runový kněz Runar', type: 'magic', img: 'assets/kasarna/trpaslik_04.webp', desc: 'Kouzelný trpasličí kněz s holí' },
+  { id: 'trpaslik_05', race: 'trpaslik', name: 'Kušník Borin', type: 'combat', img: 'assets/kasarna/trpaslik_05.webp', desc: 'Bojový trpaslík s lukem' },
+  { id: 'trpaslik_06', race: 'trpaslik', name: 'Korbelník Gloin', type: 'combat', img: 'assets/kasarna/trpaslik_06.webp', desc: 'Bojový trpaslík s korbelem' }
+];
+const MERC_BY_ID = Object.fromEntries(MERCENARIES.map(m => [m.id, m]));
+const MERC_TYPE_LBL = { combat: '⚔️ Bojový', magic: '🔮 Kouzelný', alchemist: '🧪 Alchymista (+2 🪙, +5 ❤️/kolo)' };
+const mercOf = p => (p && p.merc && !isCloud() && !isFrozen()) ? (MERC_BY_ID[p.merc] || null) : null;
+function canHireMerc(p) {
+  if (!p || isCloud() || isFrozen()) return false;
+  if (roleOf(p) === 'diplomat') return true;
+  if (roleOf(p) === 'vampire') return stat(p, 'cha') > stat(p, 'int');
+  return false;
+}
+function kasarnaLock(p) {
+  if (isCloud() || isFrozen()) return 'Kasárna platí jen pro klasickou hru.';
+  if (roleOf(p) === 'diplomat') return null;
+  if (roleOf(p) === 'vampire') return stat(p, 'cha') > stat(p, 'int') ? null : 'Upír Olgrich může najmout žoldáka jen tehdy, když má Charismu vyšší než Inteligenci.';
+  return 'Kasárna je jen pro diplomaty a charismatického upíra Olgricha.';
+}
+function mercBadge(p) {
+  const m = mercOf(p); if (!m) return '';
+  const st = m.type === 'alchemist' ? '+2 🪙, +5 ❤️/kolo' : 'Boj/Magie & Obrana = ' + stat(p, 'cha');
+  return ' · <span class="pc-merc" title="Najatý žoldák: ' + m.name + ' (' + MERC_TYPE_LBL[m.type] + ') · ' + st + '"><img class="merc-mini" src="' + m.img + '" alt="">' + m.name + '</span>';
+}
+function mercTurnIncome(p) {
+  const m = mercOf(p); if (!m || m.type !== 'alchemist') return;
+  p.gold += 2; const b = p.hp; p.hp = Math.min(MAX_HP, p.hp + 5);
+  addLog('🧪 ' + p.name + ' – ' + m.name + ': +2 🪙' + (p.hp > b ? ', vyléčil ❤️ ' + b + ' → ' + p.hp : '') + '.');
+}
+function openKasarnaModal() {
+  const p = cur();
+  let m = $('kasarna-modal'); if (m) m.remove();
+  m = el('div', 'kasarna-modal'); m.id = 'kasarna-modal';
+  let curRace = 'skret', pickId = null;
+  const cha = stat(p, 'cha'), curM = mercOf(p);
+  m.innerHTML = '<div class="kasarna-sheet">' +
+    '<div class="kasarna-head"><img class="kasarna-banner" src="' + ASSETS.kasarna + '" alt="Kasárna">' +
+    '<div class="kasarna-intro"><div class="kasarna-title">🏰 KASÁRNA – Najmout žoldáka (' + KASARNA_COST + ' 🪙)</div>' +
+    '<div class="kasarna-sub">Najmi si jednoho žoldáka, který s tebou půjde po celou dobu hry. <b>Bojoví a kouzelní</b> žoldáci za tebe bojují s bossy (bojovými i inteligenčními) silou tvojí Charismy (<b>' + cha + '</b> útok i obrana). <b>Trpaslík alchymista</b> ti každé kolo přidá <b>+2 🪙</b> a vyléčí <b>+5 ❤️</b>.' + (curM ? '<br><span class="kasarna-cur">Aktuální žoldák: <b>' + curM.name + '</b> (nový ho nahradí).</span>' : '') + '</div></div></div>' +
+    '<div class="kasarna-tabs">' + MERC_RACES.map(r => '<button class="btn btn-dark btn-sm ktab' + (r.id === curRace ? ' on' : '') + '" data-race="' + r.id + '">' + r.ic + ' ' + r.n + ' (6)</button>').join('') + '</div>' +
+    '<div class="kasarna-grid" id="kasarna-grid"></div>' +
+    '<div class="kasarna-act"><button class="btn btn-dark" id="kasarna-cancel">Zrušit</button><button class="btn btn-gold" id="kasarna-ok" disabled>Vyber žoldáka (−' + KASARNA_COST + ' 🪙)</button></div></div>';
+  document.body.appendChild(m);
+  const drawGrid = () => {
+    const g = $('kasarna-grid'); g.innerHTML = '';
+    MERCENARIES.filter(x => x.race === curRace).forEach(x => {
+      const card = el('button', 'merc-card' + (pickId === x.id ? ' sel' : '') + (x.type === 'alchemist' ? ' alch' : ''));
+      card.dataset.merc = x.id;
+      const statLine = x.type === 'alchemist' ? '🧪 +2 🪙 & +5 ❤️ každé kolo' : (x.type === 'magic' ? '🔮 Magie ' : '⚔️ Boj ') + cha + ' · 🛡️ Obrana ' + cha;
+      card.innerHTML = '<img src="' + x.img + '" alt="' + x.name + '"><div class="merc-n">' + x.name + '</div><div class="merc-t">' + MERC_TYPE_LBL[x.type] + '</div><div class="merc-s">' + statLine + '</div>';
+      card.onclick = () => { pickId = x.id; drawGrid(); const ok = $('kasarna-ok'); ok.disabled = false; ok.textContent = 'Najmout: ' + x.name + ' (−' + KASARNA_COST + ' 🪙)'; };
+      g.appendChild(card);
+    });
+  };
+  m.querySelectorAll('.ktab').forEach(b => b.onclick = () => { curRace = b.dataset.race; m.querySelectorAll('.ktab').forEach(x => x.classList.toggle('on', x === b)); drawGrid(); });
+  $('kasarna-cancel').onclick = () => { m.remove(); };
+  $('kasarna-ok').onclick = () => { if (!pickId) return; m.remove(); panelLoc = cur().loc; selAbility = 'kasarna'; selOpt = pickId; confirmAbility(); };
+  drawGrid();
+}
+ABILITIES.kasarna = { name: 'Kasárna', img: 'kasarna', mercPick: true, cityOnly: true,
+  text: 'Najmout žoldáka za 8Z (jen pro diplomaty a Olgricha s vyšší Charismou než Inteligencí). Bojoví a kouzelní žoldáci bojují za hrdinu s bossy silou jeho Charismy; trpaslík alchymista dává každé kolo +2 🪙 a +5 ❤️.',
+  classLock: p => kasarnaLock(p),
+  req: (p, l, o) => p.gold < KASARNA_COST ? 'Potřebuješ ' + KASARNA_COST + ' zlaťáků.' : (o && !MERC_BY_ID[o] ? 'Neznámý žoldák.' : null),
+  apply: (p, l, o) => {
+    const m = MERC_BY_ID[o] || MERCENARIES[0]; p.gold -= KASARNA_COST; p.merc = m.id;
+    const st = m.type === 'alchemist' ? 'každé kolo +2 🪙 a +5 ❤️' : 'bojuje s bossy za tebe (útok i obrana = tvoje Charisma ' + stat(p, 'cha') + ')';
+    return { log: 'najal v Kasárně žoldáka „' + m.name + '“ (−' + KASARNA_COST + 'Z)',
+      html: '<div class="merc-hired"><img src="' + m.img + '" alt="' + m.name + '"><div>🏰 Najal jsi žoldáka <b>' + m.name + '</b> (' + MERC_TYPE_LBL[m.type] + ') za <b>' + KASARNA_COST + ' 🪙</b>.<br><small>' + st + '.</small></div></div>' };
+  }
+};
+const CITY_SPECIAL = ['mount', 'zbrojmistr', 'spolecensky', 'arena', 'knihovna', 'mucirna', 'cech', 'cerny_trh', 'vestkyne', 'kasarna'];
 const CITY_ALL = Object.keys(ABILITIES).filter(k => k !== 'explore' && k !== 'zabrat' && k !== 'uhranuti' && k !== 'ohniste' && k !== 'egg' && !ABILITIES[k].eventOnly); // zabrat je na každé lokaci zvlášť (abilitiesOf); v44: Ohniště jen v Zmrzlém kraji (divočina), vajíčko jen pro Zyrashu (abilitiesOf)
-const CITY_FIXED = { telgarion: ['mount'], lunohvezd: ['knihovna'], rudohrad: ['kovarna'], stribrny_hradec: ['trziste'],
+const CITY_FIXED = { telgarion: ['mount', 'kasarna'], lunohvezd: ['knihovna'], rudohrad: ['kovarna'], stribrny_hradec: ['trziste'],
   vetrny_dvur: ['spolecensky'], kamenity_prusmyk: ['zbrojmistr'], zelezny_brod: ['kovarna'], cernovod: ['mucirna'] };
 const N_CITY = [5, 6], N_VILLAGE = [4, 5]; // v5: města +2, vesnice +1
 
@@ -696,6 +800,7 @@ const SLOT_NAME = { head: 'Hlava', body: 'Tělo', hands: 'Ruce', feet: 'Nohy', j
 const SLOT_IC = { head: '🪖', body: '🥋', hands: '🧤', feet: '🥾', jewel: '💍', trinket: '💀', main: '🗡️', off: '🛡️' };
 const ROLE_PL = { tank: 'Tankové', assassin: 'Assassini', hunter: 'Lovci', diplomat: 'Diplomaté', mage: 'Kouzelníci', vampire: 'Olgrich', fighter: 'Chadimpetro', hybrid: 'Finn & Bruine', demigod: 'Anchelus' };
 const EQUIP_MAX = 3, BAG_MAX = 4;
+const equipMaxOf = p => (p && (roleOf(p) === 'tank' || roleOf(p) === 'fighter')) ? 3 : 4; // v64
 const PAWN = { basic: 3, mid: 5, epic: 10 }; // výkupní cena (zastavárna)
 const TRADE_MULT = 2; // mezi hráči nejvýš 2× cena z karty
 // Typ = co nejde nosit dvakrát (dvoje boty, dva pásy, dva prsteny…)
@@ -723,7 +828,7 @@ function itemBonusLabel(ib) {
   if (ib.spec) parts.push(`Specializace +${ib.spec}`);
   return parts.length ? parts.join(' · ') : 'žádný';
 }
-const invCapTxt = () => `${EQUIP_MAX} nasazené + ${BAG_MAX} v brašně`;
+const invCapTxt = p => `${p ? equipMaxOf(p) : '3–4'} nasazené + ${BAG_MAX} v brašně`;
 function canWear(p, it) {
   const r = roleOf(p); if (it.classes.includes(r)) return null;
   if (r === 'fighter' && ['tank', 'assassin', 'hunter'].some(c => it.classes.includes(c))) return null; // v16 Chadimpetro nosí bojové předměty (tank, assassin, lovec) vč. štítů
@@ -734,9 +839,9 @@ function canWear(p, it) {
   return `Tento předmět mohou nosit jen: ${it.classes.map(c => ROLE_PL[c]).join(', ')}.`;
 }
 // Platí sada nasazených předmětů? Vrací důvod, nebo null.
-function loadoutProblem(ids) {
-  const its = ids.map(i => ITEM_BY_ID[i]);
-  if (its.length > EQUIP_MAX) return `Nasadit lze nejvýš ${EQUIP_MAX} předmětů.`;
+function loadoutProblem(ids, p) {
+  const its = ids.map(i => ITEM_BY_ID[i]), cap = p ? equipMaxOf(p) : EQUIP_MAX;
+  if (its.length > cap) return `Nasadit lze nejvýš ${cap} předmětů.`;
   const seen = {};
   for (const it of its) { const t = itemType(it); if (t === 'weapon') continue; if (seen[t]) return `Nemůžeš mít nasazené dva předměty stejného typu (${TYPE_NAME[t] || t}): ${seen[t].name} a ${it.name}.`; seen[t] = it; }
   const two = its.filter(it => it.slot === 'main' && it.hands === 2), sh = its.find(it => it.shield);
@@ -745,7 +850,7 @@ function loadoutProblem(ids) {
   if (its.reduce((a, it) => a + handsOf(it), 0) > 2) return two.length ? `${two[0].name} je obouruční – zabírá obě ruce.` : 'Máš jen dvě ruce (zbraň + štít/kniha, nebo dvě jednoruční zbraně).';
   return null;
 }
-function equipConflict(p, it, without) { return loadoutProblem([...p.equip.filter(x => x !== it.id && x !== without), it.id]); }
+function equipConflict(p, it, without) { return loadoutProblem([...p.equip.filter(x => x !== it.id && x !== without), it.id], p); }
 function ownerOf(id) { for (const p of S.players) { if (p.bag.includes(id)) return { p, where: 'bag' }; if (p.equip.includes(id)) return { p, where: 'equip' }; } return null; }
 const ownedBy = p => [...p.equip, ...p.bag];
 function freeItems(tiers) {
@@ -769,12 +874,12 @@ function unequipItem(p, id) {
   if (p.bag.length >= BAG_MAX) return `Brašna je plná (${BAG_MAX}/${BAG_MAX}) – nejdřív něco prodej nebo zahoď, nebo použij výměnu.`;
   p.equip = p.equip.filter(x => x !== id); p.bag.push(id); return null;
 }
-const hasRoom = (p, id) => p.bag.length < BAG_MAX || (p.equip.length < EQUIP_MAX && !canWear(p, ITEM_BY_ID[id]) && !equipConflict(p, ITEM_BY_ID[id]));
+const hasRoom = (p, id) => p.bag.length < BAG_MAX || (p.equip.length < equipMaxOf(p) && !canWear(p, ITEM_BY_ID[id]) && !equipConflict(p, ITEM_BY_ID[id]));
 // Nový předmět: když ho hrdina může nosit a je volné místo, rovnou si ho nasadí; jinak do brašny; když je všechno plné → volba (prodat/zahodit/vyměnit).
 function giveItem(p, id) {
   if (S && S.charm && p === S.players[S.charm.tgt]) { p = S.players[S.charm.mage]; S.charm.items.push(id); } // v32 Uhranutí: nový předmět patří mágovi
   const it = ITEM_BY_ID[id];
-  if (!canWear(p, it) && p.equip.length < EQUIP_MAX && !equipConflict(p, it)) { p.equip.push(id); return 'equipped'; }
+  if (!canWear(p, it) && p.equip.length < equipMaxOf(p) && !equipConflict(p, it)) { p.equip.push(id); return 'equipped'; }
   if (p.bag.length < BAG_MAX) { p.bag.push(id); return canWear(p, it) ? 'bag-incompatible' : 'bag'; }
   S.overflow = { pi: S.players.indexOf(p), id }; setTimeout(() => renderOverflow(), 0); return 'full';
 }
@@ -847,7 +952,7 @@ function openItem(id, shop) {
   const box = $('item-body'); box.innerHTML = itemCardHTML(it, o ? o.p : me);
   const act = el('div', 'item-actions');
   if (shop && !o) act.appendChild(el('div', 'item-owner item-shop', shop.steal ? '🤏💰 Rhina ho může <b>ukrást zdarma</b> – vybráno; krádež potvrdíš tlačítkem v kartě Tržiště.' : `🛒 V nabídce za <b>${shop.price} 🪙</b> – vybráno; nákup potvrdíš tlačítkem v kartě obchodu.`));
-  if (o) act.appendChild(el('div', 'item-owner', `Vlastní: <b>${o.p.name}</b> – ${o.where === 'bag' ? `🎒 v brašně (${o.p.bag.length}/${BAG_MAX})` : `🧍 nasazeno (${o.p.equip.length}/${EQUIP_MAX})`}`));
+  if (o) act.appendChild(el('div', 'item-owner', `Vlastní: <b>${o.p.name}</b> – ${o.where === 'bag' ? `🎒 v brašně (${o.p.bag.length}/${BAG_MAX})` : `🧍 nasazeno (${o.p.equip.length}/${equipMaxOf(o.p)})`}`));
   const busy = S.npc || S.pending || S.combat;
   const re = () => { renderAll(); save(); if (!NET.role || NET.role === 'host') openItem(id); else $('item-modal').classList.add('hidden'); };
   if (o && o.p === me && !busy) {
@@ -877,8 +982,9 @@ function inventoryHTML(p, mine) {
       : `<button class="islot-btn" data-equip="${id}" title="${bad ? 'Nemůžeš nosit' : 'Nasadit / vyměnit'}"${bad ? ' disabled' : ''}>⬆</button>`;
     return `<div class="islot ${kind}">${itemChip(id, (bad ? '🚫 ' : '') + SLOT_IC[it.slot] + ' ')}${btn}</div>`; };
   const row = (arr, n, kind) => Array.from({ length: Math.max(n, arr.length) }, (_, i) => slot(arr[i], kind)).join('');
-  return `<div class="inv-box"><div class="inv-h">🧍 Nasazeno ${p.equip.length}/${EQUIP_MAX} <small>bonus: ${itemBonusLabel(ib)}</small></div>
-    <div class="inv-grid inv-eq">${row(p.equip, EQUIP_MAX, 'eq')}</div>
+  const eqCap = equipMaxOf(p);
+  return `<div class="inv-box"><div class="inv-h">🧍 Nasazeno ${p.equip.length}/${eqCap} <small>bonus: ${itemBonusLabel(ib)}</small></div>
+    <div class="inv-grid inv-eq">${row(p.equip, eqCap, 'eq')}</div>
     <div class="inv-h">🎒 Brašna ${p.bag.length}/${BAG_MAX} <small>(nenasazené nic nedávají)</small></div>
     <div class="inv-grid inv-bag">${row(p.bag, BAG_MAX, 'bag')}</div></div>`;
 }
@@ -1100,11 +1206,11 @@ function sanitizeItems() { if (!S) return;
 function migrateGear(p) {
   if (!p.bag) p.bag = [];
   if (!Array.isArray(p.equip)) { const old = Object.values(p.equip || {}).filter((v, i, a) => v && a.indexOf(v) === i); p.equip = [];
-    old.forEach(id => { if (ITEM_BY_ID[id] && !canWear(p, ITEM_BY_ID[id]) && p.equip.length < EQUIP_MAX && !loadoutProblem([...p.equip, id])) p.equip.push(id); else p.bag.push(id); }); }
+    old.forEach(id => { if (ITEM_BY_ID[id] && !canWear(p, ITEM_BY_ID[id]) && p.equip.length < equipMaxOf(p) && !loadoutProblem([...p.equip, id], p)) p.equip.push(id); else p.bag.push(id); }); }
   p.equip = p.equip.filter(id => ITEM_BY_ID[id]); p.bag = p.bag.filter(id => ITEM_BY_ID[id] && !p.equip.includes(id));
-  if (p.equip.length > EQUIP_MAX) {
-    const keep = [], rest = [];
-    p.equip.forEach(id => { if (keep.length < EQUIP_MAX && !loadoutProblem([...keep, id])) keep.push(id); else rest.push(id); });
+  if (p.equip.length > equipMaxOf(p)) {
+    const keep = [], rest = [], cap = equipMaxOf(p);
+    p.equip.forEach(id => { if (keep.length < cap && !loadoutProblem([...keep, id], p)) keep.push(id); else rest.push(id); });
     p.equip = keep; p.bag = p.bag.concat(rest);
   }
 }
@@ -1239,8 +1345,15 @@ ABILITIES.boss = { name: 'Boss', icon: '👹', combat: true, text: 'Souboj s bos
 function chaOnlyWhy(p, b) { return b && b.chaOnly && approachOf(p, b) !== 'charisma' ? `${b.name}: s nimi se dá utkat jen Charismou (diplomaté, Olgrich).` : null; }
 // Souboj s bossem
 function heroCtx(p, b) {
-  return { name: p.name, hp: p.hp, maxHp: MAX_HP, atk: Math.max(0, stat(p, atkKeyOf(p, b)) - (atkKeyOf(p, b) === 'boj' ? fightBoj(p) : 0) - eggPen(p)), eggPen: eggPen(p), atkName: STAT_NAME[atkKeyOf(p, b)], def: stat(p, 'obr'), approach: approachOf(p, b),
-    focus: focusMatch(p, b) ? FOCUS_BONUS : 0, potions: p.potions || 0, fear: !!useFear(p), gold: p.gold, karma: p.karma || 0, side: p.side, horse: hasMount(p),
+  const mc = mercOf(p), useMerc = !!(mc && (mc.type === 'combat' || mc.type === 'magic') && b && !b.chaOnly);
+  const fList = b ? focusList(b) : [];
+  const ap = useMerc ? (fList.includes('combat') && !fList.includes('magic') ? 'combat' : fList.includes('magic') && !fList.includes('combat') ? 'magic' : (mc.type === 'magic' ? 'magic' : 'combat')) : approachOf(p, b);
+  const chaV = stat(p, 'cha');
+  const atkV = useMerc ? chaV : Math.max(0, stat(p, atkKeyOf(p, b)) - (atkKeyOf(p, b) === 'boj' ? fightBoj(p) : 0));
+  const defV = useMerc ? Math.max(stat(p, 'obr'), chaV) : stat(p, 'obr');
+  const atkN = useMerc ? (ap === 'magic' ? 'Magie žoldáka (Cha)' : 'Boj žoldáka (Cha)') : STAT_NAME[atkKeyOf(p, b)];
+  return { name: p.name, hp: p.hp, maxHp: MAX_HP, atk: atkV, eggPen: 0, atkName: atkN, def: defV, approach: ap, merc: useMerc ? { id: mc.id, name: mc.name, img: mc.img, type: mc.type } : null,
+    focus: (b && fList.includes(ap)) ? FOCUS_BONUS : 0, potions: p.potions || 0, fear: !!useFear(p), gold: p.gold, karma: p.karma || 0, side: p.side, horse: hasMount(p),
     atSea: SEA_PORTS.includes(p.loc), intel: stat(p, 'int'), cha: stat(p, 'cha'), ranged: (p.equip || []).some(id => ITEM_BY_ID[id] && ITEM_BY_ID[id].ranged),
     bag: (p.bag || []).map(id => ({ id, name: ITEM_BY_ID[id].name, price: ITEM_BY_ID[id].price || 1 })), shell: isShell(p), vampire: roleOf(p) === 'vampire' };
 }
@@ -1257,7 +1370,7 @@ function startBossFight(p, b) {
   if (knightDice(p)) { F.m.rollMod += knightDice(p); F.log.unshift(`🐦 Rytíř Drozd: +${knightDice(p)} ke všem hodům v tomto boji.`); }
   F.extra = hand[3] || null;
   S.combat = { type: 'boss', boss: b.id, F, lines: [], hp0: p.hp };
-  addLog(`⚔️ ${p.name} vyzval na souboj bosse ${b.name} (${BY_ID[p.loc].name}).`);
+  addLog(`⚔️ ${p.name} vyzval na souboj bosse ${b.name} (${BY_ID[p.loc].name})${F.hero.merc ? ` – za hrdinu bojuje žoldák ${F.hero.merc.name} (útok/obrana ${F.hero.atk})` : ''}.`);
   if (p.hero === 'rubio') addLog(`🛡️👁️ Štít Bastard: „${pick(SHIELD_QUIPS)}“`);
   save(); openCombat();
 }
@@ -1288,7 +1401,8 @@ function renderCombat() {
         <div class="cb-cardrow">${F.cards.map((x, i) => `<span class="cb-mini ${i < F.r ? 'used' : i === F.r && !F.done ? 'now' : ''}" title="${x.name} (+${x.att}/+${x.deff})${x.once ? ' · 1× za hru' : ''}${x.txt ? ' – ' + x.txt : ''}">${i + 1}. ${x.name}${x.once ? ' ①' : ''}</span>`).join('')}</div></div>
       <div class="cb-hero" data-juice="hero"><img src="${ASSETS[heroById(p.hero).img]}" alt=""><div class="cb-name">${p.name}</div>
         <div class="cb-bars"><div class="cb-bar hp hero" data-juice="hero-hp" data-v="${F.hero.hp}" data-max="${MAX_HP}"><i style="width:${F.hero.hp / MAX_HP * 100}%"></i><span>❤️ ${F.hero.hp}/${MAX_HP}</span></div></div>
-        <div class="cb-stats">Útok: ${F.hero.atkName} <b>${F.hero.atk}</b>${F.hero.focus ? ` (+${F.hero.focus} zaměření)` : ''}${F.hero.eggPen ? ` <span class="cb-egg">(🥚 −${F.hero.eggPen} vajíčko)</span>` : ''}<br>Obrana <b>${F.hero.def}</b>${F.m.def ? ` +${F.m.def}` : ''}${F.m.buffer ? ` · pohltí ${F.m.buffer}` : ''}${F.m.dodge ? ' · 💨 úhyb' : ''}</div></div></div>
+        ${F.hero.merc ? `<div class="cb-merc"><img src="${F.hero.merc.img}" alt=""><span>🛡️ Bojuje žoldák <b>${F.hero.merc.name}</b></span></div>` : ''}
+        <div class="cb-stats">Útok: ${F.hero.atkName} <b>${F.hero.atk}</b>${F.hero.focus ? ` (+${F.hero.focus} zaměření)` : ''}<br>Obrana <b>${F.hero.def}</b>${F.m.def ? ` +${F.m.def}` : ''}${F.m.buffer ? ` · pohltí ${F.m.buffer}` : ''}${F.m.dodge ? ' · 💨 úhyb' : ''}</div></div></div>
     <div class="cb-log" id="cb-log">${F.log.map(l => `<div>${l}</div>`).join('')}</div>`;
   const act = el('div', 'cb-act');
   if (C.rr) { // v37 Zyrasha – Pod kamenem: rozhodnutí o opakování hodu
@@ -2304,7 +2418,7 @@ function renderPlayers() {
       <div class="stats"><span title="Životy">❤️ ${p.hp}/${MAX_HP}</span><span title="Zlaťáky">🪙 ${p.gold}</span><span title="Karma (může být i záporná)" class="${p.karma < 0 ? 'neg' : ''}">☯️ ${p.karma}</span><span title="Level · zkušenosti${p.level >= MAX_LEVEL ? ' – maximální level' : ` (další level při ${xpNeed(p)}${isCloud() ? ', tj. ještě ' + (xpNeed(p) - (p.xp || 0)) + ' zk.' : ''})`}">⭐ ${p.level} <small class="xp">${p.level >= MAX_LEVEL ? 'MAX' : `(${p.xp || 0}/${xpNeed(p)} zk.)`}</small></span></div>
       <div class="hstats" title="Statistiky jsou prozatímní. Hlavní vlastnost (zvýrazněná): ${TRAIN_ALLOW[roleOf(p)].map(x => STAT_NAME[x]).join(', ')} – placený trénink 1× za level. Vedlejší rostou samy +1 každé 2 levely.">${['boj', 'obr', 'int', 'cha'].map(k => `<span class="${isMain(p, k) ? 'tr' : ''}">${isMain(p, k) ? '★' : ''}${STAT_IC[k]} ${STAT_NAME[k]} <b>${stat(p, k)}</b></span>`).join('')}${stat(p, 'spec') ? `<span class="tr">✦ Specializace <b>${stat(p, 'spec')}</b></span>` : ''}</div>
       <div class="hpbar"><i style="width:${p.hp / MAX_HP * 100}%"></i></div>
-      <div class="loc">📍 ${BY_ID[p.loc].name}${hasMount(p) ? ` · 🐾 ${mountName(p)}` : ''}${shipOf(p) ? ` · ⛵ ${SHIPS[shipOf(p)].n}` : ''}${stealBadge(p)}${stoneBadge(p)}${eggBadge(p)}${fatigueBadge(p)}${eventBadge(p)}${isMole(p) ? ` · <span class="pc-coal" title="Pytle uhlí – prodej jen na Tržišti, ${COAL_PRICE}Z za pytel; nový pytel každé 2. kolo">🪨 <b>${p.coal || 0}</b>${p.coalHalf ? '½' : ''}</span>` : ''} · <span class="pc-gp${p.gp >= WIN_GP ? ' win' : ''}" title="Grumpstone body – cíl ${WIN_GP}">🔷 GB <b>${p.gp}</b>/${WIN_GP}</span>${p.finale ? ' <span class="pc-finale">🏁 Finální výzva</span>' : ''}</div>
+      <div class="loc">📍 ${BY_ID[p.loc].name}${hasMount(p) ? ` · 🐾 ${mountName(p)}` : ''}${shipOf(p) ? ` · ⛵ ${SHIPS[shipOf(p)].n}` : ''}${stealBadge(p)}${stoneBadge(p)}${mercBadge(p)}${mordBadge(p)}${fatigueBadge(p)}${eventBadge(p)}${isMole(p) ? ` · <span class="pc-coal" title="Pytle uhlí – prodej jen na Tržišti, ${COAL_PRICE}Z za pytel; nový pytel každé 2. kolo">🪨 <b>${p.coal || 0}</b>${p.coalHalf ? '½' : ''}</span>` : ''} · <span class="pc-gp${p.gp >= WIN_GP ? ' win' : ''}" title="Grumpstone body – cíl ${WIN_GP}">🔷 GB <b>${p.gp}</b>/${WIN_GP}</span>${p.finale ? ' <span class="pc-finale">🏁 Finální výzva</span>' : ''}</div>
       ${tr ? `<div class="inv">Trénink: ${tr}</div>` : ''}
       ${p.intel.length ? `<div class="inv">🔎 ${p.intel.slice(-2).join('; ')}</div>` : ''}
       ${statusHTML(p)}${inventoryHTML(p, i === S.cur && !S.npc && !S.pending && !S.combat)}
@@ -2604,7 +2718,7 @@ function syncChaTalk() {
   return on;
 }
 const mainKeyOf = p => atkKeyOf(p);
-function compatItem(p, tiers) { const pool = freeItems(tiers || ['basic', 'mid']).filter(it => !canWear(p, it) && ((p.equip.length < EQUIP_MAX && !equipConflict(p, it)) || p.bag.length < BAG_MAX)); return pool.length ? pick(pool) : null; }
+function compatItem(p, tiers) { const pool = freeItems(tiers || ['basic', 'mid']).filter(it => !canWear(p, it) && ((p.equip.length < equipMaxOf(p) && !equipConflict(p, it)) || p.bag.length < BAG_MAX)); return pool.length ? pick(pool) : null; }
 function giveCompat(p, alt) { const it = compatItem(p); if (it) { giveItem(p, it.id); return `předmět „${it.name}“`; } p.gold += alt; return `${alt} 🪙 (předmět se nevešel)`; }
 function bumpMain(p) { const k = mainKeyOf(p); p.train = p.train || {}; p.train[k] = (p.train[k] || 0) + 1; return `+1 ${STAT_NAME[k]}`; }
 function loseGp(p, n) { const b = p.gp || 0; p.gp = Math.max(0, b - n); if (p.finale && p.gp < WIN_GP) p.finale = false; return b - p.gp; }
@@ -3138,7 +3252,7 @@ function forestNight(p) {
   const f = eventFx('forest_lure'); if (!f || !p || S.over || isJailed(p) || S.bedTurn || forestSafe(p.loc)) return null;
   const i = pidx(p); if (evArr('forest').includes(i)) return null; S.event.forest.push(i);
   const b = p.hp; p.hp = Math.max(1, p.hp - (f.v || 5)); let got = null;
-  if (Math.random() < 0.5) { const pool = freeItems(['basic', 'mid']).filter(it => !canWear(p, it) && ((p.equip.length < EQUIP_MAX && !equipConflict(p, it)) || p.bag.length < BAG_MAX));
+  if (Math.random() < 0.5) { const pool = freeItems(['basic', 'mid']).filter(it => !canWear(p, it) && ((p.equip.length < equipMaxOf(p) && !equipConflict(p, it)) || p.bag.length < BAG_MAX));
     if (pool.length) { const it = pick(pool); giveItem(p, it.id); got = `předmět „${it.name}“`; } }
   if (!got) { p.gold += f.gold || 4; got = `${f.gold || 4} 🪙`; }
   const loc = BY_ID[p.loc] ? BY_ID[p.loc].name : p.loc;
@@ -3177,6 +3291,8 @@ function advanceTurn() {
   if (wheelSkip(cur()) && !S.over) { addLog(`🧊 ${cur().name} je zamrzlý v ledu (Kostka ledu) – celý tah se přeskakuje.`, true); return passTurn(); } // v40
   if (inBed(cur()) && !S.over && !cur().finale && !(evS().bed || []).includes(S.cur)) return bedTurn();
   if (isGrumpy(cur())) addLog(`😤 ${cur().name} je nevrlý (Čas na dvoření) – toto kolo jen 1 pochod a 1 akce lokace.`);
+  if (mordTired(cur())) addLog(`🐴💤 ${cur().name} je unavená – toto kolo jen 2 pochody.`);
+  mercTurnIncome(cur());
   if (isDayFor(cur())) addLog(`${DAY_NOTE.replace('Olgrich', cur().name + ' (Olgrich)')}.`);
   if (cur().restPending) { cur().restPending = false; S.noMount = true; S.steps = 1; restHeal(cur()); }
   if (cur().claimSlow === S.round) { S.noMount = true; S.steps = Math.max(S.steps, MAXST() - 1); addLog(`🚩 ${cur().name} se vzpamatovává z vystěhování ze zabraného území – toto kolo jen 1 pochod.`); }
@@ -4160,9 +4276,8 @@ function abilitiesOf(p) {
   if (l.includes('krcma') && !l.includes('pomluvy') && !(p.type === 'city' && eventFx('city_dark'))) l = [...l, 'pomluvy']; // v31 Pomluvy – všude, kde je krčma (Stíny války: ve městě jen krčma)
   if (CHARM_TYPES.has(p.type)) l = [...l, 'uhranuti']; // v32 Uhranutí – jen přírodní lokace
   if (tadAt(p.id)) l = [...l, 'pulec'];
-  if (S && S.players && S.players[S.cur] && isZyr(cur()) && eggCan(cur(), p)) l = [...l, 'egg']; // v37 Zyrasha: zahrabat / vyhrabat vajíčko – v44 jen když je na tahu Zyrasha // v37 Zyrasha: zahrabat / vyhrabat vajíčko
-  if (isFrozen()) { if (fzFrozenAt(p.id)) return []; l = l.filter(a => !FZ_OFF.has(a) && !fzCityClosed(p, a)); if (!isSettlement(p) && p.type !== 'water') l = [...l, 'ohniste']; if (guildKnight(p.id)) l = [...l, 'gilda']; } // v38 Zmrzlej kraj (v39: zamrzlá města, cech rytířů)
-  if (isCloud()) l = clTerrAbs(p, l); // v54 Kolonizace / Strážní věž / Útok na území (cech rytířů v Oblačném městě zrušen)
+  if (isFrozen()) { if (fzFrozenAt(p.id)) return []; l = l.filter(a => a !== 'kasarna' && !FZ_OFF.has(a) && !fzCityClosed(p, a)); if (!isSettlement(p) && p.type !== 'water') l = [...l, 'ohniste']; if (guildKnight(p.id)) l = [...l, 'gilda']; } // v38 Zmrzlej kraj (v39: zamrzlá města, cech rytířů)
+  if (isCloud()) l = clTerrAbs(p, l.filter(a => a !== 'kasarna')); // v54 + v64
   return bossAt(p.id) ? [...l, 'boss'] : l; }
 const tadStat = p => { const k = combatKey(p), a = stat(p, k), b = stat(p, 'int'); return a >= b ? { n: STAT_NAME[k], v: a } : { n: 'Inteligence', v: b }; };
 function eventBanner(loc) {
@@ -4369,6 +4484,7 @@ function confirmAbility() {
   const a = ABILITIES[selAbility];
   if ((a.classLock && a.classLock(p)) || (a.req && a.req(p, loc, selOpt))) return;
   if (a.mountPick && !mountChoice) { openMountModal(); return; }
+  if (a.mercPick && !selOpt) { openKasarnaModal(); return; }
   if (eventFx('city_thieves') && loc.type === 'city' && !(S.event.thief || []).includes(S.cur + ':' + loc.id)) { // Zloději v ulicích: hod před akcí (1× za město a kolo)
     S.evq = { k: 'thief', pi: S.cur, loc: loc.id, aid: selAbility, opt: selOpt, mount: mountChoice || null }; mountChoice = null; save(); renderAll(); return; }
   S.acted = true; S.usedN = (S.usedN || 0) + 1;
@@ -4533,7 +4649,8 @@ function aiLocValue(p, loc) {
     if (p.hp <= c.heal + 1 && (ab.includes('krcma') || ab.includes('lazne') || (ab.includes('lecitel') && p.gold >= 1))) v = Math.max(v, 8 + (MAX_HP - p.hp) * 1.5);
     if (p.gold >= 3 && aiTrainOpt(p, ab)) v = Math.max(v, 7);
     if (ab.includes('mount') && !ABILITIES.mount.req(p) && !ABILITIES.mount.classLock(p)) v = Math.max(v, 9);
-    if (p.gold >= 3 && p.equip.length < EQUIP_MAX && ab.some(a => ['kovarna', 'trziste', 'cerny_trh'].includes(a))) v = Math.max(v, 4);
+  if (ab.includes('kasarna') && canHireMerc(p) && !p.merc && p.gold >= KASARNA_COST) v = Math.max(v, 11);
+    if (p.gold >= 3 && p.equip.length < equipMaxOf(p) && ab.some(a => ['kovarna', 'trziste', 'cerny_trh'].includes(a))) v = Math.max(v, 4);
     if (isMole(p) && (p.coal || 0) >= 2 && ab.includes('trziste')) v = Math.max(v, 3 + p.coal);
     if (stealReady(p) && ab.includes('trziste')) v = Math.max(v, 6);
     if (isShell(p) && ab.includes('krcma') && fatigueLeft(p) <= 2) v = Math.max(v, 11 - fatigueLeft(p)); // v23 Šnekryt: najíst se před únavou // v22 Rhina míří na tržiště, když může krást
@@ -4591,7 +4708,7 @@ function aiShopPick(p, aid, loc) {
     if (op.id.startsWith && op.id.startsWith('coal:')) { if (op.id === 'coal:all' || (p.coal || 0) === 1) { const v = 3 + (p.coal || 0); if (v > bv) { bv = v; best = op.id; } } return; }
     if (!op.item || a.req(p, loc, op.id)) return;
     const it = ITEM_BY_ID[op.item]; if (aid === 'trziste' && !op.id.startsWith('buy:')) return;
-    if (canWear(p, it) || p.equip.length >= EQUIP_MAX || equipConflict(p, it)) return;
+    if (canWear(p, it) || p.equip.length >= equipMaxOf(p) || equipConflict(p, it)) return;
     if (p.gold - op.price < 1 && p.hp < 7) return;
     const v = (it.tier === 'epic' ? 6 : it.tier === 'mid' ? 5 : 4) - (aid === 'cerny_trh' && p.side === 'good' ? 1 : 0);
     if (v > bv) { bv = v; best = op.id; } });
@@ -4632,6 +4749,7 @@ function aiActions(p) {
       case 'zbrojmistr': { const t = aiTrainOpt(p, ['zbrojmistr']); if (t) out.push({ aid, opt: t.opt, v: 8 }); break; }
       case 'knihovna': case 'spolecensky': out.push({ aid, v: 8 }); break;
       case 'mount': out.push({ aid, v: 9, mount: pick(Object.keys(MOUNTS)) }); break;
+      case 'kasarna': if (canHireMerc(p) && !p.merc && p.gold >= KASARNA_COST) { const pool = Math.random() < 0.25 ? [MERC_BY_ID.trpaslik_02] : MERCENARIES.filter(m => m.type !== 'alchemist'); out.push({ aid, opt: pick(pool).id, v: 12 }); } break;
       case 'alchymista': if ((p.potions || 0) < 1 && p.gold >= 4) out.push({ aid, v: 4.5 }); break;
       case 'prace': out.push({ aid, v: isCloud() ? ((p.gems || 0) < 8 ? 5.5 : 3) : (p.gold < 4 ? 4 : 1.6) }); break;
       case 'cech': if ((p.quests || []).length < 2) out.push({ aid, v: 3 }); break;
@@ -4673,7 +4791,7 @@ function useAbility(aid, opt, mount) {
 }
 function aiFreeActions(p) { // prodej nepoužitelných věcí (zdarma) + nasazení z brašny
   let did = false;
-  p.bag.slice().forEach(id => { const it = ITEM_BY_ID[id]; if (!canWear(p, it) && p.equip.length < EQUIP_MAX && !equipConflict(p, it)) { if (!equipItem(p, id)) { aiLog(`${p.name} si nasadil „${it.name}“.`); did = true; } } });
+  p.bag.slice().forEach(id => { const it = ITEM_BY_ID[id]; if (!canWear(p, it) && p.equip.length < equipMaxOf(p) && !equipConflict(p, it)) { if (!equipItem(p, id)) { aiLog(`${p.name} si nasadil „${it.name}“.`); did = true; } } });
   if (aiGive(p)) did = true;
   if (isCloud() && clAiFree(p)) did = true; // v54 vysazení obránců na věž // v38 Zmrzlej kraj: darování spoluhráči
   if (canSellHere(p)) p.bag.slice().forEach(id => { const it = ITEM_BY_ID[id]; if (canWear(p, it) || equipConflict(p, it)) { sellItem(p, id); did = true; } });
@@ -4697,7 +4815,7 @@ function aiStep() {
   if (S.wheel && !S.over) { const r = aiWheel(); return r === 'orc-wait' && !aiTurnNow() ? 'stop' : r; } // v40 kolo osudu
   if (S.orc && !S.over) { const r = aiOrc(); return r === 'orc-wait' && !aiTurnNow() ? 'stop' : r; }
   const p = cur(); if (!isAI(p) || S.over) return 'stop';
-  ['mount-modal', 'ship-modal'].forEach(id => { const m = $(id); if (m) m.remove(); });
+  ['mount-modal', 'ship-modal', 'kasarna-modal'].forEach(id => { const m = $(id); if (m) m.remove(); });
   if (S.overflow) { const it = ITEM_BY_ID[S.overflow.id]; overflowSell(); aiLog(`${p.name} neměl místo – prodal „${it.name}“.`); return 'ovf'; }
   if (!$('item-modal').classList.contains('hidden')) $('item-modal').classList.add('hidden');
   const C = S.combat;
@@ -5347,6 +5465,7 @@ tradePropose = netWrap('tradePropose', tradePropose); giveGift = netWrap('giveGi
     const loc = BY_ID[panelLoc], p = cur(); if (!selAbility || !loc || p.loc !== loc.id || !S.canUse || S.pending || S.combat) return;
     const a = ABILITIES[selAbility]; if ((a.classLock && a.classLock(p)) || (a.req && a.req(p, loc, selOpt))) return;
     if (a.mountPick && !mountChoice) { openMountModal(); return; }
+  if (a.mercPick && !selOpt) { openKasarnaModal(); return; }
     netSendAct('useAbility', [selAbility, selOpt, mountChoice]); mountChoice = null; }; }
 { const real = passTurn; passTurn = (...a) => isGuest() ? undefined : real(...a); }
 
@@ -6200,7 +6319,7 @@ function clItemStat(p, s) { const its = clItems(p); if (!its.length) return 0; c
 const clLevel = p => Math.min(MAX_LEVEL, 1 + ((p && p.qdone) || 0)); // úroveň = 1 + splněné úkoly
 function clBuyWhy(p, it) { const T = CL_TIER[it.t], its = clItems(p), lv = p.level || 1, rep = p.rep || 0;
   return !clItemFits(p, it) ? 'Tenhle předmět tvému hrdinovi nesedí.' : its.some(x => x.id === it.id) ? 'Tenhle předmět už máš.'
-    : its.length >= CL_ITEM_MAX ? `Uneseš nejvýš ${CL_ITEM_MAX} předměty.` : its.some(x => x.slot === it.slot) ? `Slot „${it.slot}“ už máš obsazený.`
+    : its.length >= equipMaxOf(p) ? `Uneseš nejvýš ${equipMaxOf(p)} předmětů.` : its.some(x => x.slot === it.slot) ? `Slot „${it.slot}“ už máš obsazený.`
     : lv < T.lv ? `Potřebuješ úroveň ${T.lv}+ (máš ${lv}).` : rep < T.rep ? `Potřebuješ ${T.rep} % reputace (máš ${rep} %).` : (p.gems || 0) < (T.gem || T.cost) ? `Stojí ${T.gem || T.cost} 💎 (máš ${p.gems || 0}).` : null; } // v58 předměty za 💎
 const clItemTxt = (p, it) => { const b = clItemB(p, it); return `${STAT_NAME[mainStatOf(p)]} +${b % 1 ? (Math.floor(b) || '') + '½' : b}${b !== it.b ? ' (tank z kůže jen půlku)' : ''}${it.x && it.x.cha ? ', +1 Charisma' : ''}${it.x && it.x.roll ? ', +1 k hodu' : ''}${it.x && it.x.gem ? `, +${clRingGem(it)} 💎 každé kolo` : ''}`; };
 
@@ -6492,7 +6611,7 @@ function clRoundIncome() { if (!isCloud()) return; S.players.forEach((p, i) => {
     if (u.t === 'lecitel' && p.hp < MAX_HP) { const b = p.hp; p.hp = Math.min(MAX_HP, p.hp + CL54.HEAL_HP); addLog('✚ ' + u.n + ' léčí hrdinu ' + p.name + ' (❤️ ' + b + ' → ' + p.hp + ').'); } }); }); }
 function clGbWhy(p, it) { const its = clItems(p);
   return it.t !== 2 ? 'Za Grumpstone body jen fialové +2.' : !clItemFits(p, it) ? 'Tenhle předmět tvému hrdinovi nesedí.' : its.some(x => x.id === it.id) ? 'Tenhle předmět už máš.'
-    : its.length >= CL_ITEM_MAX ? 'Uneseš nejvýš ' + CL_ITEM_MAX + ' předměty.' : its.some(x => x.slot === it.slot) ? 'Slot „' + it.slot + '“ už máš obsazený.' : (p.gp || 0) < CL54.GB_ITEM ? 'Stojí ' + CL54.GB_ITEM + ' 🔷 GB (máš ' + (p.gp || 0) + ').' : null; }
+    : its.length >= equipMaxOf(p) ? 'Uneseš nejvýš ' + equipMaxOf(p) + ' předmětů.' : its.some(x => x.slot === it.slot) ? 'Slot „' + it.slot + '“ už máš obsazený.' : (p.gp || 0) < CL54.GB_ITEM ? 'Stojí ' + CL54.GB_ITEM + ' 🔷 GB (máš ' + (p.gp || 0) + ').' : null; }
 ABILITIES.clshop = { name: 'Zbrojmistr – obchod', img: 'cl_zbrojmistr', cloudOnly: true,
   text: 'Předměty Oblačného města: +1 za 2 🪙 · fialové +2 za 5 🪙 (úroveň 5+, 20 % reputace) nebo za 10 🔷 GB · žluté legendární za 10 🪙 (úroveň 8+, 40 % reputace). Směnárna: 1 💎 = 4 🪙. Nejvýš 3 předměty, každý v jiném slotu; kožené dávají tankům jen poloviční bonus.',
   options: p => [{ id: 'gem:buy', label: '💎 Koupit drahokam · ' + CL54.GEM_GOLD + ' 🪙', cls: 'clgem', title: 'Směnárna: 1 💎 za ' + CL54.GEM_GOLD + ' 🪙' }, { id: 'gem:sell', label: '💎 Prodat drahokam · ' + CL54.GEM_GOLD + ' 🪙', cls: 'clgem', title: 'Směnárna: 1 💎 → ' + CL54.GEM_GOLD + ' 🪙' }]
@@ -6726,7 +6845,7 @@ function clItemCardHTML(it, p, op) { const T = CL_TIER[it.t], fits = p && clItem
     '<div class="icard-row">' + it.st + ' · slot: ' + it.slot + '</div>' +
     '<div class="icard-row">Mohou nosit: <b>' + it.cpn + '</b></div>' +
     (T.lv || T.rep ? '<div class="icard-row">Podmínky: úroveň ' + T.lv + '+ a ' + T.rep + ' % reputace' + (it.t === 2 ? ' (nebo zaplať ' + CL54.GB_ITEM + ' 🔷 GB)' : '') + '</div>' : '') +
-    '<div class="icard-row">Nejvýš ' + CL_ITEM_MAX + ' předměty, každý v jiném slotu.</div>' +
+    '<div class="icard-row">Nejvýš ' + equipMaxOf(p) + ' předmětů (tank/bojovník 3, ostatní 4), každý v jiném slotu.</div>' +
     '<div class="icard-price">Cena: <b>' + ((op && op.priceTxt) || T.gem + ' 💎') + '</b> <small>(máš ' + ((p && p.gems) || 0) + ' 💎)</small></div></div></div>'; }
 function clCardModal(aid, op) { const p = cur(), box = $('item-body'); if (!box || !S || !isCloud()) return;
   const a = ABILITIES[aid], loc = BY_ID[panelLoc], why = a && a.req && loc ? a.req(p, loc, op.id) : null, it = op.clItem ? CL_ITEM_BY[op.clItem] : null, oc = op.clCard ? CL60_OC_BY[op.clCard] : null;
@@ -6940,5 +7059,5 @@ window.GS = { get NET() { return NET; }, fzTune, fzScale, fzBossGb, iceSummon, i
 Object.assign(window.GS, { fzVote, fzTieRoll, fzVoteCheck, fzVoteReset, fzTally, colorImg, setupImg, fzIsleSail, FZ_ISLE_PRICE, WHEEL, WHEEL_ANG, wheelStart, wheelSpin, wheelAct: (...a) => wheelAct(...a), wheelSeatOk, wheelActor, wheelForce, wheelRoundStart, wheelQuestVisit, wheelRoadBlock, wheelNoFire, wheelCold, wheelSkip, wheelCut, wheelStat, mainStatOf, wheelQuestCut, wheelOn, wheelAnimating, renderWheel, forceWheel: k => { FORCE_WHEEL = k; }, setWheelAnim: ms => { WHEEL_ANIM = ms; }, aiWheel, WHEEL_HUNT_CUT, WHEEL_HUNT_GB }); // v40
 Object.assign(window.GS, { CL59, clXpNeed, charmStart, clRenderOffer, CL58, clExchange: (...a) => clExchange(...a), clShopAt, clTeamClaimed, clUntowered, clDuelBlockers, clDuelWhy, clPvpBlock, clMarketOpts, clBuyWhy, clTextSwap, CL_NO_SEARCH, pvpBlock, startPvp, CL54, CL_UT, CL_UPOR, CL_US, CL_TS, clTerr, clTeamCount, clTeamOf, clStation: (...a) => clStation(...a), clStartAttack, clTerrWin, clComp, clMakeUnit, clDefNext, clGbWhy, clMine, clDefended, clRoundIncome, clItemFits, clAt, CL_MOUNT_SKIN, isCloud, maxPl, CL_ISLES, CL_BRIDGES, CL_NAMED, CL_NPC, CL_NPC_BY, CL_NPC_CARDS, CL_ITEMS, CL_ITEM_BY, CL_TIER, CL_RULES, CL_UNIQ, CL_UNAME, CL_START, clBuyWhy, clLevel, clItemStat, clItems, clQuestTargets, clUniqAt, clUniqOf, applyMap, ensureMap, COLORS, PLACES, NPC_BY_ID, get mapMode() { return mapMode; } }); Object.defineProperty(window.GS, 'MAP_W', { get: () => MAP_W }); Object.defineProperty(window.GS, 'MAP_H', { get: () => MAP_H }); // v52 Oblačné město na klasickém enginu
 Object.assign(window.GS, { CL61, CL60, CL60_OC, CL60_OC_BY, CL60_SEARCH, clCounts, clFights, clUSt, clUMax, clCardPrice, clKonklaveWhy, clShopItems, clMarketOpts, clMarketReq, clCardModal, clItemCardHTML, clOcCardHTML, clPickSearch, clSearchW, clSearchItems, clNeedGuard, clNotCounting, clAiRecruit, clAiFree, clAiShop, clAiSwap, clAiLocValue, clGenericDone, STATUS, startTurnStatus, addStatus }); // v60
-Object.assign(window.GS, { sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
+Object.assign(window.GS, { ASSETS, equipMaxOf, isMordraga, mordTired, KASARNA_COST, MERCENARIES, MERC_BY_ID, mercOf, canHireMerc, kasarnaLock, openKasarnaModal, isMole, sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
 })();
