@@ -967,3 +967,15 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 .merc-hired img{width:64px;height:64px;border-radius:8px;object-fit:cover;border:2px solid #d4aa5a}
 .cb-merc{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0;padding:3px 8px;border-radius:7px;background:#2e2110;border:1px solid #d4aa5a;font-size:12px;color:#ffe9a8}
 .cb-merc img{width:26px;height:26px;border-radius:5px;object-fit:cover}
+
+/* v65: nové kulaté mapové tokeny (města, vesnice, lesy, hory, ostrovy na moři) – velikost tlačítka lokace zůstává stejná */
+.token.tok65{background:none!important;box-shadow:none!important;border-radius:50%}
+.token .ic.tok65{position:absolute;left:50%;top:50%;width:calc(var(--s) * 1.163);height:calc(var(--s) * 1.163);transform:translate(-50%,-50%);object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));z-index:0}
+.token.tok65 .lbl{z-index:1}
+.token.tok65.reach{animation:none}
+.token.tok65.reach .ic.tok65{animation:pulse65 1.1s ease-in-out infinite}
+.token.tok65.reach.swim .ic.tok65{animation-name:pulseSwim65}
+.token.tok65.reach.tunnel .ic.tok65{animation-name:pulseTunnel65}
+@keyframes pulse65{0%,100%{filter:drop-shadow(0 0 2px #7dff6e) drop-shadow(0 0 4px rgba(125,255,110,.85))}50%{filter:drop-shadow(0 0 4px #b8ffad) drop-shadow(0 0 10px rgba(125,255,110,.7))}}
+@keyframes pulseSwim65{0%,100%{filter:drop-shadow(0 0 2px #4fd2ff) drop-shadow(0 0 4px rgba(79,210,255,.85))}50%{filter:drop-shadow(0 0 4px #b5ecff) drop-shadow(0 0 10px rgba(79,210,255,.7))}}
+@keyframes pulseTunnel65{0%,100%{filter:drop-shadow(0 0 2px #a0522d) drop-shadow(0 0 4px rgba(160,82,45,.85))}50%{filter:drop-shadow(0 0 4px #e0a36b) drop-shadow(0 0 10px rgba(160,82,45,.7))}}
