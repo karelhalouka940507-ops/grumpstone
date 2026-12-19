@@ -111,7 +111,7 @@ button{font-family:inherit;cursor:pointer}
 .token .ic{font-size:calc(var(--s) * .52);line-height:1;filter:drop-shadow(0 1px 1px #000)}
 .token.city{width:var(--s);height:var(--s);--s:max(32px,calc(var(--u) * 48 * var(--tok)));background:radial-gradient(circle at 35% 30%,#7a5a2e,#3a2410 70%);box-shadow:0 0 0 3px #f3d98b,0 0 0 5px #7a5514,0 3px 8px #000}
 .token.village{--s:max(26px,calc(var(--u) * 35 * var(--tok)));background:radial-gradient(circle at 35% 30%,#7c9a4a,#4a3218 75%);box-shadow:0 0 0 2px #c9a46a,0 0 0 4px #3d2a12,0 2px 6px #000}
-.token.wild{--s:max(25px,calc(var(--u) * 33 * var(--tok)));box-shadow:0 0 0 2px #e8e0d0,0 0 0 4px #0008,0 2px 6px #000}
+.token.wild{--s:max(22px,calc(var(--u) * 30 * var(--tok)));box-shadow:0 0 0 2px #e8e0d0,0 0 0 4px #0008,0 2px 6px #000}
 .token.village,.token.wild{width:var(--s);height:var(--s)}
 .token.forest{background:radial-gradient(circle at 35% 30%,#4fae4a,#174d17 75%)}
 .token.mountain{background:radial-gradient(circle at 35% 30%,#b9bcc2,#4b4f57 75%)}
