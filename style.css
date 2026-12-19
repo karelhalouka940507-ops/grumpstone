@@ -979,3 +979,15 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 @keyframes pulse65{0%,100%{filter:drop-shadow(0 0 2px #7dff6e) drop-shadow(0 0 4px rgba(125,255,110,.85))}50%{filter:drop-shadow(0 0 4px #b8ffad) drop-shadow(0 0 10px rgba(125,255,110,.7))}}
 @keyframes pulseSwim65{0%,100%{filter:drop-shadow(0 0 2px #4fd2ff) drop-shadow(0 0 4px rgba(79,210,255,.85))}50%{filter:drop-shadow(0 0 4px #b5ecff) drop-shadow(0 0 10px rgba(79,210,255,.7))}}
 @keyframes pulseTunnel65{0%,100%{filter:drop-shadow(0 0 2px #a0522d) drop-shadow(0 0 4px rgba(160,82,45,.85))}50%{filter:drop-shadow(0 0 4px #e0a36b) drop-shadow(0 0 10px rgba(160,82,45,.7))}}
+
+/* === v67: Magické bytosti pro mágy === */
+.boss-tok.creature-tok { border: 2.5px solid #c084fc !important; box-shadow: 0 0 12px rgba(192,132,252,.85), 0 2px 6px rgba(0,0,0,.65) !important; }
+.boss-tok.creature-tok::after { content: "✨"; position: absolute; top: -7px; right: -7px; font-size: 11px; background: #4c1d95; color: #f5d0fe; border: 1px solid #d8b4fe; border-radius: 50%; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.pc-creature { display: inline-flex; align-items: center; gap: 4px; background: rgba(139, 92, 246, .22); border: 1px solid rgba(192, 132, 252, .6); color: #f3e8ff; border-radius: 999px; padding: 1px 7px 1px 3px; font-size: .82em; vertical-align: middle; }
+.pc-creature .merc-mini { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; border: 1px solid #d8b4fe; }
+.cb-creature { display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 5px 8px; background: rgba(139, 92, 246, .22); border: 1px solid rgba(192, 132, 252, .55); border-radius: 8px; font-size: .86em; color: #f5e9ff; }
+.cb-creature img { width: 34px; height: 34px; border-radius: 6px; object-fit: cover; border: 1px solid #d8b4fe; }
+.btn-cat { background: linear-gradient(135deg, #6d28d9, #9333ea) !important; color: #fff !important; border: 1px solid #d8b4fe !important; }
+.btn-cat.off { opacity: .45; }
+.npc-snake-btn { margin-top: 10px; background: linear-gradient(135deg, #0f766e, #0d9488) !important; color: #fff !important; border: 1px solid #5eead4 !important; }
+.creature-bind-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }

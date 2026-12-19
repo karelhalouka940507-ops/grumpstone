@@ -257,6 +257,7 @@
     const q = fx1(c, 'queen'); let queen = 0; if (q) { queen = q.v; L.push(`👑 Všichni nepřátelé −${q.v} v tomto kole.`); }
     if (fx1(c, 'extra_card') && F.extra) { F.cards.push(F.extra); F.extra = null; L.push('🃏 Lízneš si navíc 4. kartu – boj má o kolo víc.'); }
     if (h.fear && F.r === 0) { att -= 1; extraNote.push('strach −1'); }
+    if (F.r === 0 && F.demonBonus) { att += F.demonBonus; extraNote.push('😈 Fialový démon +' + F.demonBonus); }
     // zvláštnosti bosse na začátku kola
     if (fx.pre && specOn(F)) fx.pre(F, C, L); else if (fx.pre) L.push('🚫 Zvláštnosti bosse v tomto kole nepůsobí.');
     att += C.heroAtk; def += C.heroDef;
