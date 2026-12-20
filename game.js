@@ -1882,6 +1882,17 @@ function setGType(k) { if (isGuest() || !GMODES[k]) return; const was = setup.gm
   { const six = COLORS.slice(0, k === 'cloud' ? 8 : 6).map(c => c.id); setup.players.forEach(pl => { if (!six.includes(pl.color)) pl.color = six.find(c => !setup.players.some(q => q.color === c)) || six[0]; }); }
   if (k !== 'frozen') { const used = new Set(setup.players.map(p => p.hero).filter(Boolean)); setup.players.forEach(pl => { if (!pl.hero) { const h = HEROES.find(x => !used.has(x.id)); pl.hero = h.id; used.add(h.id); } }); }
   renderSetup(); if (isHostNet() && !netInGame()) netLobbyBroadcast(); }
+// v68: nové menu obrázky (bannery, medailony Kladní/Neutrální/Záporní, pergamenový rám 2×5)
+const MENU_IMG = { frame: 'assets/menu/hero_frame.webp', good: 'assets/menu/tab_good.webp', neutral: 'assets/menu/tab_neutral.webp', evil: 'assets/menu/tab_evil.webp' };
+const HERO_FRAME_SLOTS = [
+  { l: 17.5, t: 15.95, w: 28.2, h: 12.05 }, { l: 53.2, t: 15.95, w: 28.2, h: 12.05 },
+  { l: 17.5, t: 31.58, w: 28.2, h: 12.05 }, { l: 53.2, t: 31.58, w: 28.2, h: 12.05 },
+  { l: 17.5, t: 47.20, w: 28.2, h: 12.10 }, { l: 53.2, t: 47.20, w: 28.2, h: 12.10 },
+  { l: 17.5, t: 62.83, w: 28.2, h: 12.05 }, { l: 53.2, t: 62.83, w: 28.2, h: 12.05 },
+  { l: 17.5, t: 78.55, w: 28.2, h: 12.05 }, { l: 53.2, t: 78.55, w: 28.2, h: 12.05 }
+];
+let setupAlign = 'good', setupAlignManual = false;
+function setSetupAlign(side) { if (!['good', 'neutral', 'evil'].includes(side)) return; setupAlign = side; setupAlignManual = true; renderSetup(); }
 function renderSetup() {
   { const gt = $('game-type'); if (gt) { gt.innerHTML = ''; Object.entries(GMODES).forEach(([k, m]) => { const b = el('button', 'gtile' + ((setup.gmode || 'classic') === k ? ' on' : ''), `<img src="${m.img}" alt=""><span><b>${m.n}</b><small>${m.d}</small></span>`); b.dataset.gmode = k; b.disabled = isGuest(); b.onclick = () => setGType(k); gt.appendChild(b); }); }
     const fz = $('fz-setup'); if (fz) { fz.innerHTML = ''; const on = setup.gmode === 'frozen' && !(setup.mode === 'online' && (!NET.role || !setup.players.length)); fz.classList.toggle('hidden', !on); if (on) fzSetupPanel(fz); }
@@ -1926,7 +1937,7 @@ function renderSetup() {
   setup.players.forEach((pl, i) => {
     const h = heroById(pl.hero), col = COLORS.find(c => c.id === pl.color).c;
     const t = el('button', 'ptab' + (i === setupTab ? ' on' : '') + (pl.ai ? ' ai' : '') + (h ? '' : ' nohero'), `<img src="${setupImg(pl)}" alt="" style="border-color:${col}"><span><b>${pl.ai ? '🤖 ' : ''}${pl.name || 'Hráč ' + (i + 1)}</b><small>${h ? h.name : pl.ai ? 'hrdina po hlasování' : 'vyber si hrdinu'}</small></span>`);
-    t.dataset.tab = i; t.onclick = () => { if (!netCanEditSeat(i)) { toast(`${pl.name} si hrdinu vybírá sám na svém zařízení.`); return; } setupTab = i; renderSetup(); }; tabs.appendChild(t);
+    t.dataset.tab = i; t.onclick = () => { if (!netCanEditSeat(i)) { toast(`${pl.name} si hrdinu vybírá sám na svém zařízení.`); return; } setupTab = i; setupAlignManual = false; renderSetup(); }; tabs.appendChild(t);
   });
   box.appendChild(tabs);
   const pl = setup.players[setupTab], i = setupTab;
@@ -1954,26 +1965,49 @@ function renderSetup() {
   const detail = el('div', 'hero-detail');
   d.appendChild(detail);
   const showDetail = h => { if (!h) { detail.innerHTML = `<div class="nohero-pick"><img src="${colorImg(pl.color)}" alt=""><span>${fzSideLock() === 'none' ? 'Po hlasování o stranu si tu vybereš hrdinu.' : 'Klepni na hrdinu své strany – kdo dřív klikne, ten ho má.'}</span></div>`; return; } detail.innerHTML = `<b>${h.name}</b> · ${h.cls} · ${alignBadge(h)} ${sideTag(h)}<br>${h.desc}${h.motto ? `<br><i>${h.motto}</i>` : ''}${h.note ? `<br><i>${h.note}</i>` : ''}${h.lore ? `<details class="hero-lore"><summary>📜 Příběh</summary><div class="lore-imgs">${ASSETS['art_' + h.id] ? `<img src="${ASSETS['art_' + h.id]}" alt="">` : ''}${ASSETS['fig_' + h.id] ? `<img class="fig" src="${ASSETS['fig_' + h.id]}" alt="figurka" title="Figurka">` : ''}</div><div class="lore-body">${loreHTML(h.lore)}</div></details>` : ''}<br><small>Statistiky (prozatímní): ${['boj', 'obr', 'int', 'cha'].map((k, i) => `${STAT_NAME[k]} ${HSTAT[h.id][i]}`).join(' · ')} · hlavní vlastnost: <b>${TRAIN_ALLOW[ROLE[h.id]].map(x => STAT_NAME[x]).join(' a ')}</b> (placený trénink 1× za level)</small>`; };
+  // v68: 3 medailony (Kladní / Neutrální / Záporní) + pergamenový rám 2×5
+  const lkNow = fzSideLock();
+  if (!setupAlignManual) {
+    if (lkNow && lkNow !== 'none') setupAlign = lkNow;
+    else { const curH = heroById(pl.hero); if (curH && curH.side) setupAlign = curH.side; }
+  }
+  const alignLabels = { good: 'Kladní', neutral: 'Neutrální', evil: 'Záporní' };
+  const atabs = el('div', 'align-tabs');
   SIDE_ORDER.forEach(side => {
-  d.appendChild(el('div', 'side-group', `${SIDE_GROUP[side]} <span class="side-tag ${side}">${SIDE_LABEL[side]}</span>`));
-  const hs = el('div', 'heroes'); hs.dataset.side = side;
-  HEROES.filter(h => h.side === side).forEach(h => {
-    const owner = setup.players.findIndex((o, j) => j !== i && o.hero === h.id);
-    const lk = fzSideLock(), off = !!lk && h.side !== lk;
-    const b = el('button', 'hero' + (pl.hero === h.id ? ' on' : '') + (owner >= 0 ? ' taken' : '') + (off ? ' off-side' : ''),
-      `<span class="hp-img"><img src="${ASSETS[h.img]}" alt="${h.name}" loading="lazy">${owner >= 0 ? `<em>${setup.players[owner].name || 'Hráč ' + (owner + 1)}</em>` : ''}</span>
-       <span class="h-txt"><b>${h.name}</b><small>${h.cls}</small>${alignBadge(h)}</span>`);
-    b.dataset.hero = h.id; b.title = h.desc + (h.note ? ' ' + h.note : '');
-    b.disabled = owner >= 0 || off;
-    // v40: náhled jen na zařízeních s myší – na mobilu by změna výšky detailu posunula karty mezi dotykem a klikem (klepnutí by minulo)
-    const hov = () => !window.matchMedia || window.matchMedia('(hover: hover)').matches;
-    b.onmouseenter = () => { if (hov()) showDetail(h); }; b.onfocus = () => { if (hov()) showDetail(h); };
-    b.onmouseleave = () => { if (hov()) showDetail(heroById(pl.hero)); };
-    b.onclick = () => { pl.hero = h.id; if (setup.gmode === 'cloud') pl.team = null; renderSetup(); netSeatChanged(i); if (setup.gmode === 'cloud' && !pl.ai && h.side === 'neutral') clTeamAsk(i); };
-    hs.appendChild(b);
+    const offTab = !!lkNow && lkNow !== 'none' && side !== lkNow;
+    const tb = el('button', 'align-tab' + (setupAlign === side ? ' on' : '') + (offTab ? ' off-side' : ''), '<img src="' + MENU_IMG[side] + '" alt="' + alignLabels[side] + '"><span class="sr-only">' + alignLabels[side] + '</span>');
+    tb.type = 'button'; tb.dataset.align = side; tb.title = SIDE_GROUP[side];
+    tb.setAttribute('aria-label', alignLabels[side]);
+    tb.setAttribute('aria-pressed', setupAlign === side ? 'true' : 'false');
+    tb.onclick = () => setSetupAlign(side);
+    atabs.appendChild(tb);
   });
-  d.appendChild(hs);
+  d.appendChild(atabs);
+  const frameWrap = el('div', 'hero-frame-wrap');
+  const frameBg = el('img', 'hero-frame-bg'); frameBg.src = MENU_IMG.frame; frameBg.alt = 'Grumpstone – výběr hrdinů';
+  frameWrap.appendChild(frameBg);
+  SIDE_ORDER.forEach(side => {
+    const hs = el('div', 'heroes hero-frame-grid' + (setupAlign === side ? ' active' : ' hidden'));
+    hs.dataset.side = side;
+    HEROES.filter(h => h.side === side).forEach((h, idx) => {
+      const slot = HERO_FRAME_SLOTS[idx]; if (!slot) return;
+      const owner = setup.players.findIndex((o, j) => j !== i && o.hero === h.id);
+      const off = !!lkNow && h.side !== lkNow;
+      const ownHtml = owner >= 0 ? ('<em>' + (setup.players[owner].name || ('Hráč ' + (owner + 1))) + '</em>') : '';
+      const chkHtml = pl.hero === h.id ? '<i class="slot-check">✔</i>' : '';
+      const b = el('button', 'hero hero-slot' + (pl.hero === h.id ? ' on' : '') + (owner >= 0 ? ' taken' : '') + (off ? ' off-side' : ''), '<span class="hp-img"><img src="' + ASSETS[h.img] + '" alt="' + h.name + '" loading="lazy">' + ownHtml + chkHtml + '</span><span class="h-txt"><b>' + h.name + '</b></span>');
+      b.type = 'button'; b.style.left = slot.l + '%'; b.style.top = slot.t + '%'; b.style.width = slot.w + '%'; b.style.height = slot.h + '%';
+      b.dataset.hero = h.id; b.title = h.name + ' · ' + h.cls + ' — ' + h.desc + (h.note ? ' ' + h.note : '');
+      b.disabled = owner >= 0 || off;
+      const hov = () => !window.matchMedia || window.matchMedia('(hover: hover)').matches;
+      b.onmouseenter = () => { if (hov()) showDetail(h); }; b.onfocus = () => { if (hov()) showDetail(h); };
+      b.onmouseleave = () => { if (hov()) showDetail(heroById(pl.hero)); };
+      b.onclick = () => { pl.hero = h.id; if (setup.gmode === 'cloud') pl.team = null; setupAlign = h.side; setupAlignManual = true; renderSetup(); netSeatChanged(i); if (setup.gmode === 'cloud' && !pl.ai && h.side === 'neutral') clTeamAsk(i); };
+      hs.appendChild(b);
+    });
+    frameWrap.appendChild(hs);
   });
+  d.appendChild(frameWrap);
   showDetail(heroById(pl.hero));
   if (setup.gmode === 'cloud') d.appendChild(clTeamSetupBox(pl, i)); // v57 týmy
   box.appendChild(d);
@@ -3501,9 +3535,9 @@ const FZ_STEPS = 3, FZ_FIRE_HP = 4, FZ_GB_CUT = 2, FZ_SPAWN_ROUND = 1; let FZ_FI
 const GUL = { id: 'guldarin', name: 'Ledový Goblin Guldarin', tier: 4, hp: 49, sh: 57, deff: [4, 4, 5], atk: [9, 10, 11],
   img: 'assets/bosses/guldarin.webp', token: 'assets/bosses/guldarin_t.webp' };
 const GMODES = {
-  classic: { n: 'Classic game', img: 'assets/mode_classic.webp', d: 'Původní hra: soupeření o Grumpstone body, orkové, obchod, finální výzva.' },
-  frozen: { n: 'Zmrzlej kraj, zmrzlej mrav!', img: 'assets/mode_frozen.webp', d: 'Kooperace: mráz, ohniště, Ledový Goblin Guldarin a po 30 kolech společný boj. Vyhrají všichni, nebo nikdo.' },
-  cloud: { n: 'Oblačné město (Kor\'Merinlas)', img: 'assets/mode_cloud.webp', d: 'Klasický Grumpstone na mapě létajících ostrovů: Konkláve s oblačníky, strážní věže a kolonizace – vyhrává tým, který první ovládá 8 území. Létající mounti (4 pochody), Lázně a NPC karty oblačníků. Bez lodí, orků, karet událostí a bossů.' } };
+  classic: { n: 'Classic game', img: 'assets/menu/mode_classic.webp', d: 'Původní hra: soupeření o Grumpstone body, orkové, obchod, finální výzva.' },
+  frozen: { n: 'Zmrzlej kraj, zmrzlej mrav!', img: 'assets/menu/mode_frozen.webp', d: 'Kooperace: mráz, ohniště, Ledový Goblin Guldarin a po 30 kolech společný boj. Vyhrají všichni, nebo nikdo.' },
+  cloud: { n: 'Oblačné město (Kor\'Merinlas)', img: 'assets/menu/mode_cloud.webp', d: 'Klasický Grumpstone na mapě létajících ostrovů: Konkláve s oblačníky, strážní věže a kolonizace – vyhrává tým, který první ovládá 8 území. Létající mounti (4 pochody), Lázně a NPC karty oblačníků. Bez lodí, orků, karet událostí a bossů.' } };
 function isFrozen() { return !!(S && S.mode === 'frozen'); }
 const fzShipsOn = r => !isFrozen() || ((r == null ? S.round : r) % 2 === 1); // lodě plují v lichých kolech (1, 3, 5…)
 const fzNextShip = () => S.round % 2 === 1 ? S.round : S.round + 1;
@@ -4765,14 +4799,23 @@ const aiSleep = ms => new Promise(r => setTimeout(r, ms));
 function aiLog(t) { addLog(`🤖 ${t}`); }
 const aiNoise = () => 1 + (Math.random() * 2 - 1) * aiCfg().noise;
 // ---- odhad šance proti bossovi (Monte Carlo přes skutečný GSCombat, bez vedlejších efektů) ----
+const aiSavingForMerc = p => !isCloud() && !isFrozen() && canHireMerc(p) && !p.merc && p.gold < KASARNA_COST;
+const aiWantsCreature = (p, b) => !isCloud() && !!b && !!b.isCreature && canBindCreature(p) && !p.creature;
 function aiCtx(p, b) {
-  return { name: p.name, hp: p.hp, maxHp: MAX_HP, atk: Math.max(0, stat(p, atkKeyOf(p, b)) - (atkKeyOf(p, b) === 'boj' ? fightBoj(p) : 0) - eggPen(p)), eggPen: eggPen(p), atkName: STAT_NAME[atkKeyOf(p, b)], def: stat(p, 'obr'), approach: approachOf(p, b),
+  const mc = mercOf(p), useMerc = !!(mc && (mc.type === 'combat' || mc.type === 'magic') && b && !b.chaOnly);
+  const useMandrill = !useMerc && !isCloud() && p.creature === 'mandrill' && !!b;
+  const k = atkKeyOf(p, b);
+  const atkV = useMerc ? stat(p, 'cha') : useMandrill ? stat(p, 'int') : Math.max(0, stat(p, k) - (k === 'boj' ? fightBoj(p) : 0) - eggPen(p));
+  const defV = useMerc ? stat(p, 'cha') : useMandrill ? stat(p, 'int') : stat(p, 'obr');
+  const ap = useMerc ? (mc.type === 'magic' ? 'magic' : 'combat') : useMandrill ? 'magic' : approachOf(p, b);
+  return { name: p.name, hp: useMandrill ? MAX_HP : p.hp, maxHp: MAX_HP, atk: atkV, eggPen: (useMerc || useMandrill) ? 0 : eggPen(p), atkName: STAT_NAME[k], def: defV, approach: ap,
+    merc: useMerc ? { id: mc.id, name: mc.name, type: mc.type } : null, mandrill: useMandrill ? { id: 'mandrill' } : null,
     focus: focusMatch(p, b) ? FOCUS_BONUS : 0, potions: p.potions || 0, fear: hasStatus(p, 'fear'), gold: p.gold, karma: p.karma || 0, side: p.side, horse: hasMount(p),
     atSea: SEA_PORTS.includes(bossLoc(b) || p.loc), intel: stat(p, 'int'), cha: stat(p, 'cha'), ranged: (p.equip || []).some(id => ITEM_BY_ID[id] && ITEM_BY_ID[id].ranged), bag: [] };
 }
 function aiEstimate(p, b) {
   if (chaOnlyWhy(p, b)) return { win: 0, loss: 1, dmg: 0 };
-  const st = bossState(b.id), key = [b.id, S.round, S.players.indexOf(p), p.hp, p.potions, st.sh, st.hp, stat(p, atkKeyOf(p, b)), stat(p, 'obr')].join(':');
+  const st = bossState(b.id), key = [b.id, S.round, S.players.indexOf(p), p.hp, p.potions, st.sh, st.hp, stat(p, atkKeyOf(p, b)), stat(p, 'obr'), p.merc || '', p.creature || ''].join(':');
   if (aiCache[key]) return aiCache[key];
   const n = aiCfg().sims, pool = cardPool(p), town = isSettlement(BY_ID[bossLoc(b)] || {});
   let win = 0, loss = 0, dmg = 0;
@@ -4780,6 +4823,7 @@ function aiEstimate(p, b) {
     let F; try {
       const hand = shuffle(pool).slice(0, 3).map(cardLite);
       F = GSCombat.newFight({ hero: aiCtx(p, b), boss: b, sh: st.sh, hp: st.hp, cards: hand, town });
+      if (!isCloud() && p.creature === 'fialovy_demon') F.demonBonus = d6();
       for (let g = 0; g < 12 && !F.done; g++) {
         const offs = GSCombat.offers(F);
         if (GSCombat.needsChoice(F)) { const req = offs.filter(o => o.req); GSCombat.choose(F, pick(req.length ? req : offs).id); continue; }
@@ -4795,11 +4839,18 @@ function aiEstimate(p, b) {
 }
 function aiBossWorth(p, b) { // vrací skóre (0 = nebojovat)
   const e = aiEstimate(p, b), c = aiCfg(), r = b.reward || {}, st = bossState(b.id);
-  if (p.hp <= 2) return 0;
-  const ok = e.win * aiNoise() >= c.thr || (e.loss <= (c.pvp ? 0.25 : 0.12) && e.dmg >= 0.35 && p.hp >= 6);
+  const hasMandrill = !isCloud() && p.creature === 'mandrill';
+  const hasFrog = !isCloud() && p.creature === 'zaba_houby';
+  if (p.hp <= 2 && !hasMandrill && !hasFrog) return 0;
+  const wantCr = aiWantsCreature(p, b);
+  const ok = wantCr
+    ? (e.win * aiNoise() >= Math.min(c.thr, 0.22) || (e.loss <= 0.48 && e.dmg >= 0.22 && p.hp >= 5))
+    : (e.win * aiNoise() >= c.thr || (e.loss <= (hasFrog ? 0.45 : c.pvp ? 0.25 : 0.12) && e.dmg >= 0.35 && (p.hp >= 6 || hasMandrill || hasFrog)));
   if (!ok) return 0;
-  let v = e.win * ((isFrozen() ? fzBossGb(p, b) * 1.5 : (r.gp || b.tier)) * c.gbW + (r.g || 0)) + e.dmg * 4 - e.loss * 8; // v39 frozen: skutečné GB podle levelu (mount, štíty, rytíři, Guldarin)
-  if (c.pvp) { const L = aiLeader(p); if (L && st.for === S.players.indexOf(L)) v *= 1.3; } // těžká: krademe bosse vedoucímu
+  const lossPen = hasFrog ? 1.5 : hasMandrill ? 5 : 8;
+  let v = e.win * ((isFrozen() ? fzBossGb(p, b) * 1.5 : (r.gp || b.tier)) * c.gbW + (r.g || 0)) + e.dmg * 4 - e.loss * lossPen;
+  if (wantCr) v += 18;
+  if (c.pvp) { const L = aiLeader(p); if (L && st.for === S.players.indexOf(L)) v *= 1.3; }
   return Math.max(0.5, v);
 }
 function aiLeader(p) { let L = null; S.players.forEach(q => { if (q !== p && (!L || q.gp > L.gp)) L = q; }); return L; }
@@ -4824,7 +4875,7 @@ function aiDist(p, from) {
 // ---- hodnota cílů na mapě ----
 function aiLocValue(p, loc) {
   const c = aiCfg(); let v = 0;
-  const b = bossAt(loc.id); if (b) v = Math.max(v, aiBossWorth(p, b) + 2);
+  const b = bossAt(loc.id); if (b) { const w = aiBossWorth(p, b); if (w > 0) v = Math.max(v, w + (aiWantsCreature(p, b) ? 10 : 2)); else if (aiWantsCreature(p, b) && p.hp >= 6) v = Math.max(v, 14); }
   (p.quests || []).forEach(q => { if (q.target === loc.id) v = Math.max(v, 6 + ((q.reward && q.reward.gp) || 0) * c.gbW / 2); });
   if (tadAt(loc.id) && p.hp >= 3) v = Math.max(v, 6);
   if (isZyr(p)) { const e = eggOf(p), k = eggAge(p); // v37 Zyrasha: zahrabat / vrátit se pro vajíčko
@@ -4842,7 +4893,8 @@ function aiLocValue(p, loc) {
     if (p.hp <= c.heal + 1 && (ab.includes('krcma') || ab.includes('lazne') || (ab.includes('lecitel') && p.gold >= 1))) v = Math.max(v, 8 + (MAX_HP - p.hp) * 1.5);
     if (p.gold >= 3 && aiTrainOpt(p, ab)) v = Math.max(v, 7);
     if (ab.includes('mount') && !ABILITIES.mount.req(p) && !ABILITIES.mount.classLock(p)) v = Math.max(v, 9);
-  if (ab.includes('kasarna') && canHireMerc(p) && !p.merc && p.gold >= KASARNA_COST) v = Math.max(v, 11);
+  if (ab.includes('kasarna') && canHireMerc(p) && !p.merc && p.gold >= KASARNA_COST) v = Math.max(v, 28);
+    if (aiSavingForMerc(p) && ab.includes('prace')) v = Math.max(v, 8.5);
     if (p.gold >= 3 && p.equip.length < equipMaxOf(p) && ab.some(a => ['kovarna', 'trziste', 'cerny_trh'].includes(a))) v = Math.max(v, 4);
     if (isMole(p) && (p.coal || 0) >= 2 && ab.includes('trziste')) v = Math.max(v, 3 + p.coal);
     if (stealReady(p) && ab.includes('trziste')) v = Math.max(v, 6);
@@ -4897,6 +4949,7 @@ function aiMarch(p) {
 }
 // ---- výběr akce v lokaci ----
 function aiShopPick(p, aid, loc) {
+  if (aiSavingForMerc(p)) return null;
   const a = ABILITIES[aid]; let best = null, bv = 0;
   (a.options(p, loc) || []).forEach(op => {
     if (op.id.startsWith && op.id.startsWith('coal:')) { if (op.id === 'coal:all' || (p.coal || 0) === 1) { const v = 3 + (p.coal || 0); if (v > bv) { bv = v; best = op.id; } } return; }
@@ -4913,7 +4966,7 @@ function aiActions(p) {
   if (S.guardBan === loc.id || (S.claimBan || []).includes(loc.id)) return out;
   const can = (aid, opt) => { const a = ABILITIES[aid]; if (!a) return false; if (S.dayStay && (S.dayDone || []).includes(aid)) return false; if (a.classLock && a.classLock(p)) return false; return !(a.req && a.req(p, loc, opt)); };
   abilitiesOf(loc).forEach(aid => {
-    if (aid === 'boss') { const b = bossAt(loc.id), w = b && can('boss') ? aiBossWorth(p, b) : 0; if (w > 0) out.push({ aid, v: 10 + w + (b.ice ? 4 : 0) }); return; }
+    if (aid === 'boss') { const b = bossAt(loc.id), w = b && can('boss') ? aiBossWorth(p, b) : 0; if (w > 0) out.push({ aid, v: (aiWantsCreature(p, b) ? 26 : 10) + w + (b.ice ? 4 : 0) }); return; }
     if (aid === 'trziste' && stealReady(p)) { // v22 Rhina krade, kdykoli může – nejcennější kousek, raději kompatibilní
       const sc = o => { const it = ITEM_BY_ID[o.item]; return ({ epic: 3, mid: 2, basic: 1 }[it.tier]) * 2 + (canWear(p, it) ? 0 : 1); };
       const so = stealOpts(p, loc).filter(o => can('trziste', o.id)).sort((a, b) => sc(b) - sc(a));
@@ -4941,11 +4994,11 @@ function aiActions(p) {
         if (p.hp < MAX_HP && (p.hp <= c.heal + 1 || (p.hp <= 7 && p.gold >= 4))) out.push({ aid, v: 6 + (MAX_HP - p.hp) }); break;
       case 'lecitel': if (p.hp <= 6) out.push({ aid, v: 5 + (MAX_HP - p.hp) / 2 }); break;
       case 'zbrojmistr': { const t = aiTrainOpt(p, ['zbrojmistr']); if (t) out.push({ aid, opt: t.opt, v: 8 }); break; }
-      case 'knihovna': case 'spolecensky': out.push({ aid, v: 8 }); break;
-      case 'mount': out.push({ aid, v: 9, mount: pick(Object.keys(MOUNTS)) }); break;
-      case 'kasarna': if (canHireMerc(p) && !p.merc && p.gold >= KASARNA_COST) { const pool = Math.random() < 0.25 ? [MERC_BY_ID.trpaslik_02] : MERCENARIES.filter(m => m.type !== 'alchemist'); out.push({ aid, opt: pick(pool).id, v: 12 }); } break;
-      case 'alchymista': if ((p.potions || 0) < 1 && p.gold >= 4) out.push({ aid, v: 4.5 }); break;
-      case 'prace': out.push({ aid, v: isCloud() ? ((p.gems || 0) < 8 ? 5.5 : 3) : (p.gold < 4 ? 4 : 1.6) }); break;
+      case 'knihovna': case 'spolecensky': if (!aiSavingForMerc(p)) out.push({ aid, v: 8 }); break;
+      case 'mount': if (!aiSavingForMerc(p)) out.push({ aid, v: 9, mount: pick(Object.keys(MOUNTS)) }); break;
+      case 'kasarna': if (canHireMerc(p) && !p.merc && p.gold >= KASARNA_COST) { const pool = MERCENARIES.filter(m => m.type === 'combat' || m.type === 'magic'); out.push({ aid, opt: pick(pool).id, v: 28 }); } break;
+      case 'alchymista': if (!aiSavingForMerc(p) && (p.potions || 0) < 1 && p.gold >= 4) out.push({ aid, v: 4.5 }); break;
+      case 'prace': out.push({ aid, v: isCloud() ? ((p.gems || 0) < 8 ? 5.5 : 3) : (aiSavingForMerc(p) ? 8.5 : (p.gold < 4 ? 4 : 1.6)) }); break;
       case 'cech': if ((p.quests || []).length < 2) out.push({ aid, v: 3 }); break;
       case 'gilda': if (can('gilda') && p.gold >= GUILD_COST) out.push({ aid, v: 8 + aiKnightVal(p, guildKnight(loc.id)) }); break; // v39
       case 'svatyne': if (p.gold >= 4) out.push({ aid, v: 2 }); break;
@@ -5038,6 +5091,7 @@ function aiStep() {
     if (S.npc.hideAsk) { npcHide(true); aiLog(`${p.name} se schovává pod kámen – ztráta ❤️ se ruší.`); return 'npc-hide'; } // v37 Zyrasha: AI kámen vždy použije
     if (!S.npc.pick) { const o = aiNpcChoice(p); aiLog(`${p.name} řeší NPC kartu: ${NPC_KIND[o.kind].n}${o.extra ? ' (zvláštní volba)' : ''}.`); npcPick(o.key); return 'npc-pick'; }
     if (!S.npc.res) { const { o } = npcCur(); if (o.mode === 'dice') npcRoll(nextRoll()); else npcDecide(rnd(o.options.length)); return 'npc-res'; }
+    if (snakeReady(p) && !S.npc.snakeUsed && S.npc.res && S.npc.res.includes('npc-res bad')) { npcSnakeRetry(); aiLog(p.name + ' využil Hloupého hada s parohy – zkouší NPC úkol znovu.'); return 'snake'; }
     if (S.npc.offer) { const f = S.npc.offer, acc = (p.quests || []).length < 3 && (isCloud() || (aiCfg().pvp ? f.dist <= 4 || f.gp : Math.random() < 0.6)); npcQuest(acc); aiLog(`${p.name} ${acc ? 'přijímá cestovní úkol' : 'bere odměnu hned'}.`); return 'npc-offer'; }
     finishNpc(); return 'end';
   }
@@ -7253,5 +7307,5 @@ window.GS = { get NET() { return NET; }, fzTune, fzScale, fzBossGb, iceSummon, i
 Object.assign(window.GS, { fzVote, fzTieRoll, fzVoteCheck, fzVoteReset, fzTally, colorImg, setupImg, fzIsleSail, FZ_ISLE_PRICE, WHEEL, WHEEL_ANG, wheelStart, wheelSpin, wheelAct: (...a) => wheelAct(...a), wheelSeatOk, wheelActor, wheelForce, wheelRoundStart, wheelQuestVisit, wheelRoadBlock, wheelNoFire, wheelCold, wheelSkip, wheelCut, wheelStat, mainStatOf, wheelQuestCut, wheelOn, wheelAnimating, renderWheel, forceWheel: k => { FORCE_WHEEL = k; }, setWheelAnim: ms => { WHEEL_ANIM = ms; }, aiWheel, WHEEL_HUNT_CUT, WHEEL_HUNT_GB }); // v40
 Object.assign(window.GS, { MAP_TOKENS, MAP_TOKEN_BY_ID, mapTokenOf, CL59, clXpNeed, charmStart, clRenderOffer, CL58, clExchange: (...a) => clExchange(...a), clShopAt, clTeamClaimed, clUntowered, clDuelBlockers, clDuelWhy, clPvpBlock, clMarketOpts, clBuyWhy, clTextSwap, CL_NO_SEARCH, pvpBlock, startPvp, CL54, CL_UT, CL_UPOR, CL_US, CL_TS, clTerr, clTeamCount, clTeamOf, clStation: (...a) => clStation(...a), clStartAttack, clTerrWin, clComp, clMakeUnit, clDefNext, clGbWhy, clMine, clDefended, clRoundIncome, clItemFits, clAt, CL_MOUNT_SKIN, isCloud, maxPl, CL_ISLES, CL_BRIDGES, CL_NAMED, CL_NPC, CL_NPC_BY, CL_NPC_CARDS, CL_ITEMS, CL_ITEM_BY, CL_TIER, CL_RULES, CL_UNIQ, CL_UNAME, CL_START, clBuyWhy, clLevel, clItemStat, clItems, clQuestTargets, clUniqAt, clUniqOf, applyMap, ensureMap, COLORS, PLACES, NPC_BY_ID, get mapMode() { return mapMode; } }); Object.defineProperty(window.GS, 'MAP_W', { get: () => MAP_W }); Object.defineProperty(window.GS, 'MAP_H', { get: () => MAP_H }); // v52 Oblačné město na klasickém enginu
 Object.assign(window.GS, { CL61, CL60, CL60_OC, CL60_OC_BY, CL60_SEARCH, clCounts, clFights, clUSt, clUMax, clCardPrice, clKonklaveWhy, clShopItems, clMarketOpts, clMarketReq, clCardModal, clItemCardHTML, clOcCardHTML, clPickSearch, clSearchW, clSearchItems, clNeedGuard, clNotCounting, clAiRecruit, clAiFree, clAiShop, clAiSwap, clAiLocValue, clGenericDone, STATUS, startTurnStatus, addStatus }); // v60
-Object.assign(window.GS, { MAGICAL_CREATURES, CREATURE_BY_ID, CREATURE_BOSSES, CREATURE_MAX_MAP, canBindCreature, creatureOf, activeCreatures, spawnCreature, creatureRoundStart, frogRevive, snakeReady, npcSnakeRetry, catReady, catWhy, catTeleportTo, bindCreatureChoice, ASSETS, equipMaxOf, isMordraga, mordTired, KASARNA_COST, MERCENARIES, MERC_BY_ID, mercOf, canHireMerc, kasarnaLock, openKasarnaModal, isMole, sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
+Object.assign(window.GS, { MENU_IMG, setSetupAlign, HERO_FRAME_SLOTS, aiSavingForMerc, aiWantsCreature, MAGICAL_CREATURES, CREATURE_BY_ID, CREATURE_BOSSES, CREATURE_MAX_MAP, canBindCreature, creatureOf, activeCreatures, spawnCreature, creatureRoundStart, frogRevive, snakeReady, npcSnakeRetry, catReady, catWhy, catTeleportTo, bindCreatureChoice, ASSETS, equipMaxOf, isMordraga, mordTired, KASARNA_COST, MERCENARIES, MERC_BY_ID, mercOf, canHireMerc, kasarnaLock, openKasarnaModal, isMole, sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
 })();
