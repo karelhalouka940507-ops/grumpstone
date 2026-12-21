@@ -27,7 +27,8 @@ const ASSETS = {
   hero_laurencio: 'assets/heroes/laurencio.jpg',
   hero_zyrasha: 'assets/heroes/zyrasha.jpg',
   hero_grupta: 'assets/heroes/grupta.jpg',
-  hargan_wolf: 'assets/heroes/hargan_wolf.webp'
+  hargan_wolf: 'assets/heroes/hargan_wolf.webp',
+  orska_hrozba: 'assets/menu/orska_hrozba.webp'
 };
 
 let MAP_W = 1600, MAP_H = 895, START = 'telgarion'; const MAX_HP = 10, STEPS = 2; // v52: mapa a start se mění podle režimu (applyMap)
@@ -2357,7 +2358,7 @@ function buildBoard() {
 function fitUnits() {
   const b = $('board'), w = $('board-scroll'); if (!b || !w.clientWidth) return;
   let base = Math.min(w.clientWidth, w.clientHeight * MAP_W / MAP_H);
-  if (w.clientWidth < 760) base = Math.max(base, 1100); // mobil: větší mapa, posouvá se prstem
+  if (w.clientWidth < 760 || (window.innerHeight <= 540 && window.innerWidth > window.innerHeight)) base = Math.max(base, 1100); // mobil (na výšku i na šířku): větší mapa, posouvá se prstem
   const W = Math.round(base * zoom);
   b.style.width = W + 'px';
   b.style.setProperty('--u', (W / MAP_W) + 'px');
@@ -3644,7 +3645,7 @@ function renderOrc() {
   const anim = orcAnimating(), key = JSON.stringify([O, anim, orcT(), NET.mySeat]); if (key === orcKey) return; orcKey = key;
   const P = S.players, by = P[O.by], h = O.spin ? ORC_HEADS[O.spin.idx] : null, pct = Math.min(100, orcT() / ORC_MAX * 100);
   const wait = n => `<div class="orc-wait">⏳ Čeká se na hráče <b>${n}</b>…</div>`;
-  const meter = `<div class="orc-meter-big"><span>👹 Orčí hrozba</span><div class="orc-bar"><i style="width:${O.stage === 'inv' ? 100 : pct}%"></i></div><b>${O.stage === 'inv' ? 'ÚTOK!' : fmtT(orcT()) + '/' + ORC_MAX}</b></div>`;
+  const meter = `<div class="orc-meter-big"><span><img class="orc-shield-ic big" src="${ASSETS.orska_hrozba}" alt="">Orská hrozba</span><div class="orc-bar"><i style="width:${O.stage === 'inv' ? 100 : pct}%"></i></div><b>${O.stage === 'inv' ? 'ÚTOK!' : fmtT(orcT()) + '/' + ORC_MAX}</b></div>`;
   const wheel = `<div class="orc-wheel${anim ? ' spinning' : ''}"><img src="${ORC_IMG.ruleta}" alt="Orčí ruleta"><div class="orc-hl${h && !anim ? ' on' : ''}" id="orc-hl" style="${h && !anim ? `left:${h.x}%;top:${h.y}%` : ''}"></div>
     <button class="orc-gs" id="orc-spin" ${O.spin || !orcCan('spin') ? 'disabled' : ''} title="Roztočit ruletu">${O.spin ? '' : '<span>ROZTOČ</span>'}</button></div>`;
   let side = '';
@@ -3750,7 +3751,7 @@ function renderOrcMeter() {
   if (!orcsOn()) { if (m) m.remove(); return; }
   if (!m) { m = el('div', 'orc-meter'); m.id = 'orc-meter'; w.appendChild(m); }
   const t = orcT(), f = S.orcFx && S.orcFx.round === S.round ? ORC_BY_ID[S.orcFx.id] : null;
-  m.innerHTML = `<div class="om-h">👹 Orčí hrozba <b>${fmtT(t)}/${ORC_MAX}</b></div><div class="orc-bar"><i style="width:${Math.min(100, t / ORC_MAX * 100)}%"></i></div>${f ? `<div class="om-fx" title="Efekt orčí karty platí v tomto kole">🃏 ${f.n}</div>` : ''}`;
+  m.innerHTML = `<div class="om-h"><img class="orc-shield-ic" src="${ASSETS.orska_hrozba}" alt="">Orská hrozba <b>${fmtT(t)}/${ORC_MAX}</b></div><div class="orc-bar"><i style="width:${Math.min(100, t / ORC_MAX * 100)}%"></i></div>${f ? `<div class="om-fx" title="Efekt orčí karty platí v tomto kole">🃏 ${f.n}</div>` : ''}`;
   const L = S.orcLast; if (L && L.card && ORC_BY_ID[L.card]) m.insertAdjacentHTML('beforeend', `<button class="om-last" id="om-last" title="Znovu si přečíst poslední orčí kartu">🃏 Kolo ${L.round}: ${ORC_BY_ID[L.card].n}</button>`);
   const lb = $('om-last'); if (lb) lb.onclick = orcShowLast;
   m.title = 'Na konci každého kola se točí orčí ruleta. Při 10 přijde orčí invaze.';
@@ -6822,6 +6823,29 @@ CL_NPC.push(
     done: "Ať už Hektorius vyjde, nebo ne, Rytíř Před z Bittu zůstane nejhlasitější postavou dne. Sláva, respekt... a možná i pár modřin." });
 Object.assign(CL_QMETA, {
   rytirpredzbittu: { gv: 'c15', tgt: 'random', tn: "Hektorius před hradbami", rw: {rep: [5, 8], gem: [1, 2]}, fail: {hp: -1} } });
+// v72: nová NPC karta Elfský knihovník (POUZE Oblačné město; texty doslova z karty)
+CL_NPC.push(
+  { id: "elfskyknihovnik", name: "Elfský knihovník", img: 'assets/cloud/npc_elfskyknihovnik.webp', por: 'assets/cloud/npc_elfskyknihovnik_p.webp',
+    quote: "„Ach, poutníče... prosím, neruš mě.\nMám zde jistý problém, který se týká královského archivu a... ehm... mé osobní minulosti.\nChtěl jsem si užít s ručko... teda zavzpomínat na lásku a radost.\nJenže tu knihu si právě vyžádal samotný královský archivář!\nA jestli tu fotografii najde, přijdu nejen o zaměstnání, ale patrně i o poslední zbytky důstojnosti.\nTakže... mohl bys mi pomoci? A prosím tě, neotvírej třetí polici zleva.“",
+    q3: {
+      A: "Dostaň se do uzavřeného oddělení knihovny, najdi správnou botanickou knihu a získej fotografii.",
+      B: "Přesvědč knihovníka, aby ti prozradil, kterou knihu hledáš. Musíš mu zároveň slíbit, že o jeho dávné lásce nepadne ani slovo.",
+      C: "Zjisti, ve které knize je fotografie ukrytá. Prozkoumej stopy, poznámky a podivné výpůjční záznamy. Odhal také, proč je třetí police zleva tak přísně zakázaná."
+    },
+    q3s: {
+      A: "Proklouzl jsi kolem stráží uzavřeného oddělení, našel botanickou knihu a fotografii včas ukryl. Knihovník málem omdlel úlevou.",
+      B: "Knihovník se červenal až za špičky uší, ale za tvé čestné slovo ti prozradil přesný titul svazku i číslo regálu.",
+      C: "Podle poznámek a výpůjčních záznamů jsi odhalil správnou knihu – a raději rychle zavřel třetí polici zleva, než se někdo podíval."
+    },
+    q3f: {
+      A: "Zakopl jsi o žebřík v uzavřeném oddělení a vzbudil pozornost hlídačů. Fotografie zůstala mezi stránkami.",
+      B: "Knihovník zpanikařil, přitiskl si knihu k hrudi a zapřel, že by kdy jakoukoliv lásku znal.",
+      C: "Ztratil jsi se v katalogu a omylem nakoukl do třetí police zleva. Ten pohled už nikdy nevymažeš z paměti."
+    },
+    qt: { A: "Bojový úkol", B: "Charismatický úkol", C: "Inteligentní úkol" },
+    done: "Fotografie je v bezpečí, královský archivář nic nezjistil a třetí police zleva zůstává navždy zahalena tajemstvím." });
+Object.assign(CL_QMETA, {
+  elfskyknihovnik: { gv: 'c04', tgt: 'random', tn: "tajná fotografie v královském archivu", rw: {rep: [5, 8], gem: [1, 2]}, fail: {hp: -1} } });
 CL_NPC.forEach(c => Object.assign(c, CL_QMETA[c.id]));
 const CL_NPC_BY = {}; CL_NPC.forEach(c => { CL_NPC_BY[c.id] = c; });
 // v49 předměty Obchodu (cloud_raw/v5/10–20; generováno z items49.json): t = stupeň (1 = +1, 2 = fialové +2, 3 = žluté legendární), cp = pro koho (T tank, B bojovník, M mág, D diplomat), lea = kožené (tankům poloviční bonus)
@@ -6919,12 +6943,22 @@ Object.assign(ASSETS, { cl_map: 'assets/cloud/map.webp', cl_zbrojmistr: 'assets/
 const CL_AIMG = { zbrojmistr: 'cl_zbrojmistr', clshop: 'cl_zbrojmistr', knihovna: 'cl_knihovna', spolecensky: 'cl_spolecensky', lazne: 'cl_lazne', krcma: 'cl_lazne', mount: 'cl_mount' };
 // NPC karty Oblačného města ve formátu klasických NPC karet: 6 voleb = cesta A/B/C (Boj / Charisma / Magie) × Dobrá / Zlá karma (texty doslova)
 const CL_NPC_CARDS = CL_NPC.map(c => { const ch = {};
-  [['good', '☀️ Dobrá karma', 1], ['bad', '🌑 Zlá karma', -1]].forEach(([kr, lab, k]) => ['A', 'B', 'C'].forEach(P => {
-    const key = CL_KIND[P] + (kr === 'bad' ? '_zla' : '');
-    ch[key] = { kind: CL_KIND[P], mode: 'dice', qtitle: lab + (c.qt ? ' · ' + c.qt[P] : ''), text: c.q[P][kr], karma: k,
-      success: `${c.name} ti svěřuje úkol – vyraz na cestu!`, fail: 'Tentokrát to nevyšlo – úkol ti nesvěřil.',
-      quest: { targets: [c.tgt], goal: `${c.name} – ${c.qt ? c.qt[P] : CL_QN[P]}${kr === 'bad' ? ' (zlá karma)' : ''}`, task: c.q[P][kr], gp: false, cl: c.id, path: P, kr } };
-  }));
+  if (c.q3) {
+    ['A', 'B', 'C'].forEach(P => {
+      const key = CL_KIND[P];
+      ch[key] = { kind: key, mode: 'dice', qtitle: c.qt ? c.qt[P] : CL_QN[P], text: c.q3[P],
+        success: (c.q3s && c.q3s[P]) || `${c.name} ti svěřuje úkol – vyraz na cestu!`,
+        fail: (c.q3f && c.q3f[P]) || 'Tentokrát to nevyšlo – úkol ti nesvěřil.',
+        quest: { targets: [c.tgt], goal: `${c.name} – ${c.qt ? c.qt[P] : CL_QN[P]}`, task: c.q3[P], gp: false, cl: c.id, path: P, kr: 'good' } };
+    });
+  } else {
+    [['good', '☀️ Dobrá karma', 1], ['bad', '🌑 Zlá karma', -1]].forEach(([kr, lab, k]) => ['A', 'B', 'C'].forEach(P => {
+      const key = CL_KIND[P] + (kr === 'bad' ? '_zla' : '');
+      ch[key] = { kind: CL_KIND[P], mode: 'dice', qtitle: lab + (c.qt ? ' · ' + c.qt[P] : ''), text: c.q[P][kr], karma: k,
+        success: `${c.name} ti svěřuje úkol – vyraz na cestu!`, fail: 'Tentokrát to nevyšlo – úkol ti nesvěřil.',
+        quest: { targets: [c.tgt], goal: `${c.name} – ${c.qt ? c.qt[P] : CL_QN[P]}${kr === 'bad' ? ' (zlá karma)' : ''}`, task: c.q[P][kr], gp: false, cl: c.id, path: P, kr } };
+    }));
+  }
   return { id: 'cl_' + c.id, cl: c.id, name: c.name, title: `Zadavatel sídlí: ${CL_BY[c.gv] ? CL_BY[c.gv].n : '?'}`, image: c.img, story: c.quote, choices: ch, special: `📜 <b>Dokončení úkolu:</b> ${c.done}` };
 });
 const CLASSIC_MAP = { places: PLACES.slice(), edges: window.GS_EDGES, sea: window.GS_SEA };
@@ -7624,6 +7658,10 @@ function bind() {
   $('btn-zoom-out').onclick = () => setZoom(zoom - 0.5);
   $('btn-labels').onclick = () => $('board').classList.toggle('hide-labels');
   $('btn-here').onclick = () => centerOnActive();
+if ($('btn-side-toggle')) {
+  $('btn-side-toggle').onclick = () => document.body.classList.toggle('side-open');
+  $('board-wrap').addEventListener('pointerdown', () => document.body.classList.remove('side-open'));
+}
   $('btn-menu').onclick = () => { $('menu').classList.remove('hidden'); if (window.Juice) Juice.syncUi(); };
   if (window.Juice) Juice.boot();
   $('menu-close').onclick = () => $('menu').classList.add('hidden');
