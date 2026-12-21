@@ -196,7 +196,7 @@
   const needsChoice = F => offers(F).some(o => o.req);
 
   // Jedno kolo souboje s bossem. hd = hod hrdiny, bd = hod bosse, ad = osud, xd = hod navíc (druhý útok bosse)
-  function round(F, hd, bd, ad, xd) {
+  function round(F, hd, bd, ad, xd, extraRoll) {
     if (F.done) return [];
     if (ad == null) ad = 3; if (xd == null) xd = 3;
     const c = F.cards[F.r], b = F.boss, h = F.hero, L = [], m = F.m, ri = Math.min(F.r, 2), fx = BOSS_FX[b.id] || {};
@@ -261,7 +261,12 @@
     // zvláštnosti bosse na začátku kola
     if (fx.pre && specOn(F)) fx.pre(F, C, L); else if (fx.pre) L.push('🚫 Zvláštnosti bosse v tomto kole nepůsobí.');
     att += C.heroAtk; def += C.heroDef;
-    const roll = C.hd + C.rollMod;
+    let saberRoll = 0;
+    if (h.fastSaber && C.hd === 6) {
+      saberRoll = (typeof extraRoll === 'number' && extraRoll >= 1 && extraRoll <= 6) ? extraRoll : (1 + Math.floor(Math.random() * 6));
+      L.push(`⚔️ <b>Rychlá šavle:</b> padla 6 – okamžitý druhý hod 🎲${saberRoll} (kostky celkem 6 + ${saberRoll} = <b>${6 + saberRoll}</b>; karta i bonusy jen jednou).`);
+    }
+    const roll = C.hd + saberRoll + C.rollMod;
     // syrová zranění na začátku kola (bomba, bouře…)
     const applyRaw = () => { C.raw.splice(0).forEach(([n, why]) => { if (n > 0) rawHero(F, n, why, L); }); };
     applyRaw();
@@ -273,7 +278,7 @@
       bdef = Math.max(0, bdef * C.defMult);
       if (C.thorn && bdef >= C.thorn.min) { bdef = Math.max(0, bdef - C.thorn.v); L.push(`🌹 ${c.name}: soupeř má obranu ${C.thorn.min}+, ignoruješ ${C.thorn.v} body (obrana ${bdef}).`); }
       const at = att + roll, margin = at - bdef, win = margin > 0;
-      L.push(`⚔️ Tvůj útok: ${h.atkName} ${h.atk} + karta ${noCard ? 0 : c.att}${extraNote.length ? ' (' + extraNote.join(', ') + ')' : ''}${C.heroAtk || m.att ? ' + bonusy' : ''} + 🎲${C.hd}${C.rollMod ? (C.rollMod > 0 ? ' +' : ' ') + C.rollMod : ''} = <b>${at}</b> proti obraně <b>${bdef}</b> → ${win ? `<b class="ok">zásah ${margin}</b>` : '<b class="ko">bez zásahu</b>'}`);
+      L.push(`⚔️ Tvůj útok: ${h.atkName} ${h.atk} + karta ${noCard ? 0 : c.att}${extraNote.length ? ' (' + extraNote.join(', ') + ')' : ''}${C.heroAtk || m.att ? ' + bonusy' : ''} + 🎲${C.hd}${saberRoll ? '+🎲' + saberRoll : ''}${C.rollMod ? (C.rollMod > 0 ? ' +' : ' ') + C.rollMod : ''} = <b>${at}</b> proti obraně <b>${bdef}</b> → ${win ? `<b class="ok">zásah ${margin}</b>` : '<b class="ko">bez zásahu</b>'}`);
       let dmg = win ? margin : 0; const pierce = !!fx1(c, 'pierce');
       if (win) {
         has(c, 'win_dmg').forEach(f => { if (townOk(f) && margin >= (f.min || 1)) { dmg += f.v; L.push(`💥 ${c.name}: +${f.v} zranění.`); } });
@@ -299,6 +304,12 @@
         const wd = fx1(c, 'win_dot'); if (wd && margin >= (wd.min || 1)) { m.dot += wd.v; L.push(`☠️ ${wd.n || 'Jed'}: boss ztratí ${wd.v} na konci každého kola.`); }
         const wf = fx1(c, 'win_def'); if (wf) { m.def += wf.v; L.push(`🌳 +${wf.v} obrana do konce boje.`); }
         const wh = fx1(c, 'win_heal'); if (wh) { const o = h.hp; h.hp = Math.min(h.maxHp, h.hp + wh.v); L.push(`🎵 Vyléčíš si ${h.hp - o} životů.`); }
+        const hhd = fx1(c, 'hit_halfdmg'); if (hhd) { const hr = typeof F._fxRoll === 'number' ? F._fxRoll : (1 + Math.floor(Math.random() * 6));
+          if (hr >= (hhd.min || 3)) { C.halfBossDmg = true; L.push(`🗡️ ${c.name}: při zásahu hozeno 🎲${hr} (≥${hhd.min || 3}) – soupeř ti v tomto kole bere jen polovinu životů!`); }
+          else L.push(`🗡️ ${c.name}: při zásahu hozeno 🎲${hr} (<${hhd.min || 3}) – poloviční zranění se nespustilo.`); }
+        const hhdn = fx1(c, 'hit_halfdmg_next'); if (hhdn) { const hr = typeof F._fxRoll === 'number' ? F._fxRoll : (1 + Math.floor(Math.random() * 6));
+          if (hr >= (hhdn.min || 5)) { m.halfBossDmgNext = true; L.push(`🗡️ ${c.name}: při zásahu hozeno 🎲${hr} (≥${hhdn.min || 5}) – soupeřův další útok ti odebere jen polovinu životů!`); }
+          else L.push(`🗡️ ${c.name}: při zásahu hozeno 🎲${hr} (<${hhdn.min || 5}) – efekt se nespustil.`); }
       }
       if (h.vampire && h.hp > 0) { const o = h.hp; h.hp = Math.min(h.maxHp || 10, h.hp + VAMP_HEAL); L.push(o < h.hp ? `🦇 Upíří sání: s útokem si vysaješ +${h.hp - o} ❤️ (${o} → ${h.hp}).` : '🦇 Upíří sání: životy už jsou plné.'); } // v27 Kája: upír se léčí každým svým útokem
       applyRaw();
@@ -323,6 +334,8 @@
         if (d > 0 && m.dodge) { m.dodge--; L.push('💨 Uhnul jsi celému útoku!'); d = 0; }
         const cap = fx1(c, 'cap'); if (cap && d > cap.v) { L.push(`🛡️ Štít předků: nejvýš ${cap.v} zranění.`); d = cap.v; }
         if (d > 0 && fx1(c, 'halfdmg')) { const o = d; d = Math.ceil(d / 2); L.push(`💨 ${c.name}: uhýbáš – jen polovina zranění (${o} → ${d}).`); } // v22 Rhina
+        if (d > 0 && C.halfBossDmg) { const o = d; d = Math.ceil(d / 2); L.push(`🗡️ ${c.name}: jen polovina zranění (${o} → ${d}).`); }
+        if (d > 0 && m.halfBossDmgNext) { m.halfBossDmgNext = false; const o = d; d = Math.ceil(d / 2); L.push(`🗡️ Poslední Bodák: soupeřův útok bere jen polovinu životů (${o} → ${d}).`); }
         const ld = fx1(c, 'lessdmg'); if (d > 0 && ld) { const x = Math.min(d, ld.v); d -= x; L.push(`🛡️ ${c.name}: o ${x} méně zranění.`); }
         if (d > 0 && fx1(c, 'shellrest') && !C.won) { L.push(`😴 ${c.name}: nevyhrál jsi kolo – zůstáváš v krunýři a neztrácíš žádné životy.`); d = 0; } // v23 Šnekryt
         if (d > 0 && h.shell && !m.shellUsed) { m.shellUsed = true; d -= 1; L.push('🐌 Ulita: první zranění od bosse v tomto boji −1.'); } // v23 Šnekryt
@@ -358,9 +371,9 @@
     const t = `🧪 Vypil jsi léčivý lektvar: +${h.hp - o} ❤️ (Otrava a Nákaza vyléčeny).`; F.log.push(t); return t;
   }
   // PvP: každý 1 karta, jedna výměna úderů (současně). a/b: { name, hp, atk, atkName, def, card, town, evil }
-  function pvp(a, b, ra, rb) {
+  function pvp(a, b, ra, rb, ea, eb) {
     const L = [];
-    const side = (x, y, r) => {
+    const side = (x, y, r, er) => {
       const c = x.card, yc = y.card;
       let att = x.atk + c.att + (fx1(c, 'atk_plus') ? fx1(c, 'atk_plus').v : 0) + (fx1(c, 'buff') ? fx1(c, 'buff').att : 0) + (fx1(c, 'rest') ? fx1(c, 'rest').att : 0) + (fx1(c, 'opener') ? fx1(c, 'opener').v : 0);
       has(c, 'lowhp').forEach(f => { if (x.hp < f.below) att += f.v; });
@@ -375,7 +388,9 @@
       let ydef = und ? 0 : y.def + yc.deff + (fx1(yc, 'defup') ? fx1(yc, 'defup').v : 0) + (fx1(yc, 'buff') ? fx1(yc, 'buff').def : 0) + (fx1(yc, 'rest') ? fx1(yc, 'rest').def : 0) + (gy ? gy.v : 0) - (ac ? ac.v : 0) - (su ? su.v : 0) - (ks && y.hp > ks.v ? ks.dv : 0);
       const thorned = !!(tn && ydef >= tn.min); if (thorned) ydef = Math.max(0, ydef - tn.v);
       const skipA = !!fx1(c, 'selfskip'); // v15 Uzdravení ocasu: nedává útoky
-      const t = att + r, mg = skipA ? 0 : t - ydef; let d = Math.max(0, mg), ex = []; if (skipA) ex.push('karta nedává útoky');
+      let sr = 0;
+      if (x.fastSaber && r === 6) { sr = (typeof er === 'number' && er >= 1 && er <= 6) ? er : (1 + Math.floor(Math.random() * 6)); }
+      const t = att + r + sr, mg = skipA ? 0 : t - ydef; let d = Math.max(0, mg), ex = []; if (sr) ex.push(`Rychlá šavle +🎲${sr}`); if (skipA) ex.push('karta nedává útoky');
       if (mg > 0) {
         has(c, 'win_dmg').forEach(f => { if ((!f.town || x.town) && mg >= (f.min || 1)) { d += f.v; ex.push(`${c.name} +${f.v}`); } });
         const ve = fx1(c, 'vs_evil'); if (ve && y.evil) { d += ve.v; ex.push(`proti zlu +${ve.v}`); }
@@ -391,7 +406,7 @@
       const kiss = ks ? ks.v : 0; if (kiss) ex.push(`polibek smrti ${kiss}`);
       return { t, ydef, d, mg, ex, st, drain, kiss };
     };
-    const A = side(a, b, ra), B = side(b, a, rb);
+    const A = side(a, b, ra, ea), B = side(b, a, rb, eb);
     const mit = (x, d) => { const c = x.card, n = [];
       if (d > 0 && fx1(c, 'immune')) { n.push('imunita'); d = 0; }
       if (d > 0 && fx1(c, 'fortress')) { n.push('schovaný v ulitě'); d = 0; }
@@ -405,6 +420,14 @@
     let [dB, nB] = mit(b, A.d), [dA, nA] = mit(a, B.d);
     if (fx1(a.card, 'shellrest') && dB + A.drain + A.kiss <= 0 && dA > 0) { dA = 0; nA.push('nevyhrál – zůstal v krunýři'); } // v23 Únava
     if (fx1(b.card, 'shellrest') && dA + B.drain + B.kiss <= 0 && dB > 0) { dB = 0; nB.push('nevyhrál – zůstal v krunýři'); }
+    const gHalf = (x, X, dIn, nIn) => {
+      if (X.mg <= 0 || dIn <= 0) return dIn;
+      const f = fx1(x.card, 'hit_halfdmg') || fx1(x.card, 'hit_halfdmg_next'); if (!f) return dIn;
+      const hr = typeof x._fxRoll === 'number' ? x._fxRoll : (1 + Math.floor(Math.random() * 6));
+      if (hr >= (f.min || 3)) { const o = dIn; const nd = Math.ceil(dIn / 2); nIn.push(`${x.card.name} 🎲${hr}: jen polovina (${o}→${nd})`); return nd; }
+      return dIn;
+    };
+    dA = gHalf(a, A, dA, nA); dB = gHalf(b, B, dB, nB);
     dB += A.drain + A.kiss; dA += B.drain + B.kiss; // vysátí i Polibek smrti obchází obranu
     if (fx1(a.card, 'win_nospec') && A.mg > 0) A.ex.push('soupeř omámen'); if (fx1(b.card, 'win_nospec') && B.mg > 0) B.ex.push('soupeř omámen');
     L.push(`⚔️ ${a.name}: ${a.atkName} ${a.atk} + karta ${a.card.name} ${a.card.att} + 🎲${ra} = <b>${A.t}</b> proti obraně ${A.ydef}${A.ex.length ? ' (' + A.ex.join(', ') + ')' : ''} → ${b.name} −<b>${dB}</b> ❤️${nB.length ? ' (' + nB.join(', ') + ')' : ''}`);
