@@ -1042,3 +1042,29 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 .v70-target-row img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid rgba(255,255,255,.3); flex-shrink: 0; }
 .v70-wolf-hdr { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 8px; border-radius: 10px; background: rgba(180,83,9,.18); border: 1px solid rgba(251,191,36,.45); }
 .v70-wolf-hdr img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; border: 2px solid #fbbf24; }
+
+/* ===== v71: Kulatá tlačítka Pravidla k herním módům, prázdný výběr hrdinů, Náhodná sestava, žeton vlka na mapě ===== */
+.rules-modes-h{margin:12px 0 6px;text-align:center}
+.rules-medallions{display:flex;justify-content:center;align-items:flex-start;gap:18px;margin:4px 0 14px;flex-wrap:wrap}
+.rule-medallion{display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:0;padding:4px;cursor:pointer;color:var(--ink);font:bold 13px/1.2 Georgia,'Times New Roman',serif;width:clamp(94px,26vw,132px);transition:transform .18s ease,filter .18s ease}
+.rule-medallion img{width:clamp(84px,23vw,116px);height:clamp(84px,23vw,116px);object-fit:contain;display:block;border-radius:50%;filter:drop-shadow(0 4px 8px rgba(0,0,0,.48));transition:transform .18s ease,filter .18s ease}
+.rule-medallion span{text-align:center;color:#3d2409;text-shadow:0 1px 0 rgba(255,245,215,.7)}
+.rule-medallion:hover img,.rule-medallion:focus-visible img{transform:scale(1.08);filter:drop-shadow(0 0 12px rgba(245,198,74,.9)) drop-shadow(0 5px 10px rgba(0,0,0,.55))}
+.rule-medallion[data-rmode="frozen"]:hover img{filter:drop-shadow(0 0 12px rgba(110,195,255,.95)) drop-shadow(0 5px 10px rgba(0,0,0,.55))}
+.rule-medallion[data-rmode="cloud"]:hover img{filter:drop-shadow(0 0 12px rgba(155,205,255,.95)) drop-shadow(0 5px 10px rgba(0,0,0,.55))}
+.rule-medallion:focus-visible{outline:2px solid #d4a64a;border-radius:14px}
+@media (max-width:480px){.rules-medallions{gap:10px}.rule-medallion{width:96px;font-size:12px}.rule-medallion img{width:84px;height:84px}}
+
+.mode-rules-modal .mount-sheet{max-width:740px;max-height:88vh;display:flex;flex-direction:column}
+.mode-rules-body{overflow:auto;padding:6px 4px 10px;color:#f3e6c4;font-size:14.5px;line-height:1.5;max-height:66vh}
+.mode-rules-body p{margin:0 0 9px}
+.mode-rules-body b{color:#ffe49e}
+
+.setup-rand-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 8px}
+.setup-rand-hint{font-size:12.5px;color:#6c4c22;margin:0}
+#btn-random-party{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-size:14px}
+.ptab.nohero{border-style:dashed;opacity:.92}
+.ptab.nohero small{color:#8a4f16;font-style:italic}
+
+.pawn.wolf-pawn{width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #f0c35a;box-shadow:0 0 0 2px #1a0f05,0 0 12px 3px rgba(240,195,90,.82);z-index:8;background-size:cover;background-position:center}
+.pawn-wolf-tag{position:absolute;right:-8px;top:-9px;font-style:normal;font-size:11px;line-height:1;padding:2px 3px;border-radius:9px;background:linear-gradient(#2d2218,#140e08);border:1px solid #f0c35a;box-shadow:0 1px 3px #000}

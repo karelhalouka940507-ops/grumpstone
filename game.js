@@ -705,6 +705,9 @@ const wolfReady = p => !!p && WOLF_HEROES.has(p.hero) && !!S && !isCloud() && (p
 const wolfTargets = p => (!p || !WOLF_HEROES.has(p.hero) || isCloud()) ? [] : activeBosses().filter(b => !b.chaOnly);
 const wolfBadge = p => {
   if (!p || !WOLF_HEROES.has(p.hero) || isCloud()) return '';
+  if (p.wolfLoc && BY_ID[p.wolfLoc]) {
+    return ` · <span class="pc-wolf cd" title="Věrný vlk teď samostatně bojuje na lokaci ${BY_ID[p.wolfLoc].name}; další kolo se automaticky vrátí k Harganovi.">🐺 Vlk: ${BY_ID[p.wolfLoc].name}</span>`;
+  }
   const rd = (p.wolfAt || 1) <= S.round && !S.wolfUsed;
   return ` · <span class="pc-wolf${rd ? '' : ' cd'}" title="Věrný vlk: každé 2. kolo bojuje samostatně proti bossovi (Boj ${wolfPower(p)}, Hargan neztrácí ❤️ ani akci lokace)">🐺 ${rd ? 'Vlk připraven' : 'Vlk v kole ' + (p.wolfAt || (S.round + WOLF_CD))}</span>`;
 };
@@ -726,11 +729,15 @@ function sendHarganWolf(bossId) {
   const F = GSCombat.newFight({ hero: heroCtx(p, b, { wolf: true }), boss: b, sh: st.sh, hp: st.hp, cards, town });
   F.extra = hand[3] || null;
   p.wolfAt = S.round + WOLF_CD;
+  p.wolfLoc = st.loc;
+  p.wolfBoss = b.id;
+  p.wolfFrom = p.loc;
+  p.wolfRound = S.round;
   S.wolfUsed = true;
   S.wolfTurn = true;
   S.combat = { type: 'boss', boss: b.id, F, lines: [], hp0: p.hp, wolf: true, ownerHp0: p.hp };
-  addLog(`🐺 ${p.name} vyslal Věrného vlka (Boj ${F.hero.atk}) samostatně proti bossovi ${b.name} (${BY_ID[st.loc].name}) – Hargan neztrácí životy ani akci lokace a může vyhodnotit 2 jiné lokace.`, true);
-  save(); openCombat();
+  addLog(`🐺 ${p.name} vyslal Věrného vlka (Boj ${F.hero.atk}) samostatně na lokaci ${BY_ID[st.loc].name} proti bossovi ${b.name} – vlk se přesouvá sám, Hargan neztrácí životy ani akci lokace a může vyhodnotit 2 jiné lokace.`, true);
+  renderAll(); save(); openCombat();
   return true;
 }
 
@@ -1938,15 +1945,13 @@ function loadSave() { try { const s = JSON.parse(localStorage.getItem('grumpston
 // ---------- OBRAZOVKY ----------
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
 
-// ---------- v62: ÚVODNÍ PŘEDFILM ----------
-// Po kliknutí na „Začít hru“ se přes celou obrazovku přehraje assets/intro.mp4; „Přeskočit ⏭“, Escape, konec videa nebo chyba načtení → normální výběr hry.
-const INTRO_SRC = 'assets/intro.mp4';
+// ---------- v71: PŘEDFILMY A PRAVIDLA HERNÍCH MÓDŮ ----------
+// Video se už nespouští automaticky po „Začít hru“, ale dobrovolně pod kulatými tlačítky „Pravidla k herním módům“ v hlavním menu.
+const INTRO_CLASSIC_SRC = 'assets/intro.mp4';
+const INTRO_CLOUD_SRC = 'assets/intro_cloud.mp4';
+const INTRO_SRC = INTRO_CLASSIC_SRC;
 let introOpen = false;
-function introWanted() { // automatické testy (Playwright, navigator.webdriver) předfilm přeskakují; ?intro=1 ho vynutí, ?nointro=1 vypne
-  if (!$('intro-overlay')) return false;
-  try { const q = new URLSearchParams(location.search); if (q.get('intro') === '1') return true; if (q.get('nointro') === '1') return false; } catch (e) {}
-  return !navigator.webdriver;
-}
+let introOnDone = null;
 function introFinish() {
   if (!introOpen) return; introOpen = false;
   const ov = $('intro-overlay'), v = $('intro-video');
@@ -1956,21 +1961,23 @@ function introFinish() {
   ov.classList.add('hidden'); ov.setAttribute('aria-hidden', 'true');
   document.removeEventListener('keydown', introKey, true);
   try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) {}
-  initSetup(); show('screen-setup');
+  const cb = introOnDone; introOnDone = null;
+  if (cb) cb();
 }
 function introKey(e) { if (introOpen && (e.key === 'Escape' || e.key === 'Esc')) { e.preventDefault(); e.stopPropagation(); introFinish(); } }
-function introStart() {
-  if (!introWanted()) { initSetup(); show('screen-setup'); return; }
+function playModeVideo(src, onDone) {
   const ov = $('intro-overlay'), v = $('intro-video'), play = $('intro-play'), snd = $('intro-sound');
+  if (!ov || !v) { if (onDone) onDone(); return; }
+  introOnDone = typeof onDone === 'function' ? onDone : null;
   introOpen = true;
   play.classList.add('hidden'); snd.classList.add('hidden');
   ov.classList.remove('hidden'); ov.setAttribute('aria-hidden', 'false');
   document.addEventListener('keydown', introKey, true);
-  v.muted = false; v.src = INTRO_SRC;
+  v.muted = false; v.src = src;
   const tryPlay = () => {
     let pr; try { pr = v.play(); } catch (e) { pr = Promise.reject(e); }
     if (!pr || !pr.then) return;
-    pr.catch(() => { // zvuk/autoplay zablokován → zkusit bez zvuku + nabídnout zapnutí zvuku; jinak tlačítko Přehrát
+    pr.catch(() => {
       if (!introOpen) return;
       v.muted = true;
       let p2; try { p2 = v.play(); } catch (e) { p2 = Promise.reject(e); }
@@ -1979,7 +1986,49 @@ function introStart() {
     });
   };
   tryPlay();
-  try { play.focus({ preventScroll: true }); } catch (e) {}
+  try { $('intro-skip').focus({ preventScroll: true }); } catch (e) {}
+}
+function openModeRules(mode) {
+  let old = $('mode-rules-modal'); if (old) old.remove();
+  let oldFz = $('fz-rules'); if (oldFz) oldFz.remove();
+  let title = '', body = '';
+  if (mode === 'classic') {
+    title = '🏰 Grumpstone – Pravidla klasické hry';
+    body = `<p>🎯 <b>Cíl hry:</b> Jako první nasbírej <b>${WIN_GP} Grumpstone bodů (🔷 GB)</b>. Na začátku svého dalšího tahu pak vyvoláš <b>Finální výzvu</b> – souboj proti vybranému soupeři o celkové vítězství (prohra = −${FINALE_STEAL} GB, obránce +${FINALE_STEAL} GB).</p>`
+      + `<p>🥾 <b>Tah a pochody:</b> Každé kolo máš <b>2 pochody</b> po silnicích nebo lodí (s jízdním zvířetem / mountem 3 pochody, ale stále nejvýš 2 akce lokací). Na každé navštívené lokaci můžeš provést jednu její akci, nebo na konci 1. pochodu zůstat na místě.</p>`
+      + `<p>⚔️ <b>Vlastnosti a trénink:</b> Každý hrdina má 4 vlastnosti – <b>Boj, Obranu, Inteligenci a Charisma</b>. Hlavní vlastnost trénuješ za zlaťáky (1× za level), vedlejší rostou samy o +1 každé 2 levely (L3, L5, L7, L9). Většina hrdinů nese max 2 předměty (tankové a bojovník 3).</p>`
+      + `<p>👹 <b>Bossové a odměny:</b> Na mapě se objevují bossové I., II. a III. stupně. Porážkou bosse získáváš <b>🔷 GB, zlaťáky a zkušenosti</b>; každé kolo přibývají i NPC karty s úkoly a karty osudu (včetně nájezdů orků).</p>`
+      + `<p>🏛️ <b>Kasárna, žoldáci a magické bytosti:</b> V městech můžeš najmout žoldáky z Kasáren a na přírodních lokacích potkat magické bytosti (žába, had, kočka, mandril), které hrdinovi dávají silné pasivní či aktivní schopnosti.</p>`
+      + `<p>☯️ <b>Karma a obchod:</b> Kladní, neutrální a záporní hrdinové získávají karmu podle svých činů. Na stejné lokaci mohou hráči obchodovat nebo spolu bojovat v PvP souboji.</p>`;
+  } else if (mode === 'frozen') {
+    const hasS = !!(S && S.mode === 'frozen');
+    const sideTxt = hasS && S.fz && S.fz.side ? SIDE_GROUP[S.fz.side] : 'zvolenou společnou stranu (hlasování před hrou)';
+    const shipTxt = hasS ? (fzShipsOn() ? 'teď plují' : 'teď stojí, poplují v kole ' + fzNextShip()) : 'lichá kola 1, 3, 5…';
+    title = '❄️ Zmrzlej kraj, zmrzlej mrav! – Pravidla';
+    body = `<p>🤝 <b>Kooperace:</b> Všichni hráči hrají společně za <b>${sideTxt}</b> a vyhrají nebo prohrají dohromady.</p>`
+      + `<p>🥾 <b>3 pochody a mráz:</b> Každé kolo máš <b>3 pochody</b> a na každé zastávce akci lokace (s mountem 4 pochody, pořád nejvýš 3 akce). Každý pochod (i Zůstat), který skončí <b>mimo město nebo vesnici</b>, stojí <b>−1 ❤️</b> mrazem. V sídle se hrdinové ohřejí u krbu.</p>`
+      + `<p>🔥 <b>Ohniště:</b> Na přírodních lokacích (ne na moři) můžeš rozdělat ohniště za akci lokace a vyléčit <b>+${FZ_FIRE_HP} ❤️</b>.</p>`
+      + `<p>⛵ <b>Zamrzlé lodě:</b> Lodě mezi pevninou a ostrovy plují jen v <b>lichých kolech</b> (${shipTxt}). V sudých kolech lze za ${FZ_ISLE_PRICE} 🪙 plout loďkou jen mezi ostrovy.</p>`
+      + `<p>🧊 <b>${GUL.name}:</b> Objeví se na konci 1. kola a každé kolo se náhodně přesune o 1–2 lokace. Jeho lokace i předchozí zastávka <b>zamrznou</b> (žádné akce, krb nehřeje). Do kola ${FZ_FINAL_ROUND} s ním bojovat nelze.</p>`
+      + `<p>⚔️ <b>Finální boj po ${FZ_FINAL_ROUND}. kole:</b> Společný útok všech hrdinů na Guldarina (síla škáluje podle počtu hráčů, před odečtem za GB a ledové bosse). Každý 🔷 GB týmu ubere Guldarinovi ${FZ_GB_CUT} 🛡️ štítů; v 6 městech funguje <b>Cech bratrstva dobrodruhů</b> (rytíři za ${GUILD_COST} 🪙).</p>`
+      + `<p>🎁 <b>Týmová pomoc:</b> Žádné PvP ani obchodování – na stejné lokaci si hrdinové mohou <b>Darovat</b> zlaťáky a předměty. Žádní orkové, Zabrat území, Pomluvy ani Uhranutí.</p>`;
+  } else {
+    title = '☁️ Oblačné město (Kor’Merinlas) – Pravidla';
+    body = `<p>🚩 <b>Týmy a cíl hry:</b> Hrdinové bojují v týmech (<b>Modrý</b> vs. <b>Červený</b>; neutrální si tým zvolí při výběru). Vyhrává tým, který jako první ovládá <b>${CL54.WIN_TERR} území se strážní věží a oblačníkem na stráži</b>.</p>`
+      + `<p>💎 <b>Kolonizace a strážní věže:</b> Každý hrdina začíná na Hlavním stanovišti s <b>${CL54.START_GEM} 💎</b>. Volné území zabereš akcí <b>Kolonizace</b> (1 akce + ${CL54.KOLON_GEM} 💎). Do skóre se počítá, jakmile na něm postavíš <b>Strážní věž</b> (${CL54.VEZ_GEM} 💎) a vysadíš na ni alespoň jednoho oblačníka.</p>`
+      + `<p>🏛️ <b>Konkláve a oblačníci:</b> V Konkláve najímáš oblačníky podle karet (bojoví, ještěří a magičtí 1. stupeň za 1 💎, 2. stupeň za 2 💎; diplomaté za 3 💎 dávají +${CL54.DIPL_GEM} 💎 každé kolo; léčitelé za 3 💎 léčí +${CL54.HEAL_HP} ❤️ každé kolo). S sebou neseš max. ${CL54.CARRY} oblačníky, na věže jich můžeš vysadit kolik chceš.</p>`
+      + `<p>⚔️ <b>Dobývání cizích území:</b> Cizí území můžeš kolonizovat, až když na něm porazíš přítomného soupeře v duelu a zdoláš všechny bránící oblačníky i strážní věž.</p>`
+      + `<p>🦅 <b>Létající mounti a Lázně:</b> Létající mounti (Fialka, Růženka, Dupák, Chapadlouš) dávají <b>4 pochody za kolo</b> (stále max 2 akce lokací). Krčmy nahrazují <b>Lázně</b>. Nejsou zde lodě, orkové, bossové ani karty osudu.</p>`
+      + `<p>🪙 <b>Směnárna a předměty:</b> V obchodech funguje bezplatná <b>směnárna ${CL54.GEM_GOLD} 🪙 ⇄ 1 💎</b> (nestojí akci). Na Tržišti a v Kovárně kupuješ speciální předměty Oblačného města za 💎 drahokamy (fialové +2 lze pořídit i za ${CL54.GB_ITEM} 🔷 GB).</p>`;
+  }
+  const m = el('div', 'mount-modal mode-rules-modal'); m.id = 'mode-rules-modal'; m.dataset.rmode = mode;
+  m.innerHTML = `<div class="mount-sheet"><div class="mount-h">${title}</div><div class="mode-rules-body">${body}</div><div class="mount-act"><button class="btn btn-gold" id="mode-rules-ok">Rozumím</button></div></div>`;
+  document.body.appendChild(m);
+  const close = () => { m.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); close(); } };
+  $('mode-rules-ok').onclick = close;
+  m.onclick = e => { if (e.target === m) close(); };
+  document.addEventListener('keydown', onKey, true);
 }
 (function introInit() {
   const ov = $('intro-overlay'); if (!ov) return;
@@ -1994,7 +2043,7 @@ function introStart() {
 function initTitle() {
   $('title-img').src = ASSETS.title;
   $('btn-continue').classList.toggle('hidden', !loadSave());
-  $('btn-start').onclick = () => { introStart(); }; // v62: nejdřív úvodní předfilm, pak výběr hry
+  $('btn-start').onclick = () => { initSetup(); show('screen-setup'); }; // v71: video přesunuto pod kulatá tlačítka pravidel v menu
   $('btn-continue').onclick = () => { S = loadSave(); if (S) startGame(); };
   const gs = netLoadGuest(), rj = $('btn-rejoin');
   if (rj) { rj.classList.toggle('hidden', !(gs && gs.code && gs.token)); if (gs) rj.textContent = `🌐 Zpět do online hry ${gs.code}`;
@@ -2005,10 +2054,38 @@ function initTitle() {
 }
 
 function defaultPlayer(i) {
-  const used = setup.players.map(p => p.hero);
-  const lk = fzSideLock(), hero = lk ? null : (HEROES.find(h => !used.includes(h.id)) || HEROES[0]).id; // v40 frozen: zatím bez hrdiny (barva hráče)
   const usedC = setup.players.map(p => p.color);
-  return { name: 'Hráč ' + (i + 1), hero, color: COLORS.find(c => !usedC.includes(c.id)).id };
+  return { name: 'Hráč ' + (i + 1), hero: null, color: COLORS.find(c => !usedC.includes(c.id)).id }; // v71: na začátku bez předvoleného hrdiny
+}
+function setupStartWhy() {
+  const fz = fzSetupWhy(); if (fz) return fz;
+  if (!setup || !setup.players || !setup.players.length) return 'Přidej alespoň jednoho hráče.';
+  const miss = setup.players.find(pl => !pl.hero || !heroById(pl.hero));
+  if (miss) return 'Vyber hrdinu pro všechny hráče (nebo klikni na 🎲 Náhodná sestava).';
+  const ids = setup.players.map(p => p.hero);
+  if (new Set(ids).size !== ids.length) return 'Dva hráči mají stejného hrdinu.';
+  return null;
+}
+function randomizeAllHeroes() {
+  if (!setup || !setup.players || !setup.players.length) return false;
+  const lk = fzSideLock();
+  if (lk === 'none') { toast('❄️ Zmrzlej kraj: nejdřív hlasujte o stranu.'); return false; }
+  const pool = shuffle(HEROES.filter(h => !lk || h.side === lk));
+  if (pool.length < setup.players.length) { toast('Není dost unikátních hrdinů pro všechny hráče.'); return false; }
+  let blueN = 0, redN = 0;
+  setup.players.forEach((pl, i) => {
+    const h = pool[i];
+    pl.hero = h.id;
+    if (setup.gmode === 'cloud') {
+      if (h.side === 'good') { pl.team = null; blueN++; }
+      else if (h.side === 'evil') { pl.team = null; redN++; }
+      else { pl.team = blueN <= redN ? 'blue' : 'red'; if (pl.team === 'blue') blueN++; else redN++; }
+    } else { pl.team = null; }
+  });
+  setupAlignManual = false;
+  renderSetup();
+  if (isHostNet() && !netInGame()) netLobbyBroadcast();
+  return true;
 }
 let setupTab = 0;
 function initSetup() {
@@ -2040,10 +2117,10 @@ function setGType(k) { if (isGuest() || !GMODES[k]) return; const was = setup.gm
   if (k === 'frozen' && was !== 'frozen') fzVoteReset(); // v40: nové hlasování, hráči zatím bez hrdiny
   if (setup.players.length > MAX_PLAYERS && k !== 'cloud' && !NET.role) { setup.players.length = MAX_PLAYERS; setup.n = MAX_PLAYERS; setupTab = Math.min(setupTab, MAX_PLAYERS - 1); } // v45: 7–8 hráčů jen v Oblačném městě
   { const six = COLORS.slice(0, k === 'cloud' ? 8 : 6).map(c => c.id); setup.players.forEach(pl => { if (!six.includes(pl.color)) pl.color = six.find(c => !setup.players.some(q => q.color === c)) || six[0]; }); }
-  if (k !== 'frozen') { const used = new Set(setup.players.map(p => p.hero).filter(Boolean)); setup.players.forEach(pl => { if (!pl.hero) { const h = HEROES.find(x => !used.has(x.id)); pl.hero = h.id; used.add(h.id); } }); }
+  // v71: nevybraní hráči zůstávají prázdní, dokud si nevyberou nebo nekliknou na Náhodná sestava
   renderSetup(); if (isHostNet() && !netInGame()) netLobbyBroadcast(); }
 // v68: nové menu obrázky (bannery, medailony Kladní/Neutrální/Záporní, pergamenový rám 2×5)
-const MENU_IMG = { frame: 'assets/menu/hero_frame.webp', good: 'assets/menu/tab_good.webp', neutral: 'assets/menu/tab_neutral.webp', evil: 'assets/menu/tab_evil.webp' };
+const MENU_IMG = { frame: 'assets/menu/hero_frame.webp', good: 'assets/menu/tab_good.webp', neutral: 'assets/menu/tab_neutral.webp', evil: 'assets/menu/tab_evil.webp', rules_classic: 'assets/menu/rules_classic.webp', rules_frozen: 'assets/menu/rules_frozen.webp', rules_cloud: 'assets/menu/rules_cloud.webp' };
 const HERO_FRAME_SLOTS = [
   { l: 17.5, t: 15.95, w: 28.2, h: 12.05 }, { l: 53.2, t: 15.95, w: 28.2, h: 12.05 },
   { l: 17.5, t: 31.58, w: 28.2, h: 12.05 }, { l: 53.2, t: 31.58, w: 28.2, h: 12.05 },
@@ -2055,6 +2132,20 @@ let setupAlign = 'good', setupAlignManual = false;
 function setSetupAlign(side) { if (!['good', 'neutral', 'evil'].includes(side)) return; setupAlign = side; setupAlignManual = true; renderSetup(); }
 function renderSetup() {
   { const gt = $('game-type'); if (gt) { gt.innerHTML = ''; Object.entries(GMODES).forEach(([k, m]) => { const b = el('button', 'gtile' + ((setup.gmode || 'classic') === k ? ' on' : ''), `<img src="${m.img}" alt=""><span><b>${m.n}</b><small>${m.d}</small></span>`); b.dataset.gmode = k; b.disabled = isGuest(); b.onclick = () => setGType(k); gt.appendChild(b); }); }
+    const mr = $('mode-rules-btns'); if (mr && !mr.childElementCount) {
+      [['classic', 'Klasická hra', 'Přehrát krátký film a zobrazit pravidla klasického Grumpstone'],
+       ['frozen', 'Zmrzlej kraj', 'Zobrazit textová pravidla pro Zmrzlej kraj, zmrzlej mrav!'],
+       ['cloud', 'Oblačné město', 'Přehrát film k Oblačnému městu a zobrazit pravidla']].forEach(([k, lbl, tip]) => {
+        const b = el('button', 'rule-medallion', `<img src="${MENU_IMG['rules_' + k]}" alt="${lbl}"><span>${lbl}</span>`);
+        b.type = 'button'; b.dataset.rmode = k; b.title = tip;
+        b.onclick = () => {
+          if (k === 'classic') playModeVideo(INTRO_CLASSIC_SRC, () => openModeRules('classic'));
+          else if (k === 'cloud') playModeVideo(INTRO_CLOUD_SRC, () => openModeRules('cloud'));
+          else openModeRules('frozen');
+        };
+        mr.appendChild(b);
+      });
+    }
     const fz = $('fz-setup'); if (fz) { fz.innerHTML = ''; const on = setup.gmode === 'frozen' && !(setup.mode === 'online' && (!NET.role || !setup.players.length)); fz.classList.toggle('hidden', !on); if (on) fzSetupPanel(fz); }
     const hint = document.querySelector('#screen-setup .setup-box > p.hint'); if (hint) { if (!hint.dataset.orig) hint.dataset.orig = hint.innerHTML; hint.innerHTML = setup.gmode === 'cloud' ? `Oblačné město: klasický Grumpstone na mapě létajících ostrovů – všichni začínají na Hlavním stanovišti s ${MAX_HP} ❤️ a ${CL_RULES.START_GOLD} 🪙. Bez bossů, orků a karet osudu; úroveň jen z úkolů.` : hint.dataset.orig; } }
   const gm = $('game-mode');
@@ -2090,13 +2181,22 @@ function renderSetup() {
     pc.appendChild(b);
   }
   const box = $('player-setup'); box.innerHTML = '';
+  if (!setup.players.length) return;
+  if (!isGuest()) {
+    const rrow = el('div', 'setup-rand-row');
+    rrow.appendChild(el('p', 'setup-rand-hint', 'Vyber každému hráči hrdinu, nebo vylosuj náhodnou sestavu:'));
+    const rbAll = el('button', 'btn btn-gold', '🎲 Náhodná sestava'); rbAll.type = 'button'; rbAll.id = 'btn-random-party';
+    rbAll.onclick = () => randomizeAllHeroes();
+    rrow.appendChild(rbAll);
+    box.appendChild(rrow);
+  }
   // záložky hráčů
   const tabs = el('div', 'ptabs');
-  if (!setup.players.length) return;
   if (!netCanEditSeat(setupTab)) setupTab = NET.mySeat;
   setup.players.forEach((pl, i) => {
     const h = heroById(pl.hero), col = COLORS.find(c => c.id === pl.color).c;
-    const t = el('button', 'ptab' + (i === setupTab ? ' on' : '') + (pl.ai ? ' ai' : '') + (h ? '' : ' nohero'), `<img src="${setupImg(pl)}" alt="" style="border-color:${col}"><span><b>${pl.ai ? '🤖 ' : ''}${pl.name || 'Hráč ' + (i + 1)}</b><small>${h ? h.name : pl.ai ? 'hrdina po hlasování' : 'vyber si hrdinu'}</small></span>`);
+    const noLbl = (pl.ai && fzSideLock() === 'none') ? 'hrdina po hlasování' : 'Nevybráno';
+    const t = el('button', 'ptab' + (i === setupTab ? ' on' : '') + (pl.ai ? ' ai' : '') + (h ? '' : ' nohero'), `<img src="${setupImg(pl)}" alt="" style="border-color:${col}"><span><b>${pl.ai ? '🤖 ' : ''}${pl.name || 'Hráč ' + (i + 1)}</b><small>${h ? h.name : noLbl}</small></span>`);
     t.dataset.tab = i; t.onclick = () => { if (!netCanEditSeat(i)) { toast(`${pl.name} si hrdinu vybírá sám na svém zařízení.`); return; } setupTab = i; setupAlignManual = false; renderSetup(); }; tabs.appendChild(t);
   });
   box.appendChild(tabs);
@@ -2124,7 +2224,7 @@ function renderSetup() {
   d.appendChild(el('div', 'pick-hint', fzSideLock() === 'none' ? '❄️ Zmrzlej kraj: nejdřív hlasujte o stranu – pak si každý vybere hrdinu jen z vybrané strany (kdo dřív klikne, ten ho má).' : fzSideLock() ? `❄️ Zmrzlej kraj: všichni hrají za stranu <b>${SIDE_GROUP[fzSideLock()]}</b>. Šedé karty jsou mimo stranu nebo je mají jiní.` : 'Vyber hrdinu (klepnutím). Šedé karty už mají jiní hráči.'));
   const detail = el('div', 'hero-detail');
   d.appendChild(detail);
-  const showDetail = h => { if (!h) { detail.innerHTML = `<div class="nohero-pick"><img src="${colorImg(pl.color)}" alt=""><span>${fzSideLock() === 'none' ? 'Po hlasování o stranu si tu vybereš hrdinu.' : 'Klepni na hrdinu své strany – kdo dřív klikne, ten ho má.'}</span></div>`; return; } detail.innerHTML = `<b>${h.name}</b> · ${h.cls} · ${alignBadge(h)} ${sideTag(h)}<br>${h.desc}${h.motto ? `<br><i>${h.motto}</i>` : ''}${h.note ? `<br><i>${h.note}</i>` : ''}${h.lore ? `<details class="hero-lore"><summary>📜 Příběh</summary><div class="lore-imgs">${ASSETS['art_' + h.id] ? `<img src="${ASSETS['art_' + h.id]}" alt="">` : ''}${ASSETS['fig_' + h.id] ? `<img class="fig" src="${ASSETS['fig_' + h.id]}" alt="figurka" title="Figurka">` : ''}</div><div class="lore-body">${loreHTML(h.lore)}</div></details>` : ''}<br><small>Statistiky (prozatímní): ${['boj', 'obr', 'int', 'cha'].map((k, i) => `${STAT_NAME[k]} ${HSTAT[h.id][i]}`).join(' · ')} · hlavní vlastnost: <b>${TRAIN_ALLOW[ROLE[h.id]].map(x => STAT_NAME[x]).join(' a ')}</b> (placený trénink 1× za level)</small>`; };
+  const showDetail = h => { if (!h) { detail.innerHTML = `<div class="nohero-pick"><img src="${colorImg(pl.color)}" alt=""><span>${fzSideLock() === 'none' ? 'Po hlasování o stranu si tu vybereš hrdinu.' : fzSideLock() ? 'Klepni na hrdinu své strany – kdo dřív klikne, ten ho má.' : 'Zatím není vybraný žádný hrdina. Klepni na hrdinu v rámu níže, nebo použij tlačítko „🎲 Náhodná sestava“.'}</span></div>`; return; } detail.innerHTML = `<b>${h.name}</b> · ${h.cls} · ${alignBadge(h)} ${sideTag(h)}<br>${h.desc}${h.motto ? `<br><i>${h.motto}</i>` : ''}${h.note ? `<br><i>${h.note}</i>` : ''}${h.lore ? `<details class="hero-lore"><summary>📜 Příběh</summary><div class="lore-imgs">${ASSETS['art_' + h.id] ? `<img src="${ASSETS['art_' + h.id]}" alt="">` : ''}${ASSETS['fig_' + h.id] ? `<img class="fig" src="${ASSETS['fig_' + h.id]}" alt="figurka" title="Figurka">` : ''}</div><div class="lore-body">${loreHTML(h.lore)}</div></details>` : ''}<br><small>Statistiky (prozatímní): ${['boj', 'obr', 'int', 'cha'].map((k, i) => `${STAT_NAME[k]} ${HSTAT[h.id][i]}`).join(' · ')} · hlavní vlastnost: <b>${TRAIN_ALLOW[ROLE[h.id]].map(x => STAT_NAME[x]).join(' a ')}</b> (placený trénink 1× za level)</small>`; };
   // v68: 3 medailony (Kladní / Neutrální / Záporní) + pergamenový rám 2×5
   const lkNow = fzSideLock();
   if (!setupAlignManual) {
@@ -2811,7 +2911,41 @@ function renderHeroPawns() { // v33: žetony zůstanou v #pawns (testy i animace
       d.style.left = dest.left; d.style.top = dest.top;
     }
   });
-  [...box.querySelectorAll('.pawn')].forEach(d => { if (!keep.has(d.dataset.pi)) d.remove(); });
+  [...box.querySelectorAll('.pawn:not(.wolf-pawn)')].forEach(d => { if (!keep.has(d.dataset.pi)) d.remove(); });
+  // v71: Harganův Věrný vlk – samostatné kulaté kolečko s vlastním přesunem na lokaci bosse
+  const keepW = new Set();
+  const wolfSpot = locId => {
+    const l = BY_ID[locId]; if (!l) return { left: '50%', top: '50%' };
+    return { left: (l.x + 22) / MAP_W * 100 + '%', top: (l.y - 20) / MAP_H * 100 + '%' };
+  };
+  S.players.forEach((p, i) => {
+    if (!p.wolfLoc || !BY_ID[p.wolfLoc]) { if (window.Juice && Juice._wolfAt) delete Juice._wolfAt[i]; return; }
+    keepW.add(String(i));
+    let w = box.querySelector(`.wolf-pawn[data-wolf-pi="${i}"]`) || (juiceKeptPawns || []).find(x => x.dataset.wolfPi === String(i));
+    if (!w) { w = el('div', 'pawn wolf-pawn'); w.dataset.wolfPi = String(i); }
+    if (w.parentNode !== box) box.appendChild(w);
+    w.style.backgroundImage = `url(${ASSETS.hargan_wolf})`;
+    w.style.borderColor = p.color || '#f0c35a';
+    w.title = `🐺 Věrný vlk (${p.name}) – samostatný boj na lokaci ${BY_ID[p.wolfLoc].name}`;
+    if (!w.querySelector('.pawn-wolf-tag')) w.innerHTML = '<i class="pawn-wolf-tag">🐺</i>';
+    const dest = wolfSpot(p.wolfLoc);
+    const from = p.wolfFrom || (window.Juice && Juice._wolfAt && Juice._wolfAt[i] && Juice._wolfAt[i] !== p.wolfLoc ? Juice._wolfAt[i] : null);
+    if (window.Juice) { Juice._wolfAt = Juice._wolfAt || {}; Juice._wolfAt[i] = p.wolfLoc; }
+    if (p.wolfFrom) delete p.wolfFrom;
+    if (from && from !== p.wolfLoc && window.Juice && !Juice.reduced()) {
+      let ids = Juice.pathBetween(ADJ, BY_ID, from, p.wolfLoc, 80);
+      if (ids.length > 8) ids = [from, p.wolfLoc];
+      const spots = ids.map(id => wolfSpot(id));
+      spots[spots.length - 1] = dest;
+      w.style.transition = 'none';
+      w.style.left = spots[0].left; w.style.top = spots[0].top;
+      void w.offsetWidth;
+      Juice.walkEl('wolf_' + i, w, spots.length > 1 ? spots.slice(1) : spots, 240, () => Juice.play('step'));
+    } else if (!(window.Juice && Juice.walking['wolf_' + i]) || !w.style.left) {
+      w.style.left = dest.left; w.style.top = dest.top;
+    }
+  });
+  [...box.querySelectorAll('.wolf-pawn')].forEach(d => { if (!keepW.has(d.dataset.wolfPi)) d.remove(); });
   juiceKeptPawns = [];
 }
 
@@ -3690,7 +3824,7 @@ function bedTurn() { // v31 Zalezli do peřin: tah v posteli = 2 NPC příběhy,
 }
 function advanceTurn() {
   S.cur++;
-  if (S.cur >= S.players.length) { S.cur = 0; const prev = S.event; S.round++; if (S.claims) { (S.claims || []).filter(c => c.to === S.round - 1).forEach(c => addLog(`🚩 ${S.players[c.by].name}: zabrání území ${BY_ID[c.loc].name} skončilo – lokace se vrací do běžného režimu.`)); S.claims = S.claims.filter(c => S.round <= c.to); } eventRoundEnd(prev); gulRoundEnd(S.round - 1); wheelRoundStart(); bossRoundStart(); drawEvent(); clRoundIncome(); }
+  if (S.cur >= S.players.length) { S.cur = 0; const prev = S.event; S.round++; S.players.forEach((q, qi) => { if (q.wolfLoc && (q.wolfRound || 0) < S.round) { const fn = BY_ID[q.wolfLoc] ? BY_ID[q.wolfLoc].name : '?'; q.wolfLoc = null; q.wolfBoss = null; q.wolfFrom = null; q.wolfRound = null; if (window.Juice && Juice._wolfAt) delete Juice._wolfAt[qi]; addLog(`🐺 Věrný vlk se vrátil z lokace ${fn} zpět k ${q.name} (${BY_ID[q.loc] ? BY_ID[q.loc].name : '?'}).`); } }); if (S.claims) { (S.claims || []).filter(c => c.to === S.round - 1).forEach(c => addLog(`🚩 ${S.players[c.by].name}: zabrání území ${BY_ID[c.loc].name} skončilo – lokace se vrací do běžného režimu.`)); S.claims = S.claims.filter(c => S.round <= c.to); } eventRoundEnd(prev); gulRoundEnd(S.round - 1); wheelRoundStart(); bossRoundStart(); drawEvent(); clRoundIncome(); }
   S.steps = 0; S.usedN = 0; S.noMount = false; S.acted = false; S.hitched = false; S.canUse = false; S.lock = 'start'; lastResult = null;
   S.dayStay = false; S.dayLeft = 0; S.dayDone = []; S.bonusUses = 0; S.flown = false; S.fleeAsk = null; S.guardBan = null; S.claimBan = null; S.evq = null; S.npcMore = 0; S.bedTurn = false;
   addLog(`Kolo ${S.round} – na tahu ${cur().name}.`, true);
@@ -3949,22 +4083,7 @@ function showCoopEnd() {
   document.body.appendChild(v);
   $('vic-new').onclick = () => { const wasGuest = NET.role === 'guest'; netLeave(); aiGen++; clearTimeout(aiTimer); document.body.classList.remove('ai-turn', 'frozen-mode'); if ($('ai-bar')) $('ai-bar').classList.add('hidden'); v.remove(); $('combat').classList.add('hidden'); closePanel(true); try { if (!wasGuest) localStorage.removeItem('grumpstone_save'); } catch (e) {} initSetup(); show('screen-setup'); };
 }
-function openFzRules() {
-  let m = $('fz-rules'); if (m) m.remove();
-  m = el('div', 'mount-modal fz-rules'); m.id = 'fz-rules';
-  m.innerHTML = `<div class="mount-sheet"><div class="mount-h">❄️ Zmrzlej kraj, zmrzlej mrav!</div><div class="fz-rules-body">
-    <p>🤝 <b>Kooperace</b> – všichni hrají za stranu <b>${S.fz && S.fz.side ? SIDE_GROUP[S.fz.side] : '?'}</b> a vyhrají nebo prohrají společně.</p>
-    <p>🥾 <b>3 pochody a na každé zastávce akce lokace</b> (nejvýš 3 akce za kolo; s jízdním zvířetem 4 pochody, pořád 3 akce). ❄️ Každý pochod (i Zůstat), který skončí <b>mimo město nebo vesnici</b>, stojí <b>−1 ❤️</b>. V sídle se hrdinové ohřejí u krbu.</p>
-    <p>🔥 <b>Ohniště</b> (akce lokace na přírodních lokacích, ne na moři): +${FZ_FIRE_HP} ❤️.</p>
-    <p>⛵ <b>Lodě v lichých kolech</b> mezi pevninou a ostrovy. V sudých (zamrzlých) kolech z pevniny na ostrovy nedoplujete; kdo už stojí na ostrově, může za ${FZ_ISLE_PRICE} 🪙 plout loďkou jen mezi ostrovy (pevnina je zamrzlá) (${fzShipsOn() ? 'teď plují' : 'teď stojí, poplují v kole ' + fzNextShip()}).</p>
-    <p>🧊 <b>${GUL.name}</b> se objeví na konci 1. kola a každé kolo se náhodně přesune o 1–2 lokace. Jeho lokace a předchozí zastávka <b>zamrznou</b> (žádné akce, krb nehřeje). Kdo stojí na jeho lokaci nebo vedle, ztratí při jeho příchodu 1 ❤️ a za každý pochod tam −1 ❤️ navíc. Do kola ${FZ_FINAL_ROUND} se s ním bojovat nedá.</p>
-    <p>⚔️ <b>Po ${FZ_FINAL_ROUND}. kole</b> společný boj: Guldarin má ${Math.round(GUL.hp * fzScale(S.players.length))} ❤️ a ${Math.round(GUL.sh * fzScale(S.players.length))} 🛡️ (${S.players.length} ${S.players.length === 1 ? 'hráč' : S.players.length >= 5 ? 'hráčů' : 'hráči'}, před odečtem za GB a ledové bosse); v každém kole finále má každý hrdina 1 útok${FZ_DEF_CAP != null ? ` a 🥶 Mrazivý dech: Obrana se proti němu počítá nejvýš ${FZ_DEF_CAP}` : ''}. Charismatici útočí Charismou jen z <b>domobrany</b> (sídlo nejblíž Guldarinovi na konci ${FZ_FINAL_ROUND}. kola).</p>
-    <p>🔷 <b>Grumpstone body</b>: boss I. stupně 1 GB (do levelu 3), II. stupně 1 GB (do levelu 5), III. stupně vždy 2 GB. Ve finále každý bod týmu ubere Guldarinovi ${FZ_GB_CUT} štíty; mágové, Olgrich a Anchelus za 1 GB nabijí ochranný štít, charismatici za 1 GB povolají rytíře.</p>
-    <p>🛡️ <b>Cech bratrstva dobrodruhů</b> v 6 městech: charismatičtí diplomaté za ${GUILD_COST} 🪙 přemlouvají rytíře (nejvýš ${KNIGHT_MAX}). 🧊 Guldarinovy karty osudu: zamrzlá města, posila bossů, zablokované vesnice, Králova pomsta, ledoví bossové (každý poražený −${ICE_CUT} štíty Guldarinovi), ledový vítr.</p>
-    <p>🎁 Žádné obchodování ani souboje mezi hrdiny – místo toho <b>Darovat</b> (zlaťáky a předměty hrdinovi na stejné lokaci). Žádní orkové, žádné Zabrat území, Pomluvy ani Uhranutí.</p>
-    </div><div class="mount-act"><button class="btn btn-gold" id="fz-rules-ok">Rozumím</button></div></div>`;
-  document.body.appendChild(m); $('fz-rules-ok').onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
-}
+function openFzRules() { openModeRules('frozen'); }
 function fzMapMarks(pw) { // Guldarin + zamrzlé lokace na mapě
   fzGuildMarks(pw); wheelMarks(pw);
   const g = gulLoc(); if (!g) return;
@@ -5540,7 +5659,7 @@ function netAddAI() {
   aiRandomize(pl, setup.players.filter(q => q.ai).length); netLobbyBroadcast();
 }
 function netStart() {
-  if (fzSetupWhy()) { toast(fzSetupWhy()); return; }
+  const why = setupStartWhy(); if (why) { toast(why); return; }
   if (!isHostNet() || setup.players.length < 2) { toast('Na online hru potřebuješ aspoň jednoho dalšího hráče (přítele nebo počítač).'); return; }
   NET.lobby = false;
   newGame(); S.online = { code: NET.code, v: NET_PROTO };
@@ -7483,7 +7602,7 @@ function setZoom(z) { zoom = Math.max(1, Math.min(3, z)); fitUnits(); }
 
 function bind() {
   $('btn-back').onclick = () => { if (NET.role) netLeave(); show('screen-title'); initTitle(); };
-  $('btn-play').onclick = () => { if (fzSetupWhy()) { toast(fzSetupWhy()); return; } if (setup.mode === 'online') return netStart(); newGame(); startGame(); };
+  $('btn-play').onclick = () => { const why = setupStartWhy(); if (why) { toast(why); return; } if (setup.mode === 'online') return netStart(); newGame(); startGame(); };
   $('btn-end').onclick = () => endTurn();
   $('npc-continue').onclick = () => finishNpc();
   $('btn-trade').onclick = () => isFrozen() ? openGive() : openTrade();
@@ -7523,5 +7642,5 @@ window.GS = { get NET() { return NET; }, fzTune, fzScale, fzBossGb, iceSummon, i
 Object.assign(window.GS, { fzVote, fzTieRoll, fzVoteCheck, fzVoteReset, fzTally, colorImg, setupImg, fzIsleSail, FZ_ISLE_PRICE, WHEEL, WHEEL_ANG, wheelStart, wheelSpin, wheelAct: (...a) => wheelAct(...a), wheelSeatOk, wheelActor, wheelForce, wheelRoundStart, wheelQuestVisit, wheelRoadBlock, wheelNoFire, wheelCold, wheelSkip, wheelCut, wheelStat, mainStatOf, wheelQuestCut, wheelOn, wheelAnimating, renderWheel, forceWheel: k => { FORCE_WHEEL = k; }, setWheelAnim: ms => { WHEEL_ANIM = ms; }, aiWheel, WHEEL_HUNT_CUT, WHEEL_HUNT_GB }); // v40
 Object.assign(window.GS, { MAP_TOKENS, MAP_TOKEN_BY_ID, mapTokenOf, CL59, clXpNeed, charmStart, clRenderOffer, CL58, clExchange: (...a) => clExchange(...a), clShopAt, clTeamClaimed, clUntowered, clDuelBlockers, clDuelWhy, clPvpBlock, clMarketOpts, clBuyWhy, clTextSwap, CL_NO_SEARCH, pvpBlock, startPvp, CL54, CL_UT, CL_UPOR, CL_US, CL_TS, clTerr, clTeamCount, clTeamOf, clStation: (...a) => clStation(...a), clStartAttack, clTerrWin, clComp, clMakeUnit, clDefNext, clGbWhy, clMine, clDefended, clRoundIncome, clItemFits, clAt, CL_MOUNT_SKIN, isCloud, maxPl, CL_ISLES, CL_BRIDGES, CL_NAMED, CL_NPC, CL_NPC_BY, CL_NPC_CARDS, CL_ITEMS, CL_ITEM_BY, CL_TIER, CL_RULES, CL_UNIQ, CL_UNAME, CL_START, clBuyWhy, clLevel, clItemStat, clItems, clQuestTargets, clUniqAt, clUniqOf, applyMap, ensureMap, COLORS, PLACES, NPC_BY_ID, get mapMode() { return mapMode; } }); Object.defineProperty(window.GS, 'MAP_W', { get: () => MAP_W }); Object.defineProperty(window.GS, 'MAP_H', { get: () => MAP_H }); // v52 Oblačné město na klasickém enginu
 Object.assign(window.GS, { CL61, CL60, CL60_OC, CL60_OC_BY, CL60_SEARCH, clCounts, clFights, clUSt, clUMax, clCardPrice, clKonklaveWhy, clShopItems, clMarketOpts, clMarketReq, clCardModal, clItemCardHTML, clOcCardHTML, clPickSearch, clSearchW, clSearchItems, clNeedGuard, clNotCounting, clAiRecruit, clAiFree, clAiShop, clAiSwap, clAiLocValue, clGenericDone, STATUS, startTurnStatus, addStatus }); // v60
-Object.assign(window.GS, { poisonArrowTargets, usePoisonArrow, wolfReady, wolfTargets, wolfPower, sendHarganWolf, gruptaVisit, MENU_IMG, setSetupAlign, HERO_FRAME_SLOTS, aiSavingForMerc, aiWantsCreature, MAGICAL_CREATURES, CREATURE_BY_ID, CREATURE_BOSSES, CREATURE_MAX_MAP, canBindCreature, creatureOf, activeCreatures, spawnCreature, creatureRoundStart, frogRevive, snakeReady, npcSnakeRetry, catReady, catWhy, catTeleportTo, bindCreatureChoice, ASSETS, equipMaxOf, isMordraga, mordTired, KASARNA_COST, MERCENARIES, MERC_BY_ID, mercOf, canHireMerc, kasarnaLock, openKasarnaModal, isMole, sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
+Object.assign(window.GS, { randomizeAllHeroes, setupStartWhy, openModeRules, playModeVideo, INTRO_CLASSIC_SRC, INTRO_CLOUD_SRC, poisonArrowTargets, usePoisonArrow, wolfReady, wolfTargets, wolfPower, sendHarganWolf, gruptaVisit, MENU_IMG, setSetupAlign, HERO_FRAME_SLOTS, aiSavingForMerc, aiWantsCreature, MAGICAL_CREATURES, CREATURE_BY_ID, CREATURE_BOSSES, CREATURE_MAX_MAP, canBindCreature, creatureOf, activeCreatures, spawnCreature, creatureRoundStart, frogRevive, snakeReady, npcSnakeRetry, catReady, catWhy, catTeleportTo, bindCreatureChoice, ASSETS, equipMaxOf, isMordraga, mordTired, KASARNA_COST, MERCENARIES, MERC_BY_ID, mercOf, canHireMerc, kasarnaLock, openKasarnaModal, isMole, sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
 })();
