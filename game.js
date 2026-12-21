@@ -839,12 +839,13 @@ const mercOf = p => (p && p.merc && !isCloud() && !isFrozen()) ? (MERC_BY_ID[p.m
 function canHireMerc(p) {
   if (!p || isCloud() || isFrozen()) return false;
   if (roleOf(p) === 'diplomat') return true;
-  if (roleOf(p) === 'vampire') return stat(p, 'cha') > stat(p, 'int');
+  if (roleOf(p) === 'vampire') return !p.creature && stat(p, 'cha') > stat(p, 'int'); // v73 výlučnost
   return false;
 }
 function kasarnaLock(p) {
   if (isCloud() || isFrozen()) return 'Kasárna platí jen pro klasickou hru.';
   if (roleOf(p) === 'diplomat') return null;
+  if (roleOf(p) === 'vampire' && p.creature) return 'Upír Olgrich už má svázanou magickou bytost – může mít buď žoldáka, nebo bytost, ne obojí.';
   if (roleOf(p) === 'vampire') return stat(p, 'cha') > stat(p, 'int') ? null : 'Upír Olgrich může najmout žoldáka jen tehdy, když má Charismu vyšší než Inteligenci.';
   return 'Kasárna je jen pro diplomaty a charismatického upíra Olgricha.';
 }
@@ -1410,7 +1411,7 @@ function migrateGear(p) {
 // ---------- BOJ (v9): bossové na mapě, souboj se 3 kartami, PvP s 1 kartou ----------
 const CB = window.GS_COMBAT || { cards: {}, bosses: [] };
 // ---------- v67: 7 MAGICKÝCH BYTOSTÍ PRO MÁGY (Klasika + Zmrzlej kraj, NIKDY Oblačné město) ----------
-const CREATURE_MAGES = new Set(['zara', 'igiorio', 'josepho', 'varkhon']);
+const CREATURE_MAGES = new Set(['zara', 'igiorio', 'josepho', 'varkhon', 'vodicka']); // v73 + Velebníček Vodička
 const CREATURE_MAX_MAP = 2, CREATURE_START_ROUND = 2;
 const MAGICAL_CREATURES = [
   { id: 'mandrill', bossId: 'mc_mandrill', name: 'Mandrill', img: 'assets/creatures/mandrill.webp', short: 'Bojuje za mága proti bossům (síla = INT, mág neztrácí ❤️; umírá jen při prohře, ne při remíze)', desc: 'Bojuje za mága proti silným bossům silou rovnou mágově Inteligenci (mág v boji neztrácí životy). Pokud prohraje, Mandrill zemře a zmizí (při remíze neumírá).' },
@@ -1427,14 +1428,14 @@ const CREATURE_BOSSES = MAGICAL_CREATURES.map(c => ({
   tier: 2, focus: ['magic', 'combat'], evil: false, psychic: false, loc: null,
   sh: 10, hp: 18, deff: [2, 3, 2], atk: [5, 6, 6],
   rows: { magic: { deff: [2, 3, 2], atk: [5, 6, 6] }, combat: { deff: [2, 3, 2], atk: [5, 6, 6] } },
-  specials: [{ n: 'Kouzlo poslušnosti', t: 'Oprávněný mág ji po vítězství sváže a získá její schopnost (max 1 bytost). Ostatní ji mohou zabít jako bosse 2. stupně.' }],
+  specials: [{ n: 'Kouzlo poslušnosti', t: 'Oprávněný mág (Zara, Igiorio, Josepho, Varkhon, Velebníček Vodička; Anchelus Papa při INT > Boj; Olgrich při INT > Charisma a bez žoldáka – buď žoldák, nebo bytost) ji po vítězství sváže a získá její schopnost (max 1 bytost). Ostatní ji mohou zabít jako bosse 2. stupně.' }],
   chaOnly: false, reward: { gp: 2, g: 3, xp: 3, item: 'mid' }, token: c.img, figurine: c.img, image: c.img
 }));
 const creatureOf = p => (p && p.creature && !isCloud()) ? (CREATURE_BY_ID[p.creature] || null) : null;
 function canBindCreature(p) {
   if (!p || isCloud()) return false;
   if (CREATURE_MAGES.has(p.hero)) return true;
-  if (p.hero === 'olgrich') return stat(p, 'int') > stat(p, 'cha');
+  if (p.hero === 'olgrich') return !p.merc && stat(p, 'int') > stat(p, 'cha'); // v73: Olgrich buď žoldák, nebo bytost – ne obojí
   if (p.hero === 'anchelus') return stat(p, 'int') > stat(p, 'boj');
   return false;
 }
