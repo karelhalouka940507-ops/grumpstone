@@ -1205,15 +1205,94 @@ const CARD_IMG = {
 const CARD_STAT_IMG = { boj: 'ic_boj', obr: 'ic_obr', int: 'ic_int', cha: 'ic_cha' };
 const heroCardAlign = (h, p) => { const s = (p && p.side) || (h && h.side) || 'neutral'; return s === 'good' || s === 'evil' ? s : 'neutral'; };
 
+function clItemBonusLabel(p) {
+  const parts = [];
+  ['boj', 'obr', 'int', 'cha'].forEach(k => { const v = clItemStat(p, k); if (v) parts.push(`${STAT_NAME[k]} +${v}`); });
+  const rg = clItems(p).reduce((a, it) => a + clRingGem(it), 0);
+  if (rg) parts.push(`+${rg} 💎/kolo`);
+  return parts.length ? parts.join(', ') : 'žádný';
+}
+function clItemAct(kind, id) {
+  const me = cur(); if (!me || !isCloud()) return 'Jen v Oblačném městě.';
+  if (S.npc || S.pending || S.combat) return 'Teď ne – dokonči rozehranou akci.';
+  me.clit = me.clit || []; me.clbag = me.clbag || [];
+  const it = CL_ITEM_BY[id]; if (!it) return 'Neznámý předmět.';
+  if (kind === 'unequip') {
+    if (!me.clit.includes(id)) return 'Předmět nemáš nasazený.';
+    if (me.clbag.length >= BAG_MAX) return 'Brašna je plná.';
+    me.clit = me.clit.filter(x => x !== id);
+    me.clbag.push(id);
+    addLog(`🎒 ${me.name} sundal „${it.n}“ do brašny.`);
+    renderAll(); save(); return null;
+  }
+  if (kind === 'equip') {
+    if (!me.clbag.includes(id)) return 'Předmět nemáš v brašně.';
+    if (!clItemFits(me, it)) return 'Tenhle předmět tvému hrdinovi nesedí.';
+    const eqCap = equipMaxOf(me);
+    const conflict = me.clit.find(x => CL_ITEM_BY[x] && CL_ITEM_BY[x].slot === it.slot);
+    if (conflict) {
+      me.clit = me.clit.filter(x => x !== conflict);
+      me.clbag = me.clbag.filter(x => x !== id);
+      me.clbag.push(conflict);
+      me.clit.push(id);
+      addLog(`🧍 ${me.name} vyměnil „${CL_ITEM_BY[conflict].n}“ za „${it.n}“.`);
+      renderAll(); save(); return null;
+    }
+    if (me.clit.length >= eqCap) return `Uneseš nejvýš ${eqCap} nasazených předmětů.`;
+    me.clbag = me.clbag.filter(x => x !== id);
+    me.clit.push(id);
+    addLog(`🧍 ${me.name} si nasadil „${it.n}“.`);
+    renderAll(); save(); return null;
+  }
+  return null;
+}
+function openCloudItem(id) {
+  const it = CL_ITEM_BY[id], me = cur(); if (!it || !me) return;
+  const owner = S.players.find(pl => (pl.clit || []).includes(id) || (pl.clbag || []).includes(id));
+  const p = owner || me, inEq = !!(owner && (owner.clit || []).includes(id)), inBag = !!(owner && (owner.clbag || []).includes(id));
+  const box = $('item-body'); box.innerHTML = clItemCardHTML(it, p);
+  const act = el('div', 'item-actions');
+  if (owner) act.appendChild(el('div', 'item-owner', `Vlastní: <b>${owner.name}</b> – ${inEq ? `🧍 nasazeno (${(owner.clit || []).length}/${equipMaxOf(owner)})` : `🎒 v brašně (${(owner.clbag || []).length}/${BAG_MAX})`}`));
+  const busy = S.npc || S.pending || S.combat;
+  if (owner === me && !busy) {
+    if (inEq) {
+      const b = el('button', 'btn btn-dark', '⬇ Sundat do brašny'); b.disabled = (me.clbag || []).length >= BAG_MAX;
+      b.onclick = () => { const r = clItemAct('unequip', id); if (r) toast(r); else openCloudItem(id); };
+      act.appendChild(b);
+    } else if (inBag) {
+      const b = el('button', 'btn btn-gold', '⬆ Nasadit'); b.disabled = !clItemFits(me, it);
+      b.onclick = () => { const r = clItemAct('equip', id); if (r) toast(r); else openCloudItem(id); };
+      act.appendChild(b);
+    }
+  }
+  const c = el('button', 'btn btn-dark', 'Zavřít'); c.onclick = () => $('item-modal').classList.add('hidden'); act.appendChild(c);
+  box.appendChild(act); $('item-modal').classList.remove('hidden');
+}
 function inventoryHTML(p, mine) {
+  const eqCap = equipMaxOf(p);
+  if (isCloud()) {
+    const eq = (p.clit || []).filter(id => CL_ITEM_BY[id]), bag = (p.clbag || []).filter(id => CL_ITEM_BY[id]);
+    const slot = (id, kind) => {
+      if (!id) return `<div class="islot empty ${kind}">volné</div>`;
+      const it = CL_ITEM_BY[id], T = CL_TIER[it.t], bad = kind === 'bag' && !clItemFits(p, it);
+      const btn = !mine ? '' : kind === 'eq'
+        ? `<button class="islot-btn" data-cl-unequip="${id}" title="Sundat do brašny"${bag.length >= BAG_MAX ? ' disabled' : ''}>⬇</button>`
+        : `<button class="islot-btn" data-cl-equip="${id}" title="${bad ? 'Nemůžeš nosit' : 'Nasadit / vyměnit'}"${bad ? ' disabled' : ''}>⬆</button>`;
+      return `<div class="islot filled ${kind}"><button class="ichip islot-card cl-islot ${T.c}${bad ? ' bad' : ''}" data-cl-item="${id}" title="${it.n} (${T.n}) · ${clItemTxt(p, it)}"><img class="islot-img" src="${it.img}" alt="${it.n}"><span class="islot-nm">${bad ? '🚫 ' : ''}${it.n}</span></button>${btn}</div>`;
+    };
+    const row = (arr, n, kind) => Array.from({ length: Math.max(n, arr.length) }, (_, i) => slot(arr[i], kind)).join('');
+    return `<div class="inv-box"><div class="inv-h inv-h-orn"><span>Nasazeno ${eq.length}/${eqCap} <small>bonus: ${clItemBonusLabel(p)}</small></span></div>
+      <div class="inv-grid inv-eq">${row(eq, eqCap, 'eq')}</div>
+      <div class="inv-h inv-h-bag"><img class="pc-bag-ic" src="${CARD_IMG.ic_bag}" alt="" aria-hidden="true"><span>Brašna ${bag.length}/${BAG_MAX} <small>(nenasazené nic nedávají)</small></span></div>
+      <div class="inv-grid inv-bag">${row(bag, BAG_MAX, 'bag')}</div></div>`;
+  }
   const ib = itemBonus(p), slot = (id, kind) => {
     if (!id) return `<div class="islot empty ${kind}">volné</div>`;
     const it = ITEM_BY_ID[id], bad = kind === 'bag' && canWear(p, it);
     const btn = !mine ? '' : kind === 'eq' ? `<button class="islot-btn" data-unequip="${id}" title="Sundat do brašny"${p.bag.length >= BAG_MAX ? ' disabled' : ''}>⬇</button>`
       : `<button class="islot-btn" data-equip="${id}" title="${bad ? 'Nemůžeš nosit' : 'Nasadit / vyměnit'}"${bad ? ' disabled' : ''}>⬆</button>`;
-    return `<div class="islot ${kind}">${itemChip(id, (bad ? '🚫 ' : '') + SLOT_IC[it.slot] + ' ')}${btn}</div>`; };
+    return `<div class="islot filled ${kind}"><button class="ichip islot-card t-${it.tier}${bad ? ' bad' : ''}" data-item="${id}" title="${it.name} – ${TIER[it.tier].n} (${TIER[it.tier].bonus})"><img class="islot-img" src="${it.image}" alt="${it.name}"><span class="islot-nm">${bad ? '🚫 ' : ''}${it.name}</span></button>${btn}</div>`; };
   const row = (arr, n, kind) => Array.from({ length: Math.max(n, arr.length) }, (_, i) => slot(arr[i], kind)).join('');
-  const eqCap = equipMaxOf(p);
   return `<div class="inv-box"><div class="inv-h inv-h-orn"><span>Nasazeno ${p.equip.length}/${eqCap} <small>bonus: ${itemBonusLabel(ib)}</small></span></div>
     <div class="inv-grid inv-eq">${row(p.equip, eqCap, 'eq')}</div>
     <div class="inv-h inv-h-bag"><img class="pc-bag-ic" src="${CARD_IMG.ic_bag}" alt="" aria-hidden="true"><span>Brašna ${p.bag.length}/${BAG_MAX} <small>(nenasazené nic nedávají)</small></span></div>
@@ -7150,7 +7229,7 @@ function clDecorateCard(c, p) {
   if (stt) stt.insertAdjacentHTML('beforeend', '<span class="cl-gem" title="Drahokamy (1 💎 = ' + CL54.GEM_GOLD + ' 🪙): Konkláve, strážní věž, Kolonizace">💎 ' + (p.gems || 0) + '</span><span class="cl-terrn" title="Území tvého týmu se strážní věží a oblačníkem na stráži – vítězí ' + CL54.WIN_TERR + ' (bez věže nebo oblačníka se nepočítá)">🗼 ' + clTeamCount(p) + '/' + CL54.WIN_TERR + '</span>'); // v54
   if (clComp(p).length) { const hb = c.querySelector('.hpbar'); if (hb) hb.insertAdjacentHTML('afterend', '<div class="cl-comp" title="Společníci (max. ' + CL54.CARRY + ')">' + clComp(p).map(u => clUnitChip(u)).join('') + '</div>'); } // v54 společníci
   c.querySelectorAll('.quests .q').forEach((d, k) => { const q = (p.quests || [])[k], sm = d.querySelector('small'); if (q && q.cl && sm) sm.textContent = '(' + (distances(p.loc)[q.target] ?? '?') + ' 🥾 · ' + (q.leg === 2 ? 'zpět pro odměnu' : 'cíl úkolu') + ')'; });
-  const its = clItems(p); if (its.length) { const box = c.querySelector('.hpbar'); const h = `<div class="inv cl-inv">${its.map(it => `<span class="clchip ${CL_TIER[it.t].c}" title="${it.st} · ${clItemTxt(p, it)}"><img src="${it.img}" alt="">${it.n}</span>`).join('')}</div>`; if (box) box.insertAdjacentHTML('afterend', h); }
+  // v76.1: předměty Oblačného města se teď vykreslují přímo v políčkách Nasazeno / Brašna v inventoryHTML()
 }
 ABILITIES.lazne = { name: 'Lázně', img: 'cl_lazne', cloudOnly: true, text: 'Místo krčmy: za 1 🪙 tě vyléčí do plna, bez peněz jen polovinu životů.',
   req: p => p.hp >= MAX_HP ? 'Máš plné životy.' : null,
@@ -7711,7 +7790,12 @@ function bind() {
   $('npc-continue').onclick = () => finishNpc();
   $('btn-trade').onclick = () => isFrozen() ? openGive() : openTrade();
   $('trade-close').onclick = () => $('trade').classList.add('hidden');
-  document.addEventListener('click', e => { if (aiTurnNow() || !myTurnNet()) return; const c = e.target.closest('.ichip[data-item]'); if (c && c.isConnected && !c.closest('#trade') && !c.closest('#item-modal')) openItem(c.dataset.item);
+  document.addEventListener('click', e => { if (aiTurnNow() || !myTurnNet()) return;
+    const clu = e.target.closest('[data-cl-unequip]'), clq = e.target.closest('[data-cl-equip]'), cli = e.target.closest('[data-cl-item]');
+    if (clu) { const r = clItemAct('unequip', clu.dataset.clUnequip); if (r) toast(r); return; }
+    if (clq) { const r = clItemAct('equip', clq.dataset.clEquip); if (r) toast(r); return; }
+    if (cli && cli.isConnected && !cli.closest('#item-modal')) { openCloudItem(cli.dataset.clItem); return; }
+    const c = e.target.closest('.ichip[data-item]'); if (c && c.isConnected && !c.closest('#trade') && !c.closest('#item-modal')) openItem(c.dataset.item);
     const u = e.target.closest('[data-unequip]'), q = e.target.closest('[data-equip]'); if (!u && !q) return; const me = cur();
     if (u) { const r = itemAct('unequip', u.dataset.unequip); if (r) toast(r); }
     if (q) { const id = q.dataset.equip, r = NET.role === 'guest' ? null : (canWear(me, ITEM_BY_ID[id]) || equipConflict(me, ITEM_BY_ID[id])); if (r) openItem(id); else itemAct('equip', id); } });

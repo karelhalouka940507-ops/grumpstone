@@ -1329,3 +1329,54 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 @media (max-width:900px){
   #players .pcard{min-width:255px}
 }
+
+
+/* ===== v76.1: čtvercová políčka Nasazeno & Brašna s obrázky předmětů (Klasika, Zmrzlej kraj i Oblačné město) ===== */
+.pcard .inv-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:5px 0 4px;
+}
+.pcard .islot{
+  position:relative;aspect-ratio:1/1.08;min-height:58px;padding:0;
+  border-radius:6px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--pc-slot-bg);
+  border:1px solid var(--pc-slot-bd);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.55),inset 0 2px 6px rgba(0,0,0,.5);
+}
+.pcard .islot.filled{
+  padding:0;border-color:var(--pc-stone-hi);
+}
+.pcard .islot .islot-card{
+  position:relative;width:100%;height:100%;padding:0!important;margin:0;
+  border-radius:5px;border:1.5px solid rgba(217,178,90,.75);
+  background:#0c0907!important;display:block;overflow:hidden;cursor:pointer;
+  transition:transform .12s ease,filter .12s ease;
+}
+.pcard .islot .islot-card:hover{filter:brightness(1.12)}
+.pcard .islot .islot-card.t-basic,.pcard .islot .islot-card.tier1{border-color:#d4b36a}
+.pcard .islot .islot-card.t-mid,.pcard .islot .islot-card.tier2{border-color:#c96cf5}
+.pcard .islot .islot-card.t-epic,.pcard .islot .islot-card.tier3{border-color:#ffd34d;box-shadow:inset 0 0 8px rgba(255,211,77,.35)}
+.pcard .islot .islot-card.bad{opacity:.68;filter:grayscale(.45)}
+.pcard .islot .islot-img{
+  width:100%;height:100%;object-fit:cover;display:block;
+}
+.pcard .islot .islot-nm{
+  position:absolute;left:0;right:0;bottom:0;
+  padding:9px 2px 2px;font-size:9px;font-weight:700;line-height:1.1;
+  color:#fff6dc;text-shadow:0 1px 2px #000;text-align:center;
+  background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.78) 45%,rgba(0,0,0,.94) 100%);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+}
+.pcard .islot .islot-btn{
+  position:absolute;top:2px;right:2px;z-index:3;
+  width:20px;height:20px;border-radius:5px;
+  border:1px solid #f0cf82;background:rgba(20,14,9,.88);color:#ffeab0;
+  font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.8);padding:0;cursor:pointer;
+}
+.pcard .islot .islot-btn:hover:not(:disabled){background:#473014;color:#fff}
+.pcard .islot .islot-btn:disabled{opacity:.38;cursor:not-allowed}
+
+@media (max-width:900px){
+  #side{padding-bottom:68px}
+}
