@@ -222,6 +222,7 @@
     has(c, 'lowhp').forEach(f => { if (h.hp < f.below && !m.lowhp[c.id]) { m.lowhp[c.id] = 1; m.att += f.v; att += f.v; L.push(`🩸 Pod ${f.below} životy: +${f.v} útok do konce boje.`); } });
     const vb = fx1(c, 'vsboss'); if (vb) { att += vb.v; extraNote.push(`proti bossovi +${vb.v}`); }
     const apl = fx1(c, 'atk_plus'); if (apl) { att += apl.v; extraNote.push(`${c.name} +${apl.v} k Boji`); } // v37 Zyrasha: Ocasový protiútok
+    const ha = fx1(c, 'hand_atk'); if (ha) { const hn = typeof F.handCount === 'number' ? F.handCount : (F.cards.length - F.r); if (hn >= (ha.min || 3)) { att += (ha.v || 2); extraNote.push(`${c.name} +${ha.v || 2} (${hn} karty v ruce)`); L.push(`⚖️ ${c.name}: máš na ruce ${hn} karty (≥${ha.min || 3}) → +${ha.v || 2} k Boji.`); } } // v77 Erazmino: Rozsudek Rozumu
     const buf = has(c, 'buffer').reduce((a, f) => a + f.v, 0); if (buf) { m.buffer += buf; L.push(`🛡️ Pohltíš prvních ${buf} zranění v tomto boji.`); }
     const gg = fx1(c, 'gain_gold'); if (gg && gg.v) { F.delta.gold += gg.v; L.push(`🪙 ${c.name}: +${gg.v} zlaťák.`); }
     if (fx1(c, 'dodge')) { m.dodge++; L.push('💨 Jednomu celému útoku bosse uhneš.'); }
@@ -276,6 +277,8 @@
       let bdef = (m.defZero || C.undermine) ? 0 : (C.defSet != null && specOn(F) ? C.defSet : b.deff[ri] + m.bossDef + C.bDef) - queen;
       if (m.defZero) L.push('🗡️ Útočíš ze stínu – boss se nebrání (obrana 0).'); m.defZero = false;
       bdef = Math.max(0, bdef * C.defMult);
+      const dld = fx1(c, 'destroy_low_def');
+      if (dld && bdef < (dld.maxDef || 3)) { bdef = 0; C.bAtk -= Math.ceil(b.atk[ri] / 2); L.push(`💥 ${c.name}: soupeřova Obrana je nižší než ${dld.maxDef || 3} – jeho obrana i útok jsou rozdrceny!`); } // v77 Erazmino: Poslední Argument
       if (C.thorn && bdef >= C.thorn.min) { bdef = Math.max(0, bdef - C.thorn.v); L.push(`🌹 ${c.name}: soupeř má obranu ${C.thorn.min}+, ignoruješ ${C.thorn.v} body (obrana ${bdef}).`); }
       const at = att + roll, margin = at - bdef, win = margin > 0;
       L.push(`⚔️ Tvůj útok: ${h.atkName} ${h.atk} + karta ${noCard ? 0 : c.att}${extraNote.length ? ' (' + extraNote.join(', ') + ')' : ''}${C.heroAtk || m.att ? ' + bonusy' : ''} + 🎲${C.hd}${saberRoll ? '+🎲' + saberRoll : ''}${C.rollMod ? (C.rollMod > 0 ? ' +' : ' ') + C.rollMod : ''} = <b>${at}</b> proti obraně <b>${bdef}</b> → ${win ? `<b class="ok">zásah ${margin}</b>` : '<b class="ko">bez zásahu</b>'}`);
@@ -325,7 +328,10 @@
       list.forEach((a, i) => {
         if (h.hp <= 0) return;
         let base = a.v == null ? b.atk[ri] : a.v; let ba2 = base + m.bossAtk + C.bAtk - queen;
-        let hd2 = a.noCard ? def - c.deff : def; const roll2 = dice[a.die || 'b'];
+        if (fx1(c, 'halve_higher_atk') && ba2 > att) { const oldBa = ba2; ba2 = Math.floor(ba2 / 2); L.push(`⚖️ ${c.name}: soupeř má vyšší Boj (${oldBa} > ${att}) – jeho Boj se v tomto kole snižuje na polovinu (${oldBa} → ${ba2}).`); } // v77 Erazmino: Výrok Pravdy
+        let hd2 = a.noCard ? def - c.deff : def; let roll2 = dice[a.die || 'b'];
+        const erFx = fx1(c, 'enemy_reroll');
+        if (erFx && roll2 >= (erFx.min || 5)) { const oldR = roll2; roll2 = typeof F._enemyReroll === 'number' ? F._enemyReroll : (1 + Math.floor(Math.random() * 6)); L.push(`📜 ${c.name}: soupeř hodil 🎲${oldR} (≥${erFx.min || 5}) – musí hodit znovu → 🎲${roll2}!`); } // v77 Erazmino: Pergamenový Zádrhel
         const bt = ba2 + roll2; let d = Math.max(0, bt - hd2);
         L.push(`👹 ${a.label ? a.label + ': ' : 'Útok bosse: '}${ba2}${i === 0 && C.notes.length ? ' (' + C.notes.join(', ') + ')' : ''} + 🎲${roll2} = <b>${bt}</b> proti tvé obraně <b>${hd2}</b>`);
         if (d > 0 && C.plus && specOn(F)) { d += C.plus; L.push(`💢 +${C.plus} zranění (zvláštnost).`); }
@@ -370,9 +376,31 @@
     F.status = F.status.filter(s => s !== 'poison' && s !== 'disease');
     const t = `🧪 Vypil jsi léčivý lektvar: +${h.hp - o} ❤️ (Otrava a Nákaza vyléčeny).`; F.log.push(t); return t;
   }
+  // v77 Erazmino: Kouzlo Slov – před hodem líznout 1 kartu (z F.extra) a jednu z ruky odhodit
+  function cycleCard(F, discardIdx) {
+    if (!F || F.done || !F.extra || F.cycledR === F.r) return null;
+    const c = F.cards[F.r];
+    if (!c || !fx1(c, 'cycle_card')) return null;
+    const idx = (typeof discardIdx === 'number' && discardIdx >= F.r && discardIdx < F.cards.length) ? discardIdx : F.r;
+    const discarded = F.cards[idx], drawn = F.extra;
+    F.cards[idx] = drawn; F.extra = null; F.cycledR = F.r;
+    F.log.push(`📜 <b>Kouzlo Slov</b>: lízl sis kartu <b>${drawn.name}</b> (+${drawn.att}/+${drawn.deff}) a odhodil <b>${discarded.name}</b>.`);
+    return { drawn, discarded };
+  }
   // PvP: každý 1 karta, jedna výměna úderů (současně). a/b: { name, hp, atk, atkName, def, card, town, evil }
   function pvp(a, b, ra, rb, ea, eb) {
     const L = [];
+    // v77 Erazmino PvP efekty před vyhodnocením: Listinná Bariéra (nospec_now), Poslední Argument (destroy_low_def), Pergamenový Zádrhel (enemy_reroll)
+    a = Object.assign({}, a); b = Object.assign({}, b);
+    const aNoSpec = !!fx1(a.card, 'nospec_now'), bNoSpec = !!fx1(b.card, 'nospec_now');
+    if (aNoSpec && (b.card.fx || []).length) { b.card = Object.assign({}, b.card, { fx: [] }); L.push(`🚫 ${a.name} (${a.card.name}): zrušil speciální efekt soupeřovy karty ${b.card.name}!`); }
+    if (bNoSpec && (a.card.fx || []).length) { a.card = Object.assign({}, a.card, { fx: [] }); L.push(`🚫 ${b.name} (${b.card.name}): zrušil speciální efekt soupeřovy karty ${a.card.name}!`); }
+    const aDld = fx1(a.card, 'destroy_low_def'), bDld = fx1(b.card, 'destroy_low_def');
+    if (aDld && b.def < (aDld.maxDef || 3)) { const nm = b.card.name; b.card = Object.assign({}, b.card, { att: 0, deff: 0, fx: [], destroyed: true }); L.push(`💥 ${a.name} (${a.card.name}): soupeřova Obrana je ${b.def} (<${aDld.maxDef || 3}) – zničil soupeřovu kartu ${nm}!`); }
+    if (bDld && a.def < (bDld.maxDef || 3)) { const nm = a.card.name; a.card = Object.assign({}, a.card, { att: 0, deff: 0, fx: [], destroyed: true }); L.push(`💥 ${b.name} (${b.card.name}): soupeřova Obrana je ${a.def} (<${bDld.maxDef || 3}) – zničil soupeřovu kartu ${nm}!`); }
+    const aEr = fx1(a.card, 'enemy_reroll'), bEr = fx1(b.card, 'enemy_reroll');
+    if (aEr && rb >= (aEr.min || 5)) { const old = rb; rb = typeof a._enemyReroll === 'number' ? a._enemyReroll : (1 + Math.floor(Math.random() * 6)); L.push(`📜 ${a.name} (${a.card.name}): soupeř hodil 🎲${old} (≥${aEr.min || 5}) – musí hodit znovu → 🎲${rb}!`); }
+    if (bEr && ra >= (bEr.min || 5)) { const old = ra; ra = typeof b._enemyReroll === 'number' ? b._enemyReroll : (1 + Math.floor(Math.random() * 6)); L.push(`📜 ${b.name} (${b.card.name}): soupeř hodil 🎲${old} (≥${bEr.min || 5}) – musí hodit znovu → 🎲${ra}!`); }
     const side = (x, y, r, er) => {
       const c = x.card, yc = y.card;
       let att = x.atk + c.att + (fx1(c, 'atk_plus') ? fx1(c, 'atk_plus').v : 0) + (fx1(c, 'buff') ? fx1(c, 'buff').att : 0) + (fx1(c, 'rest') ? fx1(c, 'rest').att : 0) + (fx1(c, 'opener') ? fx1(c, 'opener').v : 0);
@@ -390,7 +418,10 @@
       const skipA = !!fx1(c, 'selfskip'); // v15 Uzdravení ocasu: nedává útoky
       let sr = 0;
       if (x.fastSaber && r === 6) { sr = (typeof er === 'number' && er >= 1 && er <= 6) ? er : (1 + Math.floor(Math.random() * 6)); }
-      const t = att + r + sr, mg = skipA ? 0 : t - ydef; let d = Math.max(0, mg), ex = []; if (sr) ex.push(`Rychlá šavle +🎲${sr}`); if (skipA) ex.push('karta nedává útoky');
+      const ha = fx1(c, 'hand_atk'); const haAdd = (ha && (typeof x.handCount === 'number' ? x.handCount : 3) >= (ha.min || 3)) ? (ha.v || 2) : 0; if (haAdd) att += haAdd;
+      const yHalve = fx1(yc, 'halve_higher_atk'); const yAtkRef = y.atk + yc.att; let halvedNote = null;
+      if (yHalve && att > yAtkRef) { const oldA = att; att = Math.floor(att / 2); halvedNote = `${yc.name}: Boj ${oldA}→${att}`; }
+      const t = att + r + sr, mg = skipA ? 0 : t - ydef; let d = Math.max(0, mg), ex = []; if (sr) ex.push(`Rychlá šavle +🎲${sr}`); if (haAdd) ex.push(`${c.name} +${haAdd}`); if (halvedNote) ex.push(halvedNote); if (skipA) ex.push('karta nedává útoky');
       if (mg > 0) {
         has(c, 'win_dmg').forEach(f => { if ((!f.town || x.town) && mg >= (f.min || 1)) { d += f.v; ex.push(`${c.name} +${f.v}`); } });
         const ve = fx1(c, 'vs_evil'); if (ve && y.evil) { d += ve.v; ex.push(`proti zlu +${ve.v}`); }
@@ -439,6 +470,6 @@
     if (goldB) L.push(`🪙 ${b.name}: +${goldB} zlaťák za útok.`);
     return { dmgToA: dA, dmgToB: dB, healA: heal(a, A.mg, A), healB: heal(b, B.mg, B), goldA, goldB, lines: L, winner: dB > dA ? 'a' : dA > dB ? 'b' : null, statusToB: A.st, statusToA: B.st };
   }
-  const api = { EMOTIONLESS, newFight, round, drink, pvp, total, offers, choose, needsChoice, BOSS_FX };
+  const api = { EMOTIONLESS, newFight, round, drink, pvp, total, offers, choose, needsChoice, cycleCard, BOSS_FX };
   if (typeof module !== 'undefined') module.exports = api; else root.GSCombat = api;
 })(typeof window !== 'undefined' ? window : this);

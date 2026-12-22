@@ -38,6 +38,7 @@ const ASSETS = {
   hero_laurencio: 'assets/heroes/laurencio.jpg',
   hero_zyrasha: 'assets/heroes/zyrasha.jpg',
   hero_grupta: 'assets/heroes/grupta.jpg',
+  hero_erazmino: 'assets/heroes/erazmino.webp',
   hargan_wolf: 'assets/heroes/hargan_wolf.webp',
   orska_hrozba: 'assets/menu/orska_hrozba.webp'
 };
@@ -277,6 +278,9 @@ const HEROES = [
     motto: '„Můj bratr se ještě ani nevylíhl, ale už procestoval víc světa než většina dobrodruhů.“', lore: '## Rod Ssykharů|Zyrasha pochází ze vzácného ještěřího rodu Ssykharů, jehož příslušníci jsou proslulí neuvěřitelnou rychlostí, hbitostí a mimořádně rychlými reflexy. Jejich těla jsou dokonale přizpůsobena pohybu. Dokážou se protáhnout i těmi nejužšími otvory, kam by se běžný člověk nikdy nedostal, vyšplhat po téměř hladkých površích a zmizet dříve, než si jejich protivník vůbec uvědomí, co se stalo.|## Dva srpy a obratný ocas|Zyrasha patří mezi nejrychlejší bojovnice svého druhu. Bojuje dvěma zahnutými srpy, se kterými dokáže provádět neuvěřitelně rychlé a přesné útoky. Její největší zvláštností je však mimořádně obratný ocas, který ovládá téměř jako další končetinu. Dokáže jím zachytit letící nůž, odzbrojit protivníka, podrazit mu nohy nebo sebrat předmět, aniž by přerušila vlastní útok. V boji tak dokáže používat obě ruce i ocas současně, což z ní činí velmi nebezpečného protivníka.|## Ještěrka s rodinným citem|Zyrasha se však od ostatních příslušníků svého rodu odlišuje jednou zásadní vlastností. Zatímco její rasa zastává zásadu, že každý se musí postarat sám o sebe a slabší jedinci jsou ponecháni vlastnímu osudu, ona má nečekaně silný smysl pro rodinu a ochranu blízkých.|Její matka se totiž krátce po nakladení vajíček rozhodla potomstvo opustit, protože očekávala další vrh a o předchozí potomky už nejevila zájem. Zyrasha tehdy zjistila, že jedno z opuštěných vajíček patří jejímu nenarozenému bratrovi. Zatímco ostatní by ho bez váhání nechali napospas osudu, ona se rozhodla, že ho ochrání.|## Vajíčko na zádech|Od té doby nosí vajíčko svého bratra na zádech ve velkém koženém batohu, pečlivě připevněné popruhy. Vajíčko ji doprovází na všech cestách a dobrodružstvích. Když se však chystá na obzvlášť nebezpečný úkol nebo potřebuje využít svou přirozenou schopnost protahovat se úzkými otvory, najde bezpečné a opuštěné místo, vyhrabe malou jámu a vajíčko do ní opatrně zahrabe. Poté vyrazí splnit svůj úkol a po jeho dokončení se pro bratra vždy vrací.|Její způsob péče je poněkud svérázný. Někdy vajíčko zahrabe v lese, jindy ve sklepě opuštěného domu nebo pod hromadou kamení. Občas se po návratu nestačí divit, co všechno se kolem jejího úkrytu mezitím odehrálo. Přesto nikdy nepřestane svého bratra chránit.|## Drzá, soutěživá a citlivá|Zyrasha je sebevědomá, drzá, soutěživá a miluje rychlost. Nesnáší pomalost, ráda provokuje své protivníky a často si až příliš věří. V nebezpečí reaguje instinktivně a málokdo ji dokáže překvapit. Přesto má nečekaně citlivou stránku, kterou projevuje především vůči svému nenarozenému bratrovi. Často na vajíčko mluví, vypráví mu o svých dobrodružstvích a je přesvědčená, že ji jednou poslouchá. Občas mu dokonce vyčítá, že jí ještě nikdy neodpověděl.|Když někdo označí její drahocenný náklad za obyčejné vajíčko nebo kus skořápky, okamžitě se urazí a důrazně vysvětlí, že jde o jejího mladšího bratra, budoucího velkého válečníka.|## Nejrychlejší s pasažérem|Zyrasha je zkrátka nebezpečná a mimořádně rychlá ještěří bojovnice, která dokáže porazit protivníka dříve, než stačí vytáhnout zbraň. Jenže zatímco se jí celý svět snaží stačit, ona má na zádech jednoho velmi důležitého pasažéra, kvůli kterému se vždycky vrací.|Její bratr se ještě ani nevylíhl, ale už procestoval více světa než většina dobrodruhů.|## 🪨 Schovat se pod kámen|Když se při NPC úkolu nepovede hod a hrozí ztráta ❤️, může se Zyrasha schovat pod kámen a ztrátu životů zrušit celou. Po použití je kámen znovu k dispozici až o 2 kola později. Karma ani zlato se tím nemění.|## 🥚 Bratrovo vajíčko|Vajíčko nosí na zádech. Do 4 kol ho musí zahrabat na lokaci mimo města a vesnice (akce lokace), po dalších 4 kolech se pro něj musí vrátit a vyhrabat ho (taky akce lokace). Dokud lhůtu nesplní, má v útoku −2 proti bossům i hráčům. Místo, kde je vajíčko zahrabané, vidí na mapě každý jako 🥚.'.split('|') },
   { id: 'grupta', sex: 'm', name: 'Grupta – Čepel Krvavého měsíce', cls: 'Assassin (goblin)', ic: '🩸', al: 'CE', alName: 'Chaoticky zlý', desc: 'Assassin (goblin). Nájemný zabiják bratrstva Krvavého měsíce. Speciální schopnosti: 🩸 Přepadení – když navštíví lokaci s protihráčem, okamžitě mu ubere 2 ❤️ a sebere 1 🪙 (nefunguje v kooperaci). 🗡️ Hod nožem před bojem (1× za boj: −4 ❤️ bossovi, −2 ❤️ hráči). 🗝️ Černý trh: prodává předměty 2× dráž než ostatní.',
     motto: '„Poklady, krev a trochu humoru… Co víc si přát?“', lore: ["Grupta je goblin, nájemný zabiják a vášnivý sběratel vzácných artefaktů. Je členem obávaného bratrstva zabijáků Krvavého měsíce. Pracuje pro každého, kdo dokáže dostatečně zaplatit – nejraději přijímá zakázky na knížata, šlechtice a mocné vládce. Nemá slitování, výčitky svědomí považuje za zbytečnou ztrátu času a životy ostatních vnímá především jako obchodní příležitost.","Lidi a elfy nesnáší ze všeho nejvíc. Odjakživa jím opovrhují a dávají mu najevo, že goblini jsou podle nich podřadná rasa. Grupta jim to nezapomněl. Jeho odpovědí je dlouhý seznam mrtvých zákazníků, několik ukradených rodových pokladů a velmi osobní zájem o jejich cennosti.","Kromě zabíjení má jednu velkou vášeň – sbírání vzácných artefaktů. Nezáleží mu na jejich původu, historii ani původním majiteli. Pokud je předmět dostatečně vzácný, Grupta ho chce. A pokud ho někdo odmítne dobrovolně vydat, obvykle následuje krátké vyjednávání zakončené velmi ostrým předmětem.","## Rodinná tragédie:","Jednoho dne vzal Grupta své dva bratry k jezeru, aby společně vylákali vodníka, na jehož hlavu byla vypsána tučná odměna. Grupta vymyslel geniální plán: bratři poslouží jako návnada, zatímco on bude bezpečně čekat na břehu s připravenou zbraní.","Plán se bohužel nepovedl. Oba bratři při akci zahynuli a vodník zmizel.","Gruptu tato rodinná tragédie hluboce zasáhla. Několik dní téměř nemluvil, odmítal jídlo a dokonce přestal smlouvat o ceně zakázek.","Nakonec si povzdechl:","„Trhá mi to srdce… No nic, však mám ještě sedmnáct dalších sourozenců. Jen nevím, kde je hledat.“","Od té doby se o své rodině příliš nezmiňuje.","## Povaha:","Cynický, chamtivý, lstivý, bezcitný a mimořádně sebevědomý. Má zvrácený smysl pro humor, rád provokuje své protivníky a dokáže se usmívat i ve chvílích, kdy ostatní začínají panikařit."] },
+  { id: 'erazmino', sex: 'm', name: 'Erazmino Pergamenin', cls: 'Diplomat (právník a filozof)', ic: '⚖️', al: 'LG', alName: 'Zákonně dobrý', desc: 'Diplomat (právník a filozof). Právník, filozof a ochránce neprávem odsouzených. Speciální schopnost – Žaloba: 1× za kolo může zažalovat hráče na stejné lokaci se zápornou karmou (kladný/neutrální platí 1 kolo 3 🪙 při vstupu do města či vesnice, záporný 2 🪙 při vstupu do města).',
+    motto: '„Kniha může člověka naučit tisícům věcí. Ale teprve naslouchání vám prozradí, kým skutečně je.“',
+    lore: ["Nikdo přesně neví, kde se Erazmino Pergamenin narodil. Neexistuje žádný záznam o jeho rodičích, rodině ani o místě, odkud pochází. Jeho první známou zastávkou byl sirotčinec kdesi na okraji království. Místo, které se stalo domovem mnoha opuštěných dětí, ale jen málokteré z nich v něm dokázalo skutečně vyrůst.","Erazmino patřil k těm šťastnějším. Zatímco ostatní děti snily o lepším jídle, teplé posteli nebo útěku, on objevil něco mnohem cennějšího – knihy.","Už jako malý chlapec dával přednost starým svazkům před příděly jídla navíc. Dokázal vyměnit kus chleba za několik stránek zapomenutého rukopisu a raději hladověl, než aby přišel o možnost přečíst si další kapitolu. Když ostatní děti spaly, Erazmino se tajně vkrádal do okolních knihoven. Často se vracel až nad ránem, s prachem ve vlasech, bolavýma očima a hlavou plnou myšlenek.","Nikdo ho neučil. Neměl učitele, mistra ani bohatého mecenáše. Všechno, co se naučil, získal vlastní pílí, zvědavostí a neobyčejnou pamětí.","Postupně ovládl patnáct jazyků, prostudoval filozofická díla největších myslitelů, vědecké spisy, historické kroniky, lékařské pojednání, básně i tisíce románů. Žádné téma pro něj nebylo příliš složité a žádná otázka příliš podivná. Tvrdil, že člověk, který přestane klást otázky, začíná pomalu umírat ještě zaživa.","Jenže jeho skutečný talent neležel v knihách.","Erazmino měl zvláštní schopnost pozorovat lidi. Všímal si nepatrných pohybů očí, chvění hlasu, nervózních gest i dlouhých odmlk. Dokázal poznat, kdy člověk lže, kdy se bojí, kdy něco skrývá a především kdy sám sobě namlouvá něco, čemu už dávno nevěří.","Časem se naučil vidět za slova. Rozpoznával bolest za hněvem, zoufalství za pýchou a někdy dokonce i dobro tam, kde ho ostatní už dávno přestali hledat.","Nakonec se rozhodl zasvětit svůj život právu.","Ne proto, že by toužil po bohatství, titulech nebo společenském postavení. Právě naopak. Věřil, že spravedlnost nemá být výsadou těch, kteří si mohou dovolit zaplatit za nejlepší obhájce.","Proto pravidelně navštěvuje věznice, kde tráví dlouhé hodiny nasloucháním příběhům odsouzených i obviněných. Nechodí tam s předem připravenými řečmi ani seznamem klientů. Sedává naproti vězňům, poslouchá jejich životní příběhy a pozoruje je.","Některým nabídne pomoc. Jiné odmítne.","Erazmino totiž nehledá pouze nevinné. Ví, že člověk může udělat strašlivé věci, a přesto nemusí být celý jeho život jen příběhem zla. Dokáže obhajovat i provinilce, pokud věří, že si zaslouží spravedlivý proces a možnost napravit své činy. Naopak odmítá ty, kteří se za své zločiny ani trochu nestydí a chtějí jeho schopností pouze uniknout následkům.","Jeho pověst se postupně rozšířila po celém království. Někteří soudci ho obdivují, jiní ho nemohou vystát. Zločinci se ho obávají a obyčejní lidé v něm vidí poslední naději.","Erazmino Pergamenin však zůstává skromným podivínem s věčně rozečtenou knihou, vytříbeným slovníkem a zvláštním úsměvem, který se objevuje pokaždé, když někdo pronese něco, co považuje za naprostou hloupost.","Jeho největší životní zásada zní:","„Kniha může člověka naučit tisícům věcí. Ale teprve naslouchání vám prozradí, kým skutečně je.“"] },
 ];
 HEROES.forEach(h => { const a = AL[h.al]; h.alCz = h.alName || a[0]; h.alEn = a[1]; h.side = a[2]; h.img = 'hero_' + h.id; });
 const heroById = id => HEROES.find(x => x.id === id);
@@ -350,7 +354,7 @@ const clampHp = p => { p.hp = Math.max(0, Math.min(MAX_HP, p.hp)); };
 // ---------- TŘÍDY A TRÉNINK ----------
 // Prozatímní statistiky hrdinů [Boj, Obrana, Inteligence, Charisma] – k doladění.
 const ROLE = { conrad: 'tank', kragthar: 'tank', goro: 'tank', mordraga: 'tank', thorne: 'assassin', silvia: 'assassin', hargan: 'hunter',
-  elara: 'diplomat', piddlewick: 'diplomat', everett: 'diplomat', josepho: 'mage', igiorio: 'mage', zara: 'mage', houbik: 'mage', vodicka: 'mage', olgrich: 'vampire', chadimpetro: 'fighter', finn: 'hybrid', rhina: 'hunter', snekryt: 'tank', anchelus: 'demigod', rubio: 'tank', varkhon: 'mage', laurencio: 'diplomat', zyrasha: 'assassin', grupta: 'assassin' };
+  elara: 'diplomat', piddlewick: 'diplomat', everett: 'diplomat', josepho: 'mage', igiorio: 'mage', zara: 'mage', houbik: 'mage', vodicka: 'mage', olgrich: 'vampire', chadimpetro: 'fighter', finn: 'hybrid', rhina: 'hunter', snekryt: 'tank', anchelus: 'demigod', rubio: 'tank', varkhon: 'mage', laurencio: 'diplomat', zyrasha: 'assassin', grupta: 'assassin', erazmino: 'diplomat' };
 const ROLE_NAME = { tank: 'Tank', assassin: 'Assassin', hunter: 'Lovec', diplomat: 'Diplomat', mage: 'Kouzelník', vampire: 'Upír', fighter: 'Bojovník', hybrid: 'Hybrid', demigod: 'Polobůh' };
 const TRAIN_ALLOW = { tank: ['obr'], assassin: ['boj'], hunter: ['boj'], diplomat: ['cha'], mage: ['int'], vampire: ['int', 'cha'], fighter: ['boj', 'obr'], hybrid: ['boj', 'int', 'cha'], demigod: ['boj', 'int'] }; // v7: hlavní vlastnost(i) = jediné, co se dá placeně trénovat
 const STAT_NAME = { boj: 'Boj', obr: 'Obrana', int: 'Inteligence', cha: 'Charisma' };
@@ -366,7 +370,8 @@ const HSTAT = {
   varkhon: [0, 1, 4, 1], // v27 Varkhon: mág – Inteligence 4, Obrana 1, Charisma 1 (zdvořilý), Boj 0
   zyrasha: [3, 2, 1, 1], // v37 Zyrasha: rychlá bojovnice – Boj 3 (hlavní), Obrana 2 (hbitost), Inteligence 1, Charisma 1 (stejně jako Rhina)
   laurencio: [1, 1, 1, 4], // v34 Laurencio: diplomat bard – Charisma 4 (hlavní, volič Dluhu), ostatní 1
-  grupta: [3, 2, 1, 1] // v70 Grupta: goblin assassin – Boj 3 (hlavní), Obrana 2, Inteligence 1, Charisma 1
+  grupta: [3, 2, 1, 1], // v70 Grupta: goblin assassin – Boj 3 (hlavní), Obrana 2, Inteligence 1, Charisma 1
+  erazmino: [0, 1, 2, 4] // v77 Erazmino Pergamenin: kladný diplomat (právník a filozof) – Charisma 4 (hlavní), Inteligence 2, Obrana 1, Boj 0
 };
 const STAT_IDX = { boj: 0, obr: 1, int: 2, cha: 3 };
 const roleOf = p => ROLE[p.hero] || 'hybrid';
@@ -627,6 +632,7 @@ const eventBadge = p => { const b = [];
   if (p.claimSlow === S.round) b.push('<span class="pc-ev bad" title="Zabrat území: vystěhován ze zabraného území – toto kolo jen 1 pochod">🚩 Vystěhován · 1 pochod</span>');
   claimsNow().filter(c => c.by === pidx(p)).forEach(c => { const n = claimLeft(c); b.push(`<span class="pc-ev claim" title="Zabrané území: ${BY_ID[c.loc].name}">🚩 ${BY_ID[c.loc].name} · ${n} ${n === 1 ? 'kolo' : 'kola'}</span>`); });
   if (rumorOn(p)) { const R0 = RUMORS[p.rumor.k], n = rumorLeft(p); b.push(`<span class="pc-ev bad rumor" title="Pomluva: ${R0.n} – ${R0.t}">${R0.ic} ${R0.n} · ${n} ${n === 1 ? 'kolo' : 'kola'}</span>`); }
+  if (lawsuitOn(p)) { const lw = p.lawsuit, sc = lw.scope === 'city' ? 'město' : 'město/ves'; b.push(`<span class="pc-ev bad lawsuit" title="Žaloba (Erazmino): po dobu 1 kola platí ${lw.fee} 🪙 při každém vstupu do ${lw.scope === 'city' ? 'města' : 'města nebo vesnice'}">⚖️ Žaloba −${lw.fee} 🪙 (${sc})</span>`); }
   if (inBed(p)) b.push(`<span class="pc-ev" title="Zalezli do peřin: toto kolo v krčmě v posteli – 2 NPC příběhy, pak plné životy; nikdo na něj nesmí útočit">🛏️ ${(evS().bed || []).includes(pidx(p)) ? 'Vyspalý' : 'V peřinách'}</span>`);
   if (kingOpen(p)) b.push(`<span class="pc-ev" title="Král má plné zuby: skonči tah v Telgarionu → +4 🪙, nebo +1 k hlavní vlastnosti">👑 ${p.loc === KING_LOC ? 'Telgarion ✔' : 'Tah skonči v Telgarionu'}</span>`);
   if (courtFor(p) && !isJailed(p)) b.push(`<span class="pc-ev warn" title="Čas na dvoření: skonči tah v lokaci s krčmou (plné ❤️ + lektvar), jinak příští kolo nevrlý">💞 ${hasKrcma(p.loc) ? 'V krčmě ✔' : 'Večer do krčmy!'}</span>`);
@@ -797,6 +803,80 @@ function gruptaVisit(p, locId) {
     msgs.push(`🩸 <b>Grupta přepadl ${q.name}:</b> −${dmg} ❤️${stolen ? ' a ukradl 1 🪙' : ''}.`);
   });
   return msgs.join('<br>');
+}
+
+
+// ---------- v77 SPECIÁLNÍ SCHOPNOST: ERAZMINO PERGAMENIN (Žaloba) ----------
+const LAWSUIT_HEROES = new Set(['erazmino']);
+const lawsuitOn = p => !!p && !!p.lawsuit && !!S && S.round <= p.lawsuit.until;
+const lawsuitReady = p => !!p && LAWSUIT_HEROES.has(p.hero) && !!S && (p.lawsuitRound || 0) < S.round && !S.combat && !S.pending && !S.evq && !S.over;
+function lawsuitRuleFor(q) {
+  const side = heroById(q.hero).side;
+  if (side === 'evil') return { fee: 2, scope: 'city', scopeTxt: 'města' };
+  return { fee: 3, scope: 'settlement', scopeTxt: 'města nebo vesnice' };
+}
+function lawsuitTargets(p) {
+  if (!lawsuitReady(p)) return [];
+  const out = [];
+  (S.players || []).forEach((q, qi) => {
+    if (q === p || q.loc !== p.loc || q.hp <= 0) return;
+    if (isCloud() && clTeamOf(q) === clTeamOf(p)) return;
+    if ((q.karma || 0) >= 0) return;
+    const qh = heroById(q.hero), r = lawsuitRuleFor(q);
+    out.push({ id: qi, name: q.name + ' (' + qh.name + ')', playerName: q.name, side: qh.side, karma: q.karma || 0, fee: r.fee, scope: r.scope, scopeTxt: r.scopeTxt, gold: q.gold || 0, img: ASSETS[qh.img] || '' });
+  });
+  return out;
+}
+function useLawsuit(targetId) {
+  if (finaleBlock()) return false;
+  const p = cur();
+  const targets = lawsuitTargets(p);
+  const t = targets.find(x => String(x.id) === String(targetId));
+  if (!t) { toast('⚖️ Žádný platný cíl k zažalování (musí být na stejné lokaci se zápornou karmou, 1× za kolo).'); return false; }
+  const m = $('lawsuit-modal'); if (m) m.remove();
+  const qi = Number(t.id), pi = pidx(p), q = S.players[qi];
+  const until = qi > pi ? S.round : S.round + 1;
+  p.lawsuitRound = S.round;
+  q.lawsuit = { fee: t.fee, scope: t.scope, until, by: pi, round: S.round };
+  addLog(`⚖️ ${p.name} (Žaloba) zažaloval hráče ${q.name} (karma ${t.karma}) na lokaci ${BY_ID[p.loc].name}! Po dobu 1 kola platí ${t.fee} 🪙 při každém vstupu do ${t.scopeTxt}.`, true);
+  toast(`⚖️ Žaloba podána na ${q.name}: −${t.fee} 🪙 při vstupu do ${t.scopeTxt} (1 kolo)!`);
+  renderAll(); save();
+  if (panelLoc) renderPanel();
+  return true;
+}
+function openLawsuitModal() {
+  const p = cur(); const targets = lawsuitTargets(p);
+  const old = $('lawsuit-modal'); if (old) old.remove();
+  if (!targets.length) {
+    toast((p.lawsuitRound || 0) >= S.round ? '⚖️ Žalobu už Erazmino v tomto kole použil.' : '⚖️ Na tvé lokaci není žádný hráč se zápornou karmou.');
+    return;
+  }
+  const m = el('div', 'mount-modal'); m.id = 'lawsuit-modal';
+  m.innerHTML = `<div class="mount-sheet"><div class="mount-h">⚖️ Žaloba – vyber cíl</div>
+    <div class="fin-sub">1× za kolo můžeš zažalovat hráče na stejné lokaci, který má zápornou karmu. Kladný/neutrální platí 1 kolo <b>3 🪙</b> při vstupu do města či vesnice, záporný <b>2 🪙</b> při vstupu do města.</div>
+    <div class="v70-target-list" id="lawsuit-list"></div>
+    <div class="mount-act"><button class="btn btn-dark" id="lawsuit-cancel">Zavřít</button></div></div>`;
+  document.body.appendChild(m);
+  const list = $('lawsuit-list');
+  targets.forEach(t => {
+    const b = el('button', 'v70-target-row');
+    b.dataset.tid = String(t.id);
+    b.innerHTML = `${t.img ? `<img src="${t.img}" alt="">` : ''}<div><b>⚖️ ${t.name}</b><br><small>☯️ Karma ${t.karma} · 🪙 ${t.gold} · Sankce: <b>−${t.fee} 🪙</b> při vstupu do ${t.scopeTxt} (1 kolo)</small></div>`;
+    b.onclick = () => useLawsuit(t.id);
+    list.appendChild(b);
+  });
+  $('lawsuit-cancel').onclick = () => m.remove();
+}
+function lawsuitVisit(p, loc) {
+  if (!p || !loc || !lawsuitOn(p)) return '';
+  const lw = p.lawsuit;
+  const hit = lw.scope === 'city' ? loc.type === 'city' : isSettlement(loc);
+  if (!hit) return '';
+  const fee = lw.fee, paid = Math.min(p.gold || 0, fee);
+  p.gold = Math.max(0, (p.gold || 0) - fee);
+  const kindTxt = loc.type === 'city' ? 'města' : 'vesnice';
+  addLog(`⚖️ Žaloba (Erazmino): ${p.name} vstoupil do ${kindTxt} ${loc.name} a zaplatil sankci ${paid} 🪙${paid < fee ? ` (z ${fee} 🪙 – víc neměl)` : ''} (zbývá ${p.gold} 🪙).`, true);
+  return `⚖️ <b>Sankce ze žaloby:</b> vstup do ${kindTxt} ${loc.name} stál <b>−${paid} 🪙</b>${paid < fee ? ` (z ${fee} 🪙)` : ''} (zbývá ${p.gold} 🪙).`;
 }
 
 const isCheat = p => !!p && CHEAT_HEROES.has(p.hero);
@@ -1627,7 +1707,7 @@ function catTeleportTo(id) {
   p.catR = S.round; p.loc = id; lastResult = null;
   S.canUse = usesLeft() > 0; S.lock = S.canUse ? null : 'cap';
   addLog('🐈‍⬛ Magický kocour teleportoval mága ' + p.name + ': ' + from.name + ' → ' + BY_ID[id].name + ' (zdarma, bez pochodu).', true);
-  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id)].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
   keeperBonus(); const qd = completeQuests(p); renderAll(); save(); openPanel(p.loc);
   lastResult = '<div class="ev-free">🐈‍⬛ <b>Magický kocour – teleport:</b> ' + from.name + ' → <b>' + BY_ID[id].name + '</b> (zdarma, bez pochodu).</div>' + (vx ? '<div class="ev-free">' + vx + '</div>' : '') + (qd || '');
   renderPanel(); if (qd) toast('✅ Úkol splněn!'); maybeEvq();
@@ -1887,6 +1967,10 @@ function renderCombat() {
   } else if (!F.done) {
     const offs = GSCombat.offers(F), must = GSCombat.needsChoice(F);
     if (offs.length) { const ob = el('div', 'cb-offers'); offs.forEach(o => { const bt = el('button', 'btn ' + (o.req ? 'btn-gold' : 'btn-dark'), o.label); bt.dataset.offer = o.id; bt.onclick = () => combatChoose(o.id); ob.appendChild(bt); }); act.appendChild(ob); }
+    if (c && (c.fx || []).some(f => f.t === 'cycle_card') && F.extra && F.cycledR !== F.r) {
+      const cy = el('button', 'btn btn-gold', `📜 Kouzlo Slov: vyměnit za ${F.extra.name} (+${F.extra.att}/+${F.extra.deff})`);
+      cy.id = 'cb-cycle'; cy.onclick = () => combatCycleCard(); act.appendChild(cy);
+    }
     if (!must) act.appendChild(makeDie({ id: 'cb-die', wrapId: 'cb-die-wrap', label: `👆 Kolo ${F.r + 1}/${F.cards.length}: klepni a hoď (boss hází současně, 🎲 osud spouští jeho zvláštnosti)`, onRoll: v => combatRoll(v) }));
     if (canGruptaKnife()) { const kn = el('button', 'btn btn-gold', `🗡️ Hodit nůž (−${GRUPTA_KNIFE_BOSS} ❤️)`); kn.id = 'cb-knife'; kn.title = 'Grupta: před 1. kolem boje může hodit nůž a způsobit bossovi 4 zranění (1× za boj).'; kn.onclick = () => gruptaKnifeThrow(); act.appendChild(kn); }
     const pot = el('button', 'btn btn-dark', `🧪 Lektvar (${F.hero.potions})`); pot.id = 'cb-potion'; pot.disabled = F.potionUsed || !F.hero.potions || F.hero.hp >= MAX_HP;
@@ -1922,6 +2006,7 @@ function combatReroll(v) { // v37 Zyrasha – Pod kamenem: stejné kolo znovu s 
   save(); renderCombat();
 }
 function combatKeep() { const C = S.combat; if (!C || !C.rr) return; C.rr = null; if (C.F.done) finishBossFight(); save(); renderCombat(); } // v37 Zyrasha: hod nechá
+function combatCycleCard(idx) { const C = S.combat; if (!C || !C.F || C.F.done) return null; const r = GSCombat.cycleCard(C.F, idx); if (!r) return null; save(); renderCombat(); return r; } // v77 Erazmino: Kouzlo Slov
 function combatChoose(id) {
   const C = S.combat; if (!C || C.F.done || C.rr) return;
   GSCombat.choose(C.F, id); if (C.F.done) finishBossFight(); save(); renderCombat();
@@ -2585,7 +2670,7 @@ function flyTo(id) {
   p.loc = id; lastResult = null;
   S.canUse = usesLeft() > 0; S.lock = S.canUse ? null : 'cap';
   addLog(`🪽 ${p.name} se zdarma teleportoval: ${from.name} → ${BY_ID[id].name} (pochody i akce mu zůstávají; ${flyLabel(p).toLowerCase()}).`);
-  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id)].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
   keeperBonus();
   const qd = completeQuests(p);
   renderAll(); save(); openPanel(p.loc);
@@ -2971,6 +3056,18 @@ function renderTop() {
         wb.title = rd ? `Vyslat Věrného vlka (Boj ${wolfPower(p)}) samostatně proti bossovi – nestojí akci lokace ani ❤️.` : `Věrný vlk odpočívá do kola ${p.wolfAt || (S.round + WOLF_CD)}.`;
       }
     }
+    let lb = $('btn-lawsuit');
+    const showLaw = LAWSUIT_HEROES.has(p.hero) && !p.ai;
+    if (showLaw && !lb) { lb = el('button', 'btn btn-v70 btn-sm'); lb.id = 'btn-lawsuit'; lb.onclick = () => openLawsuitModal(); $('btn-stay').before(lb); }
+    if (lb) {
+      lb.classList.toggle('hidden', !showLaw);
+      if (showLaw) {
+        const used = (p.lawsuitRound || 0) >= S.round, tg = lawsuitTargets(p);
+        lb.textContent = used ? '⚖️ Žaloba podána' : `⚖️ Žaloba (${tg.length})`;
+        lb.disabled = used || !tg.length || !!S.combat;
+        lb.title = used ? 'Žalobu už Erazmino v tomto kole použil.' : tg.length ? 'Zažalovat hráče na stejné lokaci se zápornou karmou (sankce 1 kolo).' : 'Na tvé lokaci není žádný hráč se zápornou karmou.';
+      }
+    }
   }
 }
 
@@ -3349,7 +3446,7 @@ function moveTo(id) {
   if (!usesLeft()) { S.canUse = false; S.lock = extra ? 'mount' : 'cap'; }
   addLog(`${p.name} ${kind === 'ship' ? `se plaví na lodi ${SHIPS[shipOf(p)].n}` : kind === 'tunnel' ? `🕳️ se prokopal podzemím pod lokací ${BY_ID[tunnelVia({ hero: p.hero, loc: from.id }, id)].name}` : kind === 'swim' ? `🐸🌊 plave přes vodu${extra ? ` (krok navíc s mountem – ${mountName(p)} plave s ním)` : ''}` : extra ? `jede na mountovi (${mountName(p)})` : 'pochoduje'}: ${from.name} → ${BY_ID[id].name} (pochod ${S.steps}/${MAXST()})${extra ? (S.canUse ? ' – krok navíc s mountem, akci lokace tu ještě může využít (2 za kolo)' : ' – krok navíc s mountem, obě akce lokací už využil') : ''}.`);
   }
-  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), fzCold(p), mrakVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id)].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), fzCold(p), mrakVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
   keeperBonus();
   const sb = sunBurn(p);
   const qd = completeQuests(p);
@@ -5046,6 +5143,16 @@ function renderPanel() {
       });
     }
   }
+  if (loc.id === p.loc && LAWSUIT_HEROES.has(p.hero) && myTurnNet() && !p.ai && lawsuitReady(p)) {
+    const lTg = lawsuitTargets(p);
+    lTg.forEach(t => {
+      const lb = el('button', 'btn btn-v70 btn-sm', `⚖️ Zažalovat ${t.playerName} (−${t.fee} 🪙 / ${t.scope === 'city' ? 'město' : 'město i ves'})`);
+      lb.style.marginTop = '6px';
+      lb.onclick = ev => { ev.stopPropagation(); useLawsuit(t.id); };
+      stEl.appendChild(lb);
+    });
+  }
+
   if (loc.type === 'village' && titleCan(p) && myTurnNet() && !p.ai) { const tb = el('button', 'btn btn-gold ev-title', `👑 Koupit šlechtický titul zde (${TITLE_PRICE} 🪙)`); tb.id = 'ev-title'; // v31 Volby – kterákoli vesnice, nestojí akci ani pochod
     tb.disabled = p.gold < TITLE_PRICE; tb.title = p.gold < TITLE_PRICE ? `Zápisné ${TITLE_PRICE} 🪙 – máš jen ${p.gold}` : `Volby: od teď při každém vstupu do vesnice ${loc.name} +${TITLE_INCOME} 🪙 (do konce hry)`;
     tb.onclick = ev => { ev.stopPropagation(); buyTitle(loc.id); }; stEl.appendChild(tb); }
@@ -5577,7 +5684,14 @@ function aiStep() {
     }
   }
   // v70 AI: Hargan – Věrný vlk každé 2. kolo na bosse
-  if (wolfReady(p)) {
+  if (lawsuitReady(p)) {
+      const ltg = lawsuitTargets(p);
+      if (ltg.length) {
+        const pickL = ltg.slice().sort((a, b) => (b.gold - a.gold) || (a.karma - b.karma))[0];
+        useLawsuit(pickL.id);
+      }
+    }
+    if (wolfReady(p)) {
     const wt = wolfTargets(p).slice().sort((a, b) => (a.tier - b.tier) || ((bossState(a.id).hp + bossState(a.id).sh) - (bossState(b.id).hp + bossState(b.id).sh)));
     if (wt.length) {
       sendHarganWolf(wt[0].id);
@@ -7828,6 +7942,8 @@ if ($('btn-side-toggle')) {
 clStation = netWrap('clStation', clStation); // v54 vysazení oblačníků online
 clExchange = netWrap('clExchange', clExchange); // v58 směnárna bez akce online
 usePoisonArrow = netWrap('usePoisonArrow', usePoisonArrow);
+  useLawsuit = netWrap('useLawsuit', useLawsuit);
+  combatCycleCard = netWrap('combatCycleCard', combatCycleCard);
 sendHarganWolf = netWrap('sendHarganWolf', sendHarganWolf);
 bind(); initTitle();
 window.GS = { get NET() { return NET; }, fzTune, fzScale, fzBossGb, iceSummon, iceSummonAll, fzBuffEnd, milLocs, guildWhy, knightBonus, mrakVisit, gulSupport, guildKnight, knightsOf, knightDice, knightSt, aiKnightVal, aiFzLocValue, fzMilGoal, fzVillageBlock, evPool, KNIGHT_BY_ID, KNIGHTS, ICE_BOSSES, FZ_EVENTS, get GUL() { return GUL; }, get FZ() { return { FZ_DEF_CAP, FZ_FINAL_ROUND, FZ_SHIELD_ABS, FZ_KNIGHT_HELP, FZ_FIN_MAX, FZ_SCALE, FZ_USES, GUILD_COST, ICE_CUT }; }, netLobbyBroadcast: () => netLobbyBroadcast(), fzSetupWhy, giveReward, REW_OK, addGp: (p, n) => addGp(p, n), ownedBy, pvpBlock, netLobbyData: () => netLobbyData(), save, npcText, isFrozen, fzShipsOn, fzNextShip, gulLoc, gulNear, fzFrozenAt, fzWarm, gulRoundEnd, gulFinalStart, giveGift: (...a) => giveGift(...a), giveWhy, openGive, fzRollSides, fzSideSet, fzSideLock, fzCold, aiGive, fzTeamGb, openFzRules, GUL, GMODES, FZ_FINAL_ROUND, FZ_STEPS, baseSteps, setGType, passTurn: () => passTurn(), advanceTurn: () => advanceTurn(), stay: () => stay(), get Juice() { return window.Juice; }, pawnSpot, renderHeroPawns, MAP_W, MAP_H, renderCombat, openCombat, charmOn, charmTgt, charmMage, ctrlIdx, charmTargets, charmEnd: () => charmEnd(), CHARM_TYPES, buyTitle: v => buyTitle(v), inBed, claimsNow, claimAt, claimHit, titleCan, titleElig, titleOwners, orcAct: (k, a, b) => orcAct(k, a, b), isIntVoter, isChaVoter, isTank, isMageR, isDipl, isChaCardHero, isBojVoter, bratBonus, BOJ_VOTE, heroSex, FEMALE, chaChatterOn, syncChaTalk, INT_VOTE, CHA_VOTE, orcVote: (s, v) => orcVote(s, v), orcMajority, forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), drawNpc, NPC_SEQ: { after: 138, id: 143, p: 0.5 }, NPC_SEQS, NPC_LOC_P, npcLocFits, flyTo: id => flyTo(id), flyWhy, isFlyer, flyReady, flyLeft, flyLabel, FLY_CD, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, shopPx, bardOff, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
@@ -7836,4 +7952,5 @@ Object.assign(window.GS, { MAP_TOKENS, MAP_TOKEN_BY_ID, mapTokenOf, CL59, clXpNe
 Object.assign(window.GS, { CL61, CL60, CL60_OC, CL60_OC_BY, CL60_SEARCH, clCounts, clFights, clUSt, clUMax, clCardPrice, clKonklaveWhy, clShopItems, clMarketOpts, clMarketReq, clCardModal, clItemCardHTML, clOcCardHTML, clPickSearch, clSearchW, clSearchItems, clNeedGuard, clNotCounting, clAiRecruit, clAiFree, clAiShop, clAiSwap, clAiLocValue, clGenericDone, STATUS, startTurnStatus, addStatus }); // v60
 Object.assign(window.GS, { randomizeAllHeroes, setupStartWhy, openModeRules, playModeVideo, INTRO_CLASSIC_SRC, INTRO_CLOUD_SRC, poisonArrowTargets, usePoisonArrow, wolfReady, wolfTargets, wolfPower, sendHarganWolf, gruptaVisit, MENU_IMG, setSetupAlign, HERO_FRAME_SLOTS, aiSavingForMerc, aiWantsCreature, MAGICAL_CREATURES, CREATURE_BY_ID, CREATURE_BOSSES, CREATURE_MAX_MAP, canBindCreature, creatureOf, activeCreatures, spawnCreature, creatureRoundStart, frogRevive, snakeReady, npcSnakeRetry, catReady, catWhy, catTeleportTo, bindCreatureChoice, ASSETS, equipMaxOf, isMordraga, mordTired, KASARNA_COST, MERCENARIES, MERC_BY_ID, mercOf, canHireMerc, kasarnaLock, openKasarnaModal, isMole, sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
 Object.assign(window.GS, { canGruptaKnife, gruptaKnifeThrow, sellPrice, hasBlackMarketHere }); // v74
+Object.assign(window.GS, { LAWSUIT_HEROES, lawsuitOn, lawsuitReady, lawsuitTargets, useLawsuit, openLawsuitModal, lawsuitVisit, combatCycleCard }); // v77
 })();
