@@ -1115,3 +1115,217 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
   .npc-ch-f{font-size:11.5px}
   .cb-box,.help-box,.orc-box{max-height:calc(100dvh - 12px);overflow:auto;padding:10px 12px}
 }
+
+
+/* ===== v76: nové karty hrdinů podle přesvědčení (zelená / modrá ocelová / rudá) ===== */
+.pcard{
+  --pc-bg1:#172330;--pc-bg2:#0d151f;--pc-stone:#35414f;--pc-stone-hi:#65788c;
+  --pc-accent:#68b8ff;--pc-glow:rgba(104,184,255,.38);
+  --pc-bar-bg:rgba(12,20,30,.88);--pc-bar-bd:#4a5d70;
+  --pc-slot-bg:rgba(8,14,22,.82);--pc-slot-bd:#4a5d70;--pc-text:#f3e7cb;
+  padding:0;border:none;border-radius:16px 16px 14px 14px;background:transparent;
+  color:var(--pc-text);position:relative;overflow:hidden;
+  box-shadow:0 6px 18px rgba(0,0,0,.62);
+}
+.pcard.pcard-good{
+  --pc-bg1:#162315;--pc-bg2:#0d160c;--pc-stone:#3e3c22;--pc-stone-hi:#6d693c;
+  --pc-accent:#82e05a;--pc-glow:rgba(130,224,90,.42);
+  --pc-bar-bg:rgba(16,27,15,.9);--pc-bar-bd:#51552f;
+  --pc-slot-bg:rgba(11,19,10,.86);--pc-slot-bd:#565a33;
+}
+.pcard.pcard-neutral{
+  --pc-bg1:#172330;--pc-bg2:#0d151f;--pc-stone:#364352;--pc-stone-hi:#6a7e94;
+  --pc-accent:#68b8ff;--pc-glow:rgba(104,184,255,.42);
+  --pc-bar-bg:rgba(14,23,34,.9);--pc-bar-bd:#495d71;
+  --pc-slot-bg:rgba(10,17,26,.86);--pc-slot-bd:#4e6378;
+}
+.pcard.pcard-evil{
+  --pc-bg1:#271210;--pc-bg2:#150908;--pc-stone:#4c251e;--pc-stone-hi:#824135;
+  --pc-accent:#ff5b45;--pc-glow:rgba(255,91,69,.46);
+  --pc-bar-bg:rgba(30,13,11,.9);--pc-bar-bd:#653229;
+  --pc-slot-bg:rgba(22,9,8,.86);--pc-slot-bd:#6b352c;
+}
+.pcard.active{
+  box-shadow:0 0 0 2px var(--pc-accent),0 0 18px var(--pc-glow),0 8px 22px rgba(0,0,0,.72);
+}
+/* Oblačné město: týmový proužek nahoře nad obloukem */
+.pcard .cl57-row{
+  position:relative;z-index:4;margin:0;padding:4px 8px 2px;
+  display:flex;justify-content:center;
+  background:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,.18));
+}
+#players .pcard.cl57-blue{border-left:none;box-shadow:inset 3px 0 0 #2f6fe0,0 6px 18px rgba(0,0,0,.62)}
+#players .pcard.cl57-red{border-left:none;box-shadow:inset 3px 0 0 #d83a2e,0 6px 18px rgba(0,0,0,.62)}
+#players .pcard.active.cl57-blue{box-shadow:inset 3px 0 0 #2f6fe0,0 0 0 2px var(--pc-accent),0 0 18px var(--pc-glow)}
+#players .pcard.active.cl57-red{box-shadow:inset 3px 0 0 #d83a2e,0 0 0 2px var(--pc-accent),0 0 18px var(--pc-glow)}
+
+/* Horní runový oblouk + kruhový portrét hrdiny uvnitř zářícího prstence */
+.pcard .pc-arch{
+  position:relative;width:100%;aspect-ratio:540/300;overflow:hidden;
+  background:var(--pc-bg2);line-height:0;
+}
+.pcard .pc-porw{
+  position:absolute;left:50.1%;top:57%;width:38.5%;aspect-ratio:1/1;
+  transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;z-index:1;
+  background:#090808;
+}
+.pcard .pc-por{
+  width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 18%;
+  border:none!important;box-shadow:none;display:block;
+}
+.pcard .pc-arch-frame{
+  position:relative;z-index:2;width:100%;height:100%;display:block;
+  pointer-events:none;user-select:none;
+}
+.pcard .pc-ship{
+  position:absolute;left:14%;bottom:8%;width:34px;height:34px;z-index:3;
+  border-radius:50%;border:2px solid var(--pc-stone-hi);box-shadow:0 2px 6px #000;background:#123;
+}
+.pcard .pc-mount{
+  position:absolute;right:14%;bottom:8%;width:34px;height:34px;z-index:3;
+  border-radius:50%;border:2px solid var(--pc-stone-hi);box-shadow:0 2px 6px #000;background:#222;
+}
+
+/* Tělo karty navazující plynule na kamenný rám oblouku */
+.pcard .pc-body{
+  position:relative;padding:4px 10px 10px;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,var(--pc-bg1) 0%,var(--pc-bg2) 100%);
+  border-left:5px solid var(--pc-stone);
+  border-right:5px solid var(--pc-stone);
+  border-bottom:6px solid var(--pc-stone);
+  border-radius:0 0 14px 14px;
+  box-shadow:inset 0 0 0 1px var(--pc-stone-hi),inset 0 10px 16px rgba(0,0,0,.35);
+}
+
+/* Hlavička hráče + hrdiny */
+.pcard .pc-top{
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;
+  margin-top:-2px;padding-bottom:5px;border-bottom:1px solid rgba(255,235,190,.12);
+}
+.pcard .nm{font-size:13.5px;font-weight:700;color:#ffeab0;line-height:1.25;text-shadow:0 1px 3px #000}
+.pcard .hr{font-size:12px;color:#e7d9b8;opacity:.92;line-height:1.2}
+.pcard .pc-aligns{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;margin-top:2px}
+.pcard .align{margin-top:0;font-size:10.5px;padding:1px 6px}
+
+/* Řádek 4 kovových ikon (❤️, 🪙, ☯️, ⭐) + případné Cloud badges */
+.pcard .stats{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  margin-top:6px;font-size:11.5px;text-align:center;align-items:start;
+}
+.pcard .stats > span{
+  background:transparent;border-radius:6px;padding:2px 1px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  line-height:1.15;color:#f4e8cd;text-shadow:0 1px 2px #000;
+}
+.pcard .stats > span.pc-st b{font-size:11.5px;font-weight:700;white-space:nowrap}
+.pcard .stats > span.pc-st small.xp{display:block;font-size:9.5px;font-weight:400;opacity:.88;white-space:nowrap}
+.pcard .pc-sic{
+  width:34px;height:34px;object-fit:contain;display:block;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.75));
+}
+.pcard .stats > span.neg b{color:#ff8f82}
+.pcard .stats > span.cl-rep,
+.pcard .stats > span.cl-gem,
+.pcard .stats > span.cl-terrn{
+  flex-direction:row;background:rgba(0,0,0,.38);border:1px solid var(--pc-bar-bd);
+  padding:3px 4px;font-size:11px;font-weight:600;border-radius:6px;
+}
+
+/* 4 vyřezávané lišty vlastností (Boj, Obrana, Inteligence, Charisma) */
+.pcard .hstats{
+  display:flex;flex-direction:column;gap:4px;margin-top:7px;font-size:12.5px;color:#efe2c4;
+}
+.pcard .hstats span.pc-sbar{
+  display:flex;align-items:center;gap:8px;padding:3px 10px 3px 6px;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.22)),var(--pc-bar-bg);
+  border:1px solid var(--pc-bar-bd);border-radius:6px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.45);
+  opacity:.95;
+}
+.pcard .hstats span.pc-sbar.tr{
+  border-color:var(--pc-stone-hi);color:#ffe9a8;opacity:1;
+  box-shadow:inset 0 0 8px rgba(255,220,120,.1),0 1px 3px rgba(0,0,0,.5);
+}
+.pcard .pc-bar-ic{
+  width:24px;height:24px;object-fit:contain;flex-shrink:0;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.85));
+}
+.pcard .pc-bar-lbl{font-style:normal;flex:1;letter-spacing:.2px;text-shadow:0 1px 2px #000}
+.pcard .hstats span.pc-sbar b{
+  font-size:14px;color:#fff4d2;min-width:18px;text-align:right;text-shadow:0 1px 3px #000;
+}
+
+/* Rudá lišta životů s ornamentálním rámem + GB řádek */
+.pcard .hpbar{
+  height:11px;margin-top:8px;padding:2px;border-radius:6px;
+  background:linear-gradient(180deg,#1a0a0a,#0c0505);
+  border:1px solid var(--pc-stone-hi);
+  box-shadow:inset 0 1px 3px #000,0 1px 2px rgba(0,0,0,.6);
+}
+.pcard .hpbar i{
+  display:block;height:100%;border-radius:4px;
+  background:linear-gradient(180deg,#d8342b 0%,#9e1814 55%,#6b0d0b 100%);
+  box-shadow:inset 0 1px 0 rgba(255,190,170,.45),0 0 6px rgba(216,52,43,.45);
+  transition:width .25s ease;
+}
+.pcard .pc-gb-row{
+  display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;
+  font-size:13px;font-weight:600;color:#efe0bc;text-shadow:0 1px 2px #000;
+}
+.pcard .pc-gb-row::before,.pcard .pc-gb-row::after{
+  content:'';flex:1;height:1px;
+  background:linear-gradient(90deg,transparent,var(--pc-stone-hi),transparent);
+}
+.pcard .pc-gp b{color:#ffe69b}
+.pcard .pc-gp.win b{color:#ff7b6b}
+
+/* Lokace a dynamické odznaky */
+.pcard .loc{
+  font-size:11.5px;margin-top:4px;padding:4px 6px;border-radius:6px;
+  background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07);
+  color:#e8d9b8;line-height:1.35;text-align:center;
+}
+
+/* Vybavení (Nasazeno) & Brašna se zámečky a ikonou batohu */
+.pcard .inv-box{margin-top:7px;border-top:none;padding-top:2px}
+.pcard .inv-h{
+  font-size:11.5px;color:#f1dfba;font-weight:700;text-align:center;
+  text-shadow:0 1px 2px #000;
+}
+.pcard .inv-h small{font-weight:400;color:#d6c49e;opacity:.9}
+.pcard .inv-h-orn{display:flex;align-items:center;gap:6px}
+.pcard .inv-h-orn::before,.pcard .inv-h-orn::after{
+  content:'';flex:1;height:1px;
+  background:linear-gradient(90deg,transparent,var(--pc-stone-hi),transparent);
+}
+.pcard .inv-h-bag{
+  display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;
+}
+.pcard .pc-bag-ic{
+  width:26px;height:26px;object-fit:contain;flex-shrink:0;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.85));
+}
+.pcard .inv-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:5px 0 4px;
+}
+.pcard .islot{
+  min-height:32px;padding:3px 4px;border-radius:5px;
+  background:var(--pc-slot-bg);
+  border:1px solid var(--pc-slot-bd);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.55),inset 0 2px 6px rgba(0,0,0,.5);
+}
+.pcard .islot.eq{
+  border-color:var(--pc-stone-hi);
+  box-shadow:inset 0 0 0 1px rgba(255,230,150,.12),inset 0 2px 6px rgba(0,0,0,.45);
+}
+.pcard .islot.empty{
+  font-style:normal;font-size:11px;color:#bcae8b;opacity:.75;letter-spacing:.2px;
+}
+.pcard .quests{margin-top:6px}
+.pcard .potion-btn{margin-top:6px;width:100%}
+
+@media (max-width:900px){
+  #players .pcard{min-width:255px}
+}

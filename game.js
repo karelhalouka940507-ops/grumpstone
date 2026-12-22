@@ -1187,6 +1187,24 @@ function openItem(id, shop) {
   const c = el('button', 'btn btn-dark', 'Zavřít'); c.onclick = () => $('item-modal').classList.add('hidden'); act.appendChild(c);
   box.appendChild(act); $('item-modal').classList.remove('hidden');
 }
+// v76: grafika karet hrdinů podle přesvědčení (zelená = kladní, modrá ocelová = neutrální, rudá = záporní)
+const CARD_IMG = {
+  arch_good: 'assets/cards/arch_good.webp',
+  arch_neutral: 'assets/cards/arch_neutral.webp',
+  arch_evil: 'assets/cards/arch_evil.webp',
+  ic_heart: 'assets/cards/ic_heart.webp',
+  ic_gold: 'assets/cards/ic_gold.webp',
+  ic_karma: 'assets/cards/ic_karma.webp',
+  ic_xp: 'assets/cards/ic_xp.webp',
+  ic_boj: 'assets/cards/ic_boj.webp',
+  ic_obr: 'assets/cards/ic_obr.webp',
+  ic_int: 'assets/cards/ic_int.webp',
+  ic_cha: 'assets/cards/ic_cha.webp',
+  ic_bag: 'assets/cards/ic_bag.webp'
+};
+const CARD_STAT_IMG = { boj: 'ic_boj', obr: 'ic_obr', int: 'ic_int', cha: 'ic_cha' };
+const heroCardAlign = (h, p) => { const s = (p && p.side) || (h && h.side) || 'neutral'; return s === 'good' || s === 'evil' ? s : 'neutral'; };
+
 function inventoryHTML(p, mine) {
   const ib = itemBonus(p), slot = (id, kind) => {
     if (!id) return `<div class="islot empty ${kind}">volné</div>`;
@@ -1196,9 +1214,9 @@ function inventoryHTML(p, mine) {
     return `<div class="islot ${kind}">${itemChip(id, (bad ? '🚫 ' : '') + SLOT_IC[it.slot] + ' ')}${btn}</div>`; };
   const row = (arr, n, kind) => Array.from({ length: Math.max(n, arr.length) }, (_, i) => slot(arr[i], kind)).join('');
   const eqCap = equipMaxOf(p);
-  return `<div class="inv-box"><div class="inv-h">🧍 Nasazeno ${p.equip.length}/${eqCap} <small>bonus: ${itemBonusLabel(ib)}</small></div>
+  return `<div class="inv-box"><div class="inv-h inv-h-orn"><span>Nasazeno ${p.equip.length}/${eqCap} <small>bonus: ${itemBonusLabel(ib)}</small></span></div>
     <div class="inv-grid inv-eq">${row(p.equip, eqCap, 'eq')}</div>
-    <div class="inv-h">🎒 Brašna ${p.bag.length}/${BAG_MAX} <small>(nenasazené nic nedávají)</small></div>
+    <div class="inv-h inv-h-bag"><img class="pc-bag-ic" src="${CARD_IMG.ic_bag}" alt="" aria-hidden="true"><span>Brašna ${p.bag.length}/${BAG_MAX} <small>(nenasazené nic nedávají)</small></span></div>
     <div class="inv-grid inv-bag">${row(p.bag, BAG_MAX, 'bag')}</div></div>`;
 }
 // Obchody (v11): nabídka se obmění na začátku každého kola; v jedné nabídce nikdy dva předměty stejného typu.
@@ -3020,17 +3038,23 @@ function renderPlayers() {
   const box = $('players'); box.innerHTML = '';
   S.players.forEach((p, i) => {
     const h = HEROES.find(x => x.id === p.hero);
-    const c = el('div', 'pcard' + (i === S.cur ? ' active' : ''));
+    const align = heroCardAlign(h, p);
+    const c = el('div', 'pcard pcard-' + align + (i === S.cur ? ' active' : ''));
+    c.dataset.align = align;
     const tr = Object.entries(p.train).filter(([, v]) => v).map(([k, v]) => `${STAT_NAME[k]} +${v}`).join(', ');
-    c.innerHTML = `<div class="pc-top"><div class="pc-porw"><img class="pc-por" src="${ASSETS[h.img]}" alt="${h.name}" title="${h.desc}" style="border-color:${p.color}">${shipOf(p) ? `<img class="pc-ship" data-ship="${shipOf(p)}" src="${SHIPS[shipOf(p)].tok}" alt="${SHIPS[shipOf(p)].n}" title="Na palubě: ${SHIPS[shipOf(p)].n} (do konce kola)">` : ''}${mountOf(p) ? `<img class="pc-mount" data-mount="${mountOf(p)}" src="${MOUNTS[mountOf(p)].tok}" alt="${MOUNTS[mountOf(p)].n}" title="Mount: ${MOUNTS[mountOf(p)].n} (2 lokace + 1 krok navíc)">` : ''}</div><div><div class="nm"><span class="dot" style="background:${p.color}"></span>${p.ai ? '<span class="ai-badge" title="Hraje počítač">🤖</span> ' : ''}${p.name}${i === S.cur ? ' · na tahu' : ''}${DAY_HEROES.has(p.hero) ? `<span class="pc-day ${isDayRound() ? 'day' : 'night'}" title="${isDayRound() ? DAY_NOTE : 'Noc – Olgrich hraje normálně.'}">${isDayRound() ? '☀️ Den' : '🌙 Noc'}</span>` : ''}</div><div class="hr">${h.name} – ${h.cls}</div>${alignBadge(h)} ${sideTag(h)}</div></div>
-      <div class="stats"><span title="Životy">❤️ ${p.hp}/${MAX_HP}</span><span title="Zlaťáky">🪙 ${p.gold}</span><span title="Karma (může být i záporná)" class="${p.karma < 0 ? 'neg' : ''}">☯️ ${p.karma}</span><span title="Level · zkušenosti${p.level >= MAX_LEVEL ? ' – maximální level' : ` (další level při ${xpNeed(p)}${isCloud() ? ', tj. ještě ' + (xpNeed(p) - (p.xp || 0)) + ' zk.' : ''})`}">⭐ ${p.level} <small class="xp">${p.level >= MAX_LEVEL ? 'MAX' : `(${p.xp || 0}/${xpNeed(p)} zk.)`}</small></span></div>
-      <div class="hstats" title="Statistiky jsou prozatímní. Hlavní vlastnost (zvýrazněná): ${TRAIN_ALLOW[roleOf(p)].map(x => STAT_NAME[x]).join(', ')} – placený trénink 1× za level. Vedlejší rostou samy +1 každé 2 levely.">${['boj', 'obr', 'int', 'cha'].map(k => `<span class="${isMain(p, k) ? 'tr' : ''}">${isMain(p, k) ? '★' : ''}${STAT_IC[k]} ${STAT_NAME[k]} <b>${stat(p, k)}</b></span>`).join('')}${stat(p, 'spec') ? `<span class="tr">✦ Specializace <b>${stat(p, 'spec')}</b></span>` : ''}</div>
-      <div class="hpbar"><i style="width:${p.hp / MAX_HP * 100}%"></i></div>
-      <div class="loc">📍 ${BY_ID[p.loc].name}${hasMount(p) ? ` · 🐾 ${mountName(p)}` : ''}${shipOf(p) ? ` · ⛵ ${SHIPS[shipOf(p)].n}` : ''}${stealBadge(p)}${stoneBadge(p)}${mercBadge(p)}${creatureBadge(p)}${mordBadge(p)}${fatigueBadge(p)}${wolfBadge(p)}${eventBadge(p)}${isMole(p) ? ` · <span class="pc-coal" title="Pytle uhlí – prodej jen na Tržišti, ${COAL_PRICE}Z za pytel; nový pytel každé 2. kolo">🪨 <b>${p.coal || 0}</b>${p.coalHalf ? '½' : ''}</span>` : ''} · <span class="pc-gp${p.gp >= WIN_GP ? ' win' : ''}" title="Grumpstone body – cíl ${WIN_GP}">🔷 GB <b>${p.gp}</b>/${WIN_GP}</span>${p.finale ? ' <span class="pc-finale">🏁 Finální výzva</span>' : ''}</div>
+    c.innerHTML = `<div class="pc-arch"><div class="pc-porw"><img class="pc-por" src="${ASSETS[h.img]}" alt="${h.name}" title="${h.desc}" style="border-color:${p.color}"></div><img class="pc-arch-frame" src="${CARD_IMG['arch_' + align]}" alt="" aria-hidden="true">${shipOf(p) ? `<img class="pc-ship" data-ship="${shipOf(p)}" src="${SHIPS[shipOf(p)].tok}" alt="${SHIPS[shipOf(p)].n}" title="Na palubě: ${SHIPS[shipOf(p)].n} (do konce kola)">` : ''}${mountOf(p) ? `<img class="pc-mount" data-mount="${mountOf(p)}" src="${MOUNTS[mountOf(p)].tok}" alt="${MOUNTS[mountOf(p)].n}" title="Mount: ${MOUNTS[mountOf(p)].n} (2 lokace + 1 krok navíc)">` : ''}</div>
+      <div class="pc-body">
+      <div class="pc-top"><div class="nm"><span class="dot" style="background:${p.color}"></span>${p.ai ? '<span class="ai-badge" title="Hraje počítač">🤖</span> ' : ''}${p.name}${i === S.cur ? ' · na tahu' : ''}${DAY_HEROES.has(p.hero) ? `<span class="pc-day ${isDayRound() ? 'day' : 'night'}" title="${isDayRound() ? DAY_NOTE : 'Noc – Olgrich hraje normálně.'}">${isDayRound() ? '☀️ Den' : '🌙 Noc'}</span>` : ''}</div><div class="hr">${h.name} – ${h.cls}</div><div class="pc-aligns">${alignBadge(h)} ${sideTag(h)}</div></div>
+      <div class="stats"><span class="pc-st" title="Životy"><img class="pc-sic" src="${CARD_IMG.ic_heart}" alt=""><b>${p.hp}/${MAX_HP}</b></span><span class="pc-st" title="Zlaťáky"><img class="pc-sic" src="${CARD_IMG.ic_gold}" alt=""><b>${p.gold}</b></span><span class="pc-st ${p.karma < 0 ? 'neg' : ''}" title="Karma (může být i záporná)"><img class="pc-sic" src="${CARD_IMG.ic_karma}" alt=""><b>${p.karma}</b></span><span class="pc-st" title="Level · zkušenosti${p.level >= MAX_LEVEL ? ' – maximální level' : ` (další level při ${xpNeed(p)}${isCloud() ? ', tj. ještě ' + (xpNeed(p) - (p.xp || 0)) + ' zk.' : ''})`}"><img class="pc-sic" src="${CARD_IMG.ic_xp}" alt=""><b>${p.level} <small class="xp">${p.level >= MAX_LEVEL ? 'MAX' : `(${p.xp || 0}/${xpNeed(p)} zk.)`}</small></b></span></div>
+      <div class="hstats" title="Statistiky jsou prozatímní. Hlavní vlastnost (zvýrazněná): ${TRAIN_ALLOW[roleOf(p)].map(x => STAT_NAME[x]).join(', ')} – placený trénink 1× za level. Vedlejší rostou samy +1 každé 2 levely.">${['boj', 'obr', 'int', 'cha'].map(k => `<span class="pc-sbar${isMain(p, k) ? ' tr' : ''}"><img class="pc-bar-ic" src="${CARD_IMG[CARD_STAT_IMG[k]]}" alt=""><em class="pc-bar-lbl">${isMain(p, k) ? '★ ' : ''}${STAT_NAME[k]}</em><b>${stat(p, k)}</b></span>`).join('')}${stat(p, 'spec') ? `<span class="pc-sbar tr pc-spec"><em class="pc-bar-lbl">✦ Specializace</em><b>${stat(p, 'spec')}</b></span>` : ''}</div>
+      <div class="hpbar" title="Životy ${p.hp}/${MAX_HP}"><i style="width:${p.hp / MAX_HP * 100}%"></i></div>
+      <div class="pc-gb-row"><span class="pc-gp${p.gp >= WIN_GP ? ' win' : ''}" title="Grumpstone body – cíl ${WIN_GP}">GB <b>${p.gp}</b>/${WIN_GP}</span>${p.finale ? ' <span class="pc-finale">🏁 Finální výzva</span>' : ''}</div>
+      <div class="loc">📍 ${BY_ID[p.loc].name}${hasMount(p) ? ` · 🐾 ${mountName(p)}` : ''}${shipOf(p) ? ` · ⛵ ${SHIPS[shipOf(p)].n}` : ''}${stealBadge(p)}${stoneBadge(p)}${mercBadge(p)}${creatureBadge(p)}${mordBadge(p)}${fatigueBadge(p)}${wolfBadge(p)}${eventBadge(p)}${isMole(p) ? ` · <span class="pc-coal" title="Pytle uhlí – prodej jen na Tržišti, ${COAL_PRICE}Z za pytel; nový pytel každé 2. kolo">🪨 <b>${p.coal || 0}</b>${p.coalHalf ? '½' : ''}</span>` : ''}</div>
       ${tr ? `<div class="inv">Trénink: ${tr}</div>` : ''}
       ${p.intel.length ? `<div class="inv">🔎 ${p.intel.slice(-2).join('; ')}</div>` : ''}
       ${statusHTML(p)}${inventoryHTML(p, i === S.cur && !S.npc && !S.pending && !S.combat)}
-      ${(p.quests || []).length ? `<div class="quests">${p.quests.map(q => `<div class="q" data-target="${q.target}">📜 ${q.goal} → <b>${BY_ID[q.target].name}</b> <small>(${distances(p.loc)[q.target]} 🥾 · ${rewardText(q.reward).join(', ')})</small></div>`).join('')}</div>` : ''}`;
+      ${(p.quests || []).length ? `<div class="quests">${p.quests.map(q => `<div class="q" data-target="${q.target}">📜 ${q.goal} → <b>${BY_ID[q.target].name}</b> <small>(${distances(p.loc)[q.target]} 🥾 · ${rewardText(q.reward).join(', ')})</small></div>`).join('')}</div>` : ''}
+      </div>`;
     if (isCloud()) clDecorateCard(c, p); // v52 reputace, úkoly, předměty Oblačného města
     if (p.potions) {
       const b = el('button', 'btn btn-dark btn-sm potion-btn', `🧪 Léčivý lektvar ×${p.potions}/${POTION_MAX} <small>(jen v boji)</small>`);
