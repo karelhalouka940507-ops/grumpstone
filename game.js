@@ -264,7 +264,7 @@ const HEROES = [
     motto: '„Lidé říkají, že hudba se dotýká duše. Já říkám, že se dotýká především měšců, pokud víte, jak správně zahrát.“', lore: 'Bard, svůdník a muž, který nikdy neodpustil, že mu někdo ukradl publikum.|Narodil se ve Fešákově, kde se muži učí česat vlasy dříve než chodit. Mistr loutny a svůdce, jehož písně opěvují především jeho vlastní osobu.|Na velkém hudebním festivalu ho porazil trpasličí bard Finn magickou písní o Conradovi a Thorneovi a odvedl mu celé publikum. Od té doby Laurencio shání magický nástroj, který by Finnovi konkuroval, většinou ale kupuje loutny, které umí jen prskat nebo přivolávat slepice.|Tvrdí, že festival prohrál jen kvůli špatnému vkusu poroty.'.split('|') },
   { id: 'zyrasha', sex: 'f', female: true, name: 'Zyrasha Ocásková', cls: 'Asasín (ještěří bojovnice)', ic: '🦎', al: 'CG', alName: 'Chaoticky dobrá', desc: 'Bojovnice (rychlý asasín). Ještěří bojovnice s dvěma srpy, ocasem jako třetí rukou a vajíčkem nenarozeného bratra na zádech. Boj; v boji rychlá a nebezpečná. 🪨 Schovat se pod kámen: neúspěch v NPC úkolu ji nestojí životy (1× za 2 kola).',
     motto: '„Můj bratr se ještě ani nevylíhl, ale už procestoval víc světa než většina dobrodruhů.“', lore: '## Rod Ssykharů|Zyrasha pochází ze vzácného ještěřího rodu Ssykharů, jehož příslušníci jsou proslulí neuvěřitelnou rychlostí, hbitostí a mimořádně rychlými reflexy. Jejich těla jsou dokonale přizpůsobena pohybu. Dokážou se protáhnout i těmi nejužšími otvory, kam by se běžný člověk nikdy nedostal, vyšplhat po téměř hladkých površích a zmizet dříve, než si jejich protivník vůbec uvědomí, co se stalo.|## Dva srpy a obratný ocas|Zyrasha patří mezi nejrychlejší bojovnice svého druhu. Bojuje dvěma zahnutými srpy, se kterými dokáže provádět neuvěřitelně rychlé a přesné útoky. Její největší zvláštností je však mimořádně obratný ocas, který ovládá téměř jako další končetinu. Dokáže jím zachytit letící nůž, odzbrojit protivníka, podrazit mu nohy nebo sebrat předmět, aniž by přerušila vlastní útok. V boji tak dokáže používat obě ruce i ocas současně, což z ní činí velmi nebezpečného protivníka.|## Ještěrka s rodinným citem|Zyrasha se však od ostatních příslušníků svého rodu odlišuje jednou zásadní vlastností. Zatímco její rasa zastává zásadu, že každý se musí postarat sám o sebe a slabší jedinci jsou ponecháni vlastnímu osudu, ona má nečekaně silný smysl pro rodinu a ochranu blízkých.|Její matka se totiž krátce po nakladení vajíček rozhodla potomstvo opustit, protože očekávala další vrh a o předchozí potomky už nejevila zájem. Zyrasha tehdy zjistila, že jedno z opuštěných vajíček patří jejímu nenarozenému bratrovi. Zatímco ostatní by ho bez váhání nechali napospas osudu, ona se rozhodla, že ho ochrání.|## Vajíčko na zádech|Od té doby nosí vajíčko svého bratra na zádech ve velkém koženém batohu, pečlivě připevněné popruhy. Vajíčko ji doprovází na všech cestách a dobrodružstvích. Když se však chystá na obzvlášť nebezpečný úkol nebo potřebuje využít svou přirozenou schopnost protahovat se úzkými otvory, najde bezpečné a opuštěné místo, vyhrabe malou jámu a vajíčko do ní opatrně zahrabe. Poté vyrazí splnit svůj úkol a po jeho dokončení se pro bratra vždy vrací.|Její způsob péče je poněkud svérázný. Někdy vajíčko zahrabe v lese, jindy ve sklepě opuštěného domu nebo pod hromadou kamení. Občas se po návratu nestačí divit, co všechno se kolem jejího úkrytu mezitím odehrálo. Přesto nikdy nepřestane svého bratra chránit.|## Drzá, soutěživá a citlivá|Zyrasha je sebevědomá, drzá, soutěživá a miluje rychlost. Nesnáší pomalost, ráda provokuje své protivníky a často si až příliš věří. V nebezpečí reaguje instinktivně a málokdo ji dokáže překvapit. Přesto má nečekaně citlivou stránku, kterou projevuje především vůči svému nenarozenému bratrovi. Často na vajíčko mluví, vypráví mu o svých dobrodružstvích a je přesvědčená, že ji jednou poslouchá. Občas mu dokonce vyčítá, že jí ještě nikdy neodpověděl.|Když někdo označí její drahocenný náklad za obyčejné vajíčko nebo kus skořápky, okamžitě se urazí a důrazně vysvětlí, že jde o jejího mladšího bratra, budoucího velkého válečníka.|## Nejrychlejší s pasažérem|Zyrasha je zkrátka nebezpečná a mimořádně rychlá ještěří bojovnice, která dokáže porazit protivníka dříve, než stačí vytáhnout zbraň. Jenže zatímco se jí celý svět snaží stačit, ona má na zádech jednoho velmi důležitého pasažéra, kvůli kterému se vždycky vrací.|Její bratr se ještě ani nevylíhl, ale už procestoval více světa než většina dobrodruhů.|## 🪨 Schovat se pod kámen|Když se při NPC úkolu nepovede hod a hrozí ztráta ❤️, může se Zyrasha schovat pod kámen a ztrátu životů zrušit celou. Po použití je kámen znovu k dispozici až o 2 kola později. Karma ani zlato se tím nemění.|## 🥚 Bratrovo vajíčko|Vajíčko nosí na zádech. Do 4 kol ho musí zahrabat na lokaci mimo města a vesnice (akce lokace), po dalších 4 kolech se pro něj musí vrátit a vyhrabat ho (taky akce lokace). Dokud lhůtu nesplní, má v útoku −2 proti bossům i hráčům. Místo, kde je vajíčko zahrabané, vidí na mapě každý jako 🥚.'.split('|') },
-  { id: 'grupta', sex: 'm', name: 'Grupta – Čepel Krvavého měsíce', cls: 'Assassin (goblin)', ic: '🩸', al: 'CE', alName: 'Chaoticky zlý', desc: 'Assassin (goblin). Nájemný zabiják bratrstva Krvavého měsíce. Speciální schopnost: když navštíví lokaci s protihráčem, okamžitě mu ubere 2 ❤️ a sebere 1 🪙 (nefunguje v kooperativní hře).',
+  { id: 'grupta', sex: 'm', name: 'Grupta – Čepel Krvavého měsíce', cls: 'Assassin (goblin)', ic: '🩸', al: 'CE', alName: 'Chaoticky zlý', desc: 'Assassin (goblin). Nájemný zabiják bratrstva Krvavého měsíce. Speciální schopnosti: 🩸 Přepadení – když navštíví lokaci s protihráčem, okamžitě mu ubere 2 ❤️ a sebere 1 🪙 (nefunguje v kooperaci). 🗡️ Hod nožem před bojem (1× za boj: −4 ❤️ bossovi, −2 ❤️ hráči). 🗝️ Černý trh: prodává předměty 2× dráž než ostatní.',
     motto: '„Poklady, krev a trochu humoru… Co víc si přát?“', lore: ["Grupta je goblin, nájemný zabiják a vášnivý sběratel vzácných artefaktů. Je členem obávaného bratrstva zabijáků Krvavého měsíce. Pracuje pro každého, kdo dokáže dostatečně zaplatit – nejraději přijímá zakázky na knížata, šlechtice a mocné vládce. Nemá slitování, výčitky svědomí považuje za zbytečnou ztrátu času a životy ostatních vnímá především jako obchodní příležitost.","Lidi a elfy nesnáší ze všeho nejvíc. Odjakživa jím opovrhují a dávají mu najevo, že goblini jsou podle nich podřadná rasa. Grupta jim to nezapomněl. Jeho odpovědí je dlouhý seznam mrtvých zákazníků, několik ukradených rodových pokladů a velmi osobní zájem o jejich cennosti.","Kromě zabíjení má jednu velkou vášeň – sbírání vzácných artefaktů. Nezáleží mu na jejich původu, historii ani původním majiteli. Pokud je předmět dostatečně vzácný, Grupta ho chce. A pokud ho někdo odmítne dobrovolně vydat, obvykle následuje krátké vyjednávání zakončené velmi ostrým předmětem.","## Rodinná tragédie:","Jednoho dne vzal Grupta své dva bratry k jezeru, aby společně vylákali vodníka, na jehož hlavu byla vypsána tučná odměna. Grupta vymyslel geniální plán: bratři poslouží jako návnada, zatímco on bude bezpečně čekat na břehu s připravenou zbraní.","Plán se bohužel nepovedl. Oba bratři při akci zahynuli a vodník zmizel.","Gruptu tato rodinná tragédie hluboce zasáhla. Několik dní téměř nemluvil, odmítal jídlo a dokonce přestal smlouvat o ceně zakázek.","Nakonec si povzdechl:","„Trhá mi to srdce… No nic, však mám ještě sedmnáct dalších sourozenců. Jen nevím, kde je hledat.“","Od té doby se o své rodině příliš nezmiňuje.","## Povaha:","Cynický, chamtivý, lstivý, bezcitný a mimořádně sebevědomý. Má zvrácený smysl pro humor, rád provokuje své protivníky a dokáže se usmívat i ve chvílích, kdy ostatní začínají panikařit."] },
 ];
 HEROES.forEach(h => { const a = AL[h.al]; h.alCz = h.alName || a[0]; h.alEn = a[1]; h.side = a[2]; h.img = 'hero_' + h.id; });
@@ -546,10 +546,16 @@ const ABILITIES = {
     req: p => (p.quests || []).length >= 3 ? 'Máš už 3 rozpracované úkoly.' : null,
     apply: (p, l) => { const q = makeQuest(p, ['city', 'village'], 'Doruč cechovní zásilku', 'Cech dobrodruhů', { g: 2, xp: 2, gp: 0 });
       return { log: `přijal cechovní zakázku: ${q.goal} → ${BY_ID[q.target].name}`, html: `📜 Cechmistr ti podává zapečetěný balík: <b>doruč ho do ${BY_ID[q.target].name}</b> (${q.dist} ${q.dist === 1 ? 'pochod' : q.dist < 5 ? 'pochody' : 'pochodů'}). Odměna při doručení: 3Z a 2 zkušenosti.` }; } },
-  cerny_trh: { name: 'Černý trh', icon: '🗝️', text: 'Kradené oranžové (od levelu 3) a fialové (od levelu 6) předměty o 1Z levněji – ale −1 karma. Nabídka se mění každé kolo.', cityOnly: true,
-    options: (p, l) => shopView(p, l.id + ':cerny_trh', SHOP_SLOTS.cerny_trh).map(id => itemOpt(id, shopPx(p, ITEM_BY_ID[id], BM_PRICE(ITEM_BY_ID[id])), p, '', BM_PRICE(ITEM_BY_ID[id]))),
-    req: (p, l, o) => !o ? 'Vyber předmět.' : (p.gold < shopPx(p, ITEM_BY_ID[o], BM_PRICE(ITEM_BY_ID[o])) ? `Potřebuješ ${shopPx(p, ITEM_BY_ID[o], BM_PRICE(ITEM_BY_ID[o]))} zlaťáků.` : null),
-    apply: (p, l, o) => { const it = ITEM_BY_ID[o], c = shopPx(p, it, BM_PRICE(it)); p.gold -= c; p.karma -= 1; shopTake(l.id + ':cerny_trh', o); const r = giveItem(p, o);
+  cerny_trh: { name: 'Černý trh', icon: '🗝️', text: 'Kradené oranžové (od levelu 3) a fialové (od levelu 6) předměty o 1Z levněji – ale −1 karma. Lze zde i prodávat předměty (Grupta prodává 2× dráž!). Nabídka se mění každé kolo.', cityOnly: true,
+    options: (p, l) => [
+      ...shopView(p, l.id + ':cerny_trh', SHOP_SLOTS.cerny_trh).map(id => itemOpt(id, shopPx(p, ITEM_BY_ID[id], BM_PRICE(ITEM_BY_ID[id])), p, '', BM_PRICE(ITEM_BY_ID[id]))),
+      ...(S.charm ? [] : ownedBy(p)).map(id => { const it = ITEM_BY_ID[id], px = sellPrice(p, it, true); return { id: 'sell:' + id, label: `Prodat ${it.name} +${px}Z${GRUPTA_HEROES.has(p.hero) ? ' (🗝️ 2×)' : ''}`, cls: 't-' + it.tier }; })
+    ],
+    req: (p, l, o) => !o ? 'Vyber, co koupit nebo prodat.' : o.startsWith('sell:') ? (!ownedBy(p).includes(o.slice(5)) ? 'Předmět už nemáš.' : null) : (p.gold < shopPx(p, ITEM_BY_ID[o], BM_PRICE(ITEM_BY_ID[o])) ? `Potřebuješ ${shopPx(p, ITEM_BY_ID[o], BM_PRICE(ITEM_BY_ID[o]))} zlaťáků.` : null),
+    apply: (p, l, o) => {
+      if (o.startsWith('sell:')) { const id = o.slice(5), it = ITEM_BY_ID[id], v = sellPrice(p, it, true); removeItem(p, id); p.gold += v;
+        return { log: `prodal na černém trhu „${it.name}“ (+${v}Z${GRUPTA_HEROES.has(p.hero) ? ', Grupta 2×' : ''})`, html: `🗝️ Na černém trhu jsi prodal <b>${it.name}</b> za <b>+${v} 🪙</b>${GRUPTA_HEROES.has(p.hero) ? ' <i>(Gruptův bonus 2×!)</i>' : ''}.` }; }
+      const it = ITEM_BY_ID[o], c = shopPx(p, it, BM_PRICE(it)); p.gold -= c; p.karma -= 1; shopTake(l.id + ':cerny_trh', o); const r = giveItem(p, o);
       return { log: `koupil na černém trhu „${it.name}“ (−${c}Z, −1 karma)`, html: `🗝️ Pod pláštěm ti podají <b>${it.name}</b>${r === 'equipped' ? ' – hned ho máš na sobě' : r === 'full' ? ' – ' + FULL_TXT() : ' – do brašny'}. Nikdo se neptá, odkud je. <b>−1 karma</b>.<div class="loot">${itemCardHTML(it, p)}</div>` }; } },
   explore: { name: 'Prozkoumat', text: 'Prohledej místo: hod d6 + Specializace. Nízký hod = nezdar, vysoký = nález (výjimečně předmět).', explore: true, dice: true,
     dieLabel: p => `Hledání: d6${stat(p, 'spec') ? ' + Specializace ' + stat(p, 'spec') : ''}${hasStatus(p, 'fear') ? ' − 1 strach' : ''}`,
@@ -625,7 +631,7 @@ const fatigueBadge = p => { if (!isShell(p)) return ''; const n = fatigueLeft(p)
 // ---------- v70 SPECIÁLNÍ SCHOPNOSTI: THORNE (Otrávené šípy), HARGAN (Věrný vlk), GRUPTA (Přepad) ----------
 const ARROW_HEROES = new Set(['thorne']), ARROW_BOSS_DMG = 5, ARROW_HERO_DMG = 2;
 const WOLF_HEROES = new Set(['hargan']), WOLF_CD = 2;
-const GRUPTA_HEROES = new Set(['grupta']), GRUPTA_HP = 2, GRUPTA_GOLD = 1;
+const GRUPTA_HEROES = new Set(['grupta']), GRUPTA_HP = 2, GRUPTA_GOLD = 1, GRUPTA_KNIFE_BOSS = 4, GRUPTA_KNIFE_PVP = 2;
 
 function poisonArrowTargets(p) {
   if (!p || !ARROW_HEROES.has(p.hero) || !S || S.arrowUsed || S.combat || S.pending || S.evq || S.over) return [];
@@ -1078,13 +1084,13 @@ function giveItem(p, id) {
 }
 const FULL_TXT = () => `všechno je plné (${invCapTxt()}) – vyber, co s ním`;
 function overflowDone(msg) { S.overflow = null; addLog(msg); $('item-modal').classList.add('hidden'); renderAll(); save(); }
-function overflowSell() { const o = S.overflow; if (!o) return; const p = S.players[o.pi], it = ITEM_BY_ID[o.id]; p.gold += PAWN[it.tier]; overflowDone(`${p.name} prodal „${it.name}“ za ${PAWN[it.tier]}Z (neměl místo).`); }
+function overflowSell() { const o = S.overflow; if (!o) return; const p = S.players[o.pi], it = ITEM_BY_ID[o.id], px = sellPrice(p, it); p.gold += px; overflowDone(`${p.name} prodal „${it.name}“ za ${px}Z (neměl místo).`); }
 function renderOverflow() {
   const o = S.overflow; if (!o) return; const p = S.players[o.pi], it = ITEM_BY_ID[o.id];
   const box = $('item-body'); box.innerHTML = `<div class="ovf-h">🎒 Plná výbava i brašna!</div><p class="ovf-t"><b>${p.name}</b> získal <b>${it.name}</b>, ale nemá kam ho dát. Prodej ho, zahoď ho, nebo jím nahraď jiný předmět (ten se zahodí).</p>${itemCardHTML(it, p)}`;
   const act = el('div', 'item-actions');
   const done = msg => overflowDone(msg);
-  const sb = el('button', 'btn btn-gold', `💰 Prodat za ${PAWN[it.tier]} 🪙`); sb.id = 'ovf-sell'; sb.onclick = () => overflowSell(); act.appendChild(sb);
+  const ovfPx = sellPrice(p, it); const sb = el('button', 'btn btn-gold', `💰 Prodat za ${ovfPx} 🪙${GRUPTA_HEROES.has(p.hero) && hasBlackMarketHere(p) ? ' (🗝️ 2×)' : ''}`); sb.id = 'ovf-sell'; sb.onclick = () => overflowSell(); act.appendChild(sb);
   const db = el('button', 'btn btn-dark', '🗑️ Zahodit'); db.id = 'ovf-drop'; db.onclick = () => itemAct('ovfDrop', it.id); act.appendChild(db);
   act.appendChild(el('div', 'item-owner', 'Nahradit (starý předmět se zahodí):'));
   const row = el('div', 'ovf-repl');
@@ -1098,7 +1104,9 @@ function renderOverflow() {
 // Kde se dá prodat za výkupní cenu (bez spotřeby akce): v sídle s tržištěm, kovárnou nebo černým trhem
 const SELL_AT = ['trziste', 'kovarna', 'cerny_trh'];
 const canSellHere = p => isSettlement(BY_ID[p.loc]) && abilitiesOf(BY_ID[p.loc]).some(a => SELL_AT.includes(a));
-function sellItem(p, id) { const it = ITEM_BY_ID[id]; removeItem(p, id); p.gold += PAWN[it.tier]; addLog(`💰 ${p.name} prodal „${it.name}“ za ${PAWN[it.tier]}Z (${BY_ID[p.loc].name}).`); return PAWN[it.tier]; }
+const hasBlackMarketHere = p => !!p && isSettlement(BY_ID[p.loc]) && abilitiesOf(BY_ID[p.loc]).includes('cerny_trh');
+const sellPrice = (p, it, atBm) => { const base = PAWN[it.tier]; const bm = atBm !== undefined ? !!atBm : hasBlackMarketHere(p); return (p && GRUPTA_HEROES.has(p.hero) && bm) ? base * 2 : base; };
+function sellItem(p, id) { const it = ITEM_BY_ID[id], bm = hasBlackMarketHere(p), px = sellPrice(p, it, bm); removeItem(p, id); p.gold += px; addLog(`💰 ${p.name} prodal „${it.name}“ za ${px}Z (${BY_ID[p.loc].name}${GRUPTA_HEROES.has(p.hero) && bm ? ' · 🗝️ Černý trh 2×' : ''}).`); return px; }
 function itemChip(id, extra) {
   const it = ITEM_BY_ID[id]; return `<button class="ichip t-${it.tier}" data-item="${id}" title="${it.name} – ${TIER[it.tier].n}">${extra || ''}${it.name}</button>`;
 }
@@ -1158,9 +1166,10 @@ function openItem(id, shop) {
             c.onclick = () => { const r = itemAct('swap', id, x); if (r) toast(r); re(); }; row.appendChild(c); }); act.appendChild(row); } } }
     else { const b = el('button', 'btn btn-dark', '⬇ Sundat do brašny'); b.id = 'item-unequip'; b.disabled = me.bag.length >= BAG_MAX; if (b.disabled) b.title = 'Brašna je plná.';
       b.onclick = () => { const r = itemAct('unequip', id); if (r) toast(r); re(); }; act.appendChild(b); }
-    const sell = el('button', 'btn btn-gold', `💰 Prodat za ${PAWN[it.tier]} 🪙`); sell.id = 'item-sell'; sell.disabled = !canSellHere(me);
-    sell.title = canSellHere(me) ? 'Výkupní cena: žlutá 3Z, oranžová 5Z, fialová 10Z.' : 'Prodat lze ve městě/vesnici s tržištěm, kovárnou nebo černým trhem.';
-    sell.onclick = () => { itemAct('sell', id); $('item-modal').classList.add('hidden'); toast(`Prodáno za ${PAWN[it.tier]} 🪙`); }; act.appendChild(sell);
+    const spx = sellPrice(me, it), bmBonus = GRUPTA_HEROES.has(me.hero) && hasBlackMarketHere(me);
+    const sell = el('button', 'btn btn-gold', `💰 Prodat za ${spx} 🪙${bmBonus ? ' (🗝️ Černý trh 2×)' : ''}`); sell.id = 'item-sell'; sell.disabled = !canSellHere(me);
+    sell.title = canSellHere(me) ? (bmBonus ? 'Gruptův Černý trh 2×: žlutá 6Z, oranžová 10Z, fialová 20Z.' : 'Výkupní cena: žlutá 3Z, oranžová 5Z, fialová 10Z.') : 'Prodat lze ve městě/vesnici s tržištěm, kovárnou nebo černým trhem.';
+    sell.onclick = () => { itemAct('sell', id); $('item-modal').classList.add('hidden'); toast(`Prodáno za ${spx} 🪙${bmBonus ? ' (🗝️ 2×)' : ''}`); }; act.appendChild(sell);
     const drop = el('button', 'btn btn-dark', '🗑️ Zahodit'); drop.id = 'item-drop';
     drop.onclick = () => { itemAct('drop', id); $('item-modal').classList.add('hidden'); }; act.appendChild(drop);
   } else if (o && o.p !== me) act.appendChild(el('div', 'item-why', 'Chceš ho? Domluv se – 🤝 Obchod (nabídku dělá kupující, potvrzuje majitel; nejvýš 2× cena z karty).'));
@@ -1703,6 +1712,48 @@ function playCombatRoleSfx() {
   const r = combatSfxRole(); if (!r || !window.Juice || !Juice.playCombatRole) return;
   Juice.playCombatRole(r, combatSfxKey());
 }
+function canGruptaKnife() {
+  const C = S && S.combat; if (!C || C.knifeUsed) return false;
+  if (C.type === 'boss') {
+    const p = cur(), F = C.F;
+    return !!p && GRUPTA_HEROES.has(p.hero) && !C.recruit && !!F && F.r === 0 && !F.done && !C.rr;
+  }
+  if (C.type === 'pvp') {
+    const A = S.players[C.a], B = S.players[C.b];
+    if (!A || !B || !GRUPTA_HEROES.has(A.hero) || C.done || (C.finale && C.ex > 1)) return false;
+    if (isFrozen() || (isCloud() && clTeamOf(A) === clTeamOf(B))) return false;
+    return true;
+  }
+  return false;
+}
+function gruptaKnifeThrow() {
+  if (!canGruptaKnife()) return false;
+  const C = S.combat; C.knifeUsed = true;
+  if (window.Juice) Juice.play('slash');
+  if (C.type === 'boss') {
+    const p = cur(), F = C.F, b = F.boss;
+    const s = Math.min(Math.max(0, b.sh), GRUPTA_KNIFE_BOSS), rem = GRUPTA_KNIFE_BOSS - s;
+    b.sh -= s; b.hp = Math.max(0, b.hp - rem);
+    const detail = s && rem ? `${s} do štítů, ${rem} do životů` : s ? `${s} do štítů` : `${rem} do životů`;
+    F.log.push(`🗡️ <b>Grupta hodil nůž před bojem:</b> −${GRUPTA_KNIFE_BOSS} zranění (${detail}; zbývá 🛡️ ${b.sh}, ❤️ ${b.hp}).`);
+    addLog(`🗡️ ${p.name} hodil před bojem nůž na ${b.name}: −${GRUPTA_KNIFE_BOSS} zranění (${detail}).`, true);
+    if (b.hp <= 0) {
+      F.done = true; F.result = 'win';
+      F.log.push(`🏆 <b>${b.name} padl hned po Gruptově hodu nožem!</b>`);
+      finishBossFight();
+    }
+    save(); renderAll(); renderCombat(); return true;
+  }
+  if (C.type === 'pvp') {
+    const A = S.players[C.a], B = S.players[C.b], hp0 = B.hp;
+    B.hp = Math.max(1, B.hp - GRUPTA_KNIFE_PVP);
+    const dmg = hp0 - B.hp;
+    C.lines.push(`🗡️ <b>${A.name} hodil nůž před bojem na ${B.name}:</b> −${dmg} ❤️ (zbývá ${B.hp}/${MAX_HP} ❤️).`);
+    addLog(`🗡️ ${A.name} hodil před soubojem nůž na ${B.name}: −${dmg} ❤️.`, true);
+    save(); renderAll(); renderCombat(); return true;
+  }
+  return false;
+}
 function openCombat() { if (!S.combat) return; closePanel(true); renderCombat(); $('combat').classList.remove('hidden'); playCombatRoleSfx(); }
 function renderCombat() {
   const C = S.combat, box = $('combat-body'); if (!C) return;
@@ -1729,6 +1780,7 @@ function renderCombat() {
     const offs = GSCombat.offers(F), must = GSCombat.needsChoice(F);
     if (offs.length) { const ob = el('div', 'cb-offers'); offs.forEach(o => { const bt = el('button', 'btn ' + (o.req ? 'btn-gold' : 'btn-dark'), o.label); bt.dataset.offer = o.id; bt.onclick = () => combatChoose(o.id); ob.appendChild(bt); }); act.appendChild(ob); }
     if (!must) act.appendChild(makeDie({ id: 'cb-die', wrapId: 'cb-die-wrap', label: `👆 Kolo ${F.r + 1}/${F.cards.length}: klepni a hoď (boss hází současně, 🎲 osud spouští jeho zvláštnosti)`, onRoll: v => combatRoll(v) }));
+    if (canGruptaKnife()) { const kn = el('button', 'btn btn-gold', `🗡️ Hodit nůž (−${GRUPTA_KNIFE_BOSS} ❤️)`); kn.id = 'cb-knife'; kn.title = 'Grupta: před 1. kolem boje může hodit nůž a způsobit bossovi 4 zranění (1× za boj).'; kn.onclick = () => gruptaKnifeThrow(); act.appendChild(kn); }
     const pot = el('button', 'btn btn-dark', `🧪 Lektvar (${F.hero.potions})`); pot.id = 'cb-potion'; pot.disabled = F.potionUsed || !F.hero.potions || F.hero.hp >= MAX_HP;
     pot.title = 'Léčivý lektvar: +4 životy, vyléčí Otravu a Nákazu. Max 1 za boj.'; pot.onclick = () => combatDrink(); act.appendChild(pot);
   } else {
@@ -1898,7 +1950,10 @@ function renderPvp() {
   box.innerHTML = `<h3 class="cb-h">${C.finale ? `🏁 FINÁLNÍ SOUBOJ o vítězství – výměna ${C.ex}` : `⚔️ Souboj hrdinů – ${BY_ID[A.loc].name}`}</h3><div class="cb-pvp">${side(A, C.ca, "a")}<div class="cb-vs">VS</div>${side(B, C.cb, "b")}</div>
     <div class="cb-log" id="cb-log">${C.lines.map(l => `<div>${l}</div>`).join('')}</div>`;
   const act = el('div', 'cb-act');
-  if (!C.done) act.appendChild(makeDie({ id: 'cb-die', wrapId: 'cb-die-wrap', label: C.finale ? `👆 Klepni a hoď – ${A.name} útočí první` : `👆 Klepni a hoď (${B.name} hází současně)`, onRoll: v => pvpRoll(v) }));
+  if (!C.done) {
+    if (canGruptaKnife()) { const kn = el('button', 'btn btn-gold', `🗡️ Hodit nůž (−${GRUPTA_KNIFE_PVP} ❤️)`); kn.id = 'cb-knife'; kn.title = 'Grupta: před soubojem může hodit nůž a způsobit soupeři 2 zranění (1× za boj).'; kn.onclick = () => gruptaKnifeThrow(); act.appendChild(kn); }
+    act.appendChild(makeDie({ id: 'cb-die', wrapId: 'cb-die-wrap', label: C.finale ? `👆 Klepni a hoď – ${A.name} útočí první` : `👆 Klepni a hoď (${B.name} hází současně)`, onRoll: v => pvpRoll(v) }));
+  }
   else { act.appendChild(el('div', 'cb-result', C.summary)); const ok = el('button', 'btn btn-gold', 'Pokračovat'); ok.id = 'cb-close'; ok.onclick = () => closeCombat(); act.appendChild(ok); }
   box.appendChild(act);
   if (window.Juice) Juice.afterCombat(box);
@@ -2004,10 +2059,9 @@ function openModeRules(mode) {
       + `<p>☯️ <b>Karma a obchod:</b> Kladní, neutrální a záporní hrdinové získávají karmu podle svých činů. Na stejné lokaci mohou hráči obchodovat nebo spolu bojovat v PvP souboji.</p>`;
   } else if (mode === 'frozen') {
     const hasS = !!(S && S.mode === 'frozen');
-    const sideTxt = hasS && S.fz && S.fz.side ? SIDE_GROUP[S.fz.side] : 'zvolenou společnou stranu (hlasování před hrou)';
     const shipTxt = hasS ? (fzShipsOn() ? 'teď plují' : 'teď stojí, poplují v kole ' + fzNextShip()) : 'lichá kola 1, 3, 5…';
     title = '❄️ Zmrzlej kraj, zmrzlej mrav! – Pravidla';
-    body = `<p>🤝 <b>Kooperace:</b> Všichni hráči hrají společně za <b>${sideTxt}</b> a vyhrají nebo prohrají dohromady.</p>`
+    body = `<p>🤝 <b>Kooperace – Dočasná aliance:</b> Dobří, zlí i neutrálové mohou hrát pospolu jako dočasná aliance – nikdo z nich nechce nechat zemi zmrznout! Všichni vyhrají nebo prohrají dohromady.</p>`
       + `<p>🥾 <b>3 pochody a mráz:</b> Každé kolo máš <b>3 pochody</b> a na každé zastávce akci lokace (s mountem 4 pochody, pořád nejvýš 3 akce). Každý pochod (i Zůstat), který skončí <b>mimo město nebo vesnici</b>, stojí <b>−1 ❤️</b> mrazem. V sídle se hrdinové ohřejí u krbu.</p>`
       + `<p>🔥 <b>Ohniště:</b> Na přírodních lokacích (ne na moři) můžeš rozdělat ohniště za akci lokace a vyléčit <b>+${FZ_FIRE_HP} ❤️</b>.</p>`
       + `<p>⛵ <b>Zamrzlé lodě:</b> Lodě mezi pevninou a ostrovy plují jen v <b>lichých kolech</b> (${shipTxt}). V sudých kolech lze za ${FZ_ISLE_PRICE} 🪙 plout loďkou jen mezi ostrovy.</p>`
@@ -2116,7 +2170,7 @@ function setGameMode(m) {
 }
 const loreHTML = lines => (lines || []).map(t => { const s = String(t == null ? '' : t).trim(); const m = s.match(/^##\s+(.+)$/); let title = m ? m[1] : null; if (title == null && /^<b>[\s\S]*<\/b>$/.test(s) && s.indexOf('</b>') === s.length - 4) title = s.slice(3, -4); return title != null ? `<h4 class="lore-h">${title}</h4>` : `<p>${s}</p>`; }).join('');
 function setGType(k) { if (isGuest() || !GMODES[k]) return; const was = setup.gmode; setup.gmode = k; setup.froll = null;
-  if (k === 'frozen' && was !== 'frozen') fzVoteReset(); // v40: nové hlasování, hráči zatím bez hrdiny
+  // v74: Zmrzlej kraj je dočasná aliance – dobří, zlí i neutrálové hrají pospolu bez hlasování o stranu
   if (setup.players.length > MAX_PLAYERS && k !== 'cloud' && !NET.role) { setup.players.length = MAX_PLAYERS; setup.n = MAX_PLAYERS; setupTab = Math.min(setupTab, MAX_PLAYERS - 1); } // v45: 7–8 hráčů jen v Oblačném městě
   { const six = COLORS.slice(0, k === 'cloud' ? 8 : 6).map(c => c.id); setup.players.forEach(pl => { if (!six.includes(pl.color)) pl.color = six.find(c => !setup.players.some(q => q.color === c)) || six[0]; }); }
   // v71: nevybraní hráči zůstávají prázdní, dokud si nevyberou nebo nekliknou na Náhodná sestava
@@ -2223,7 +2277,7 @@ function renderSetup() {
   if (pl.ai) { const rb = el('button', 'btn btn-dark btn-sm', '🎲 Náhodný hrdina'); rb.onclick = () => { aiRandomize(pl, i); renderSetup(); netSeatChanged(i); }; head.appendChild(rb); }
   if (pl.ai && isHostNet() && i > 0) { const xb = el('button', 'btn btn-dark btn-sm', '✖ Odebrat počítač'); xb.onclick = () => netRemoveSeat(i); head.appendChild(xb); }
   d.appendChild(head);
-  d.appendChild(el('div', 'pick-hint', fzSideLock() === 'none' ? '❄️ Zmrzlej kraj: nejdřív hlasujte o stranu – pak si každý vybere hrdinu jen z vybrané strany (kdo dřív klikne, ten ho má).' : fzSideLock() ? `❄️ Zmrzlej kraj: všichni hrají za stranu <b>${SIDE_GROUP[fzSideLock()]}</b>. Šedé karty jsou mimo stranu nebo je mají jiní.` : 'Vyber hrdinu (klepnutím). Šedé karty už mají jiní hráči.'));
+  d.appendChild(el('div', 'pick-hint', setup.gmode === 'frozen' ? '❄️ Zmrzlej kraj (Dočasná aliance): dobří, zlí i neutrálové mohou hrát pospolu! Vyber libovolného hrdinu (šedé karty už mají jiní hráči).' : 'Vyber hrdinu (klepnutím). Šedé karty už mají jiní hráči.'));
   const detail = el('div', 'hero-detail');
   d.appendChild(detail);
   const showDetail = h => { if (!h) { detail.innerHTML = `<div class="nohero-pick"><img src="${colorImg(pl.color)}" alt=""><span>${fzSideLock() === 'none' ? 'Po hlasování o stranu si tu vybereš hrdinu.' : fzSideLock() ? 'Klepni na hrdinu své strany – kdo dřív klikne, ten ho má.' : 'Zatím není vybraný žádný hrdina. Klepni na hrdinu v rámu níže, nebo použij tlačítko „🎲 Náhodná sestava“.'}</span></div>`; return; } detail.innerHTML = `<b>${h.name}</b> · ${h.cls} · ${alignBadge(h)} ${sideTag(h)}<br>${h.desc}${h.motto ? `<br><i>${h.motto}</i>` : ''}${h.note ? `<br><i>${h.note}</i>` : ''}${h.lore ? `<details class="hero-lore"><summary>📜 Příběh</summary><div class="lore-imgs">${ASSETS['art_' + h.id] ? `<img src="${ASSETS['art_' + h.id]}" alt="">` : ''}${ASSETS['fig_' + h.id] ? `<img class="fig" src="${ASSETS['fig_' + h.id]}" alt="figurka" title="Figurka">` : ''}</div><div class="lore-body">${loreHTML(h.lore)}</div></details>` : ''}<br><small>Statistiky (prozatímní): ${['boj', 'obr', 'int', 'cha'].map((k, i) => `${STAT_NAME[k]} ${HSTAT[h.id][i]}`).join(' · ')} · hlavní vlastnost: <b>${TRAIN_ALLOW[ROLE[h.id]].map(x => STAT_NAME[x]).join(' a ')}</b> (placený trénink 1× za level)</small>`; };
@@ -2291,9 +2345,9 @@ function newGame() {
   S.players.forEach(q => { if (isZyr(q)) q.egg = { s: 'carry', since: 1 }; }); // v37 Zyrasha: vajíčko na zádech od 1. kola
   S.aiDiff = setup.diff || 'normal';
   S.mode = setup.gmode === 'frozen' ? 'frozen' : setup.gmode === 'cloud' ? 'cloud' : 'classic'; // v38 herní mód (v45 + Oblačné město)
-  if (S.mode === 'frozen') { const st = setup.froll || {}; S.orcsOn = false; S.fz = { side: st.side || null, votes: Object.assign({}, st.votes || {}), sideBy: st.by || null, tieDie: st.tie && st.tie.d || null, gul: null, trail: [], gulMoves: 0 };
+  if (S.mode === 'frozen') { S.orcsOn = false; S.fz = { side: 'alliance', gul: null, trail: [], gulMoves: 0 };
     fzGuildSetup();
-    addLog(`❄️ Zmrzlej kraj, zmrzlej mrav! Kooperace – ${st.by === 'vote' ? 'hlasováním zvolená' : st.by === 'tie' ? 'hlasování nerozhodně, hostitel hodil ' + (st.tie && st.tie.d) + ' →' : 'zvolená'} strana: ${S.fz.side ? SIDE_GROUP[S.fz.side] : '?'}. Po ${FZ_FINAL_ROUND}. kole přijde ${GUL.name}.`, true); }
+    addLog(`❄️ Zmrzlej kraj, zmrzlej mrav! Kooperace – dočasná aliance (dobří, zlí i neutrálové společně proti mrazu). Po ${FZ_FINAL_ROUND}. kole přijde ${GUL.name}.`, true); }
   addLog('Výprava vyráží z Telgarionu! Schopnosti měst a vesnic byly náhodně rozdány.', true);
   if (S.players.some(isAI)) addLog(`🤖 Počítačoví soupeři: ${S.players.filter(isAI).map(q => q.name).join(', ')} – obtížnost ${aiCfg().n}.`, true);
   addLog(`Kolo 1 – na tahu ${S.players[0].name}.`, true);
@@ -3931,49 +3985,15 @@ const colorImg = id => { const c = (COLORS.find(x => x.id === id) || COLORS[0]).
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="#111"/></radialGradient></defs><rect width="100" height="100" fill="url(#g)"/><circle cx="50" cy="38" r="17" fill="#000" fill-opacity=".38"/><path d="M18 96c3-24 16-36 32-36s29 12 32 36z" fill="#000" fill-opacity=".38"/><text x="50" y="47" font-size="22" text-anchor="middle" fill="#fff" fill-opacity=".9" font-family="serif" font-weight="bold">?</text></svg>`); };
 const setupImg = pl => pl.hero && heroById(pl.hero) ? ASSETS[heroById(pl.hero).img] : colorImg(pl.color);
 let fzTieAnimN = 0;
-function fzSetupPanel(box) { // v40: hlasování o stranu (lidé), při shodě hod hostitele, pak výběr hrdinů jen ze strany
-  const onl = setup.mode === 'online', host = !onl || isHostNet(), P = setup.players;
-  if (host) fzVoteCheck();
-  const st = fzVoteState(), t = fzTally(st);
-  box.appendChild(el('h3', '', '🗳️ Hlasování o stranu'));
-  box.appendChild(el('p', 'hint', 'Každý hráč (člověk) hlasuje, za kterou stranu chce hrát: <b>Neutrální</b>, <b>Kladní</b> (dobří) nebo <b>Záporní</b> (zlí). Počítač nehlasuje. Rozhoduje většina, při shodě hodí kostkou jen hostitel (kdo hru založil). Pak se všem otevřou jen hrdinové vybrané strany – kdo dřív klikne, ten hrdinu má; počítač dostane náhodného hrdinu ze strany.'));
-  const rows = el('div', 'fz-votes'); rows.id = 'fz-votes';
-  t.V.forEach(i => { const pl = P[i], mine = netCanEditSeat(i) && !pl.ai, v = st.votes[i];
-    const r = el('div', 'fz-vrow' + (v ? ' voted' : '')); r.dataset.seat = i;
-    r.innerHTML = `<span class="fz-vwho"><img src="${colorImg(pl.color)}" alt=""><b>${pl.name || 'Hráč ' + (i + 1)}</b></span>`;
-    const seg = el('div', 'seg fz-vseg');
-    SIDE_ORDER.slice().sort((a, b) => ['neutral', 'good', 'evil'].indexOf(a) - ['neutral', 'good', 'evil'].indexOf(b)).forEach(s => {
-      const hide = onl && !mine && !st.side; // cizí hlas do rozhodnutí neukazujeme – jen že hlasoval
-      const b = el('button', (v === s && !hide ? 'on ' : '') + 'side-' + s, `${SIDE_VOTE_N[s]}`); b.dataset.side = s; b.dataset.seat = i;
-      b.disabled = !mine || !!st.side || !fzSideOk(s);
-      b.onclick = () => { if (onl && !isHostNet()) { netSend(NET.hostConn, { t: 'seat', vote: s }); return; } fzVote(i, s); renderSetup(); if (onl) netLobbyBroadcast(); };
-      seg.appendChild(b); });
-    r.appendChild(seg);
-    r.appendChild(el('span', 'fz-vst', v ? (onl && !mine && !st.side ? '✅ hlasoval(a)' : '✅') : '⏳'));
-    rows.appendChild(r); });
-  if (P.some(p => p.ai)) rows.appendChild(el('div', 'hint', `🤖 Počítač nehlasuje (${P.filter(p => p.ai).length}×) – dostane náhodného hrdinu z vybrané strany.`));
-  box.appendChild(rows);
-  if (!st.side && t.done && st.tie) { const tb = el('div', 'fz-tie'); tb.id = 'fz-tie';
-    tb.innerHTML = `<div class="fz-tie-h">⚖️ Nerozhodně (${t.top.map(s => SIDE_VOTE_N[s] + ' ' + t.c[s]).join(' : ')}) – hází hostitel <b>${P[0] ? P[0].name : ''}</b>.</div><div class="fz-tie-legend">🎲 1–2 Neutrální · 3–4 Kladní · 5–6 Záporní</div>`;
-    if (host) { const b = el('button', 'btn btn-gold', '🎲 Hodit kostkou o stranu'); b.id = 'fz-tie-roll'; b.onclick = () => { fzTieRoll(); renderSetup(); if (onl) netLobbyBroadcast(); }; tb.appendChild(b); }
-    else tb.appendChild(el('div', 'hint', '⏳ Kostkou hází hostitel…'));
-    box.appendChild(tb); }
-  if (st.side) { const res = el('div', 'side-roll fz-side-res'); res.id = 'fz-roll-res';
-    const tie = st.by === 'tie' && st.tie && st.tie.d;
-    res.innerHTML = (tie ? `<div class="fz-tie-die" data-n="${st.tie.n}"><span class="fz-die">🎲</span><b class="fz-die-n">${st.tie.d}</b></div>` : '') +
-      `<div class="sr-win">${tie ? '🎲 Hostitel hodil ' + st.tie.d + ' → ' : st.by === 'vote' ? '🗳️ Většina hlasů → ' : ''}hraje se za stranu: <span class="side-tag ${st.side}">${SIDE_VOTE_N[st.side]}</span></div>`;
-    box.appendChild(res);
-    if (tie && fzTieAnimN !== st.tie.n) { fzTieAnimN = st.tie.n; res.classList.add('rolling'); const n = res.querySelector('.fz-die-n'), fin = st.tie.d; let k = 0;
-      const tk = setInterval(() => { k++; if (n) n.textContent = 1 + Math.floor(Math.random() * 6); if (k >= 12) { clearInterval(tk); if (n) n.textContent = fin; res.classList.remove('rolling'); res.classList.add('rolled'); } }, 90); } }
-  if (host && (st.side || Object.keys(st.votes).length)) { const rb = el('button', 'btn btn-dark btn-sm', '↻ Hlasovat znovu'); rb.id = 'fz-revote'; rb.onclick = () => { fzVoteReset(); renderSetup(); if (onl) netLobbyBroadcast(); }; box.appendChild(rb); }
+function fzSetupPanel(box) { // v74: Dočasná aliance – dobří, zlí i neutrálové mohou hrát pospolu
+  box.appendChild(el('div', 'fz-head', '❄️ Zmrzlej kraj, zmrzlej mrav! – Dočasná aliance'));
+  box.appendChild(el('div', 'fz-note', '🤝 Kooperace: dobří, zlí i neutrálové mohou hrát společně – nikdo z nich nechce nechat zemi zmrznout! Vyhráváte nebo prohráváte dohromady proti Guldarinovi. Vyberte si libovolné hrdiny ze všech stran.'));
 }
-function fzSetupWhy() { if (!setup || setup.gmode !== 'frozen') return null; const st = setup.froll;
-  if (!st || !st.side) return st && st.tie ? '❄️ Hlasování skončilo nerozhodně – hostitel musí hodit kostkou o stranu.' : '❄️ Zmrzlej kraj: nejdřív hlasujte o stranu.';
+function fzSetupWhy() { if (!setup || setup.gmode !== 'frozen') return null;
   const none = setup.players.find(pl => !pl.hero || !heroById(pl.hero)); if (none) return `❄️ ${none.name || 'Hráč'} si ještě nevybral(a) hrdinu.`;
-  const bad = setup.players.find(pl => heroById(pl.hero).side !== st.side); if (bad) return `❄️ ${bad.name || 'Hráč'} má hrdinu mimo zvolenou stranu.`;
   const ids = setup.players.map(p => p.hero); if (new Set(ids).size !== ids.length) return '❄️ Dva hráči mají stejného hrdinu.';
   return null; }
-const fzSideLock = () => setup && setup.gmode === 'frozen' ? (setup.froll && setup.froll.side) || 'none' : null;
+const fzSideLock = () => null;
 // ---- Darovat (místo obchodu): předmět nebo zlaťáky hráči na stejné lokaci, zdarma během vlastního tahu ----
 function giveWhy(me, q) {
   if (!isFrozen()) return 'Darovat se dá jen v módu Zmrzlej kraj.';
@@ -5389,10 +5409,11 @@ function aiStep() {
       if (F.done) { if (C.bindOffer) { bindCreatureChoice(!p.creature); return 'bind'; } closeCombat(); return 'close'; }
       const offs = GSCombat.offers(F);
       if (GSCombat.needsChoice(F)) { const req = offs.filter(o => o.req); const o = pick(req.length ? req : offs); combatChoose(o.id); aiLog(`${p.name} volí: ${o.label.replace(/<[^>]+>/g, '')}`); return 'choose'; }
+      if (canGruptaKnife()) { gruptaKnifeThrow(); aiLog(`${p.name} hází před bojem nůž na bosse (−${GRUPTA_KNIFE_BOSS} zranění)!`); return 'knife'; }
       if (!F.potionUsed && F.hero.potions && F.hero.hp <= 4 && F.hero.hp < MAX_HP) { GSCombat.drink(F); save(); renderCombat(); aiLog(`${p.name} pije léčivý lektvar.`); return 'drink'; }
       combatRoll(nextRoll()); return 'roll';
     }
-    if (!C.done) { pvpRoll(nextRoll()); return 'pvp'; }
+    if (!C.done) { if (canGruptaKnife()) { gruptaKnifeThrow(); aiLog(`${p.name} hází před soubojem nůž na soupeře (−${GRUPTA_KNIFE_PVP} ❤️)!`); return 'knife'; } pvpRoll(nextRoll()); return 'pvp'; }
     closeCombat(); return 'close';
   }
   if (S.finalePending) { const m = $('finale-modal'); if (m) m.remove(); const t = aiFinaleTarget(p);
@@ -6037,7 +6058,7 @@ function netWrap(name, fn, conv) { NET_REAL[name] = fn; return function (...a) {
 moveTo = netWrap('moveTo', moveTo, id => { panelLoc = id; return [id]; });
 stay = netWrap('stay', stay); endTurn = netWrap('endTurn', endTurn);
 rollPending = netWrap('rollPending', rollPending); choosePending = netWrap('choosePending', choosePending);
-combatRoll = netWrap('combatRoll', combatRoll); combatChoose = netWrap('combatChoose', combatChoose); combatDrink = netWrap('combatDrink', combatDrink); combatReroll = netWrap('combatReroll', combatReroll); combatKeep = netWrap('combatKeep', combatKeep); npcHide = netWrap('npcHide', npcHide);
+combatRoll = netWrap('combatRoll', combatRoll); combatChoose = netWrap('combatChoose', combatChoose); combatDrink = netWrap('combatDrink', combatDrink); gruptaKnifeThrow = netWrap('gruptaKnifeThrow', gruptaKnifeThrow); combatReroll = netWrap('combatReroll', combatReroll); combatKeep = netWrap('combatKeep', combatKeep); npcHide = netWrap('npcHide', npcHide);
 closeCombat = netWrap('closeCombat', closeCombat); pvpRoll = netWrap('pvpRoll', pvpRoll); startFinale = netWrap('startFinale', startFinale);
 npcPick = netWrap('npcPick', npcPick); npcRoll = netWrap('npcRoll', npcRoll); npcDecide = netWrap('npcDecide', npcDecide); npcQuest = netWrap('npcQuest', npcQuest); finishNpc = netWrap('finishNpc', finishNpc);
 boardShip = netWrap('boardShip', boardShip); overflowSell = netWrap('overflowSell', overflowSell); itemAct = netWrap('itemAct', itemAct);
@@ -7682,4 +7703,5 @@ Object.assign(window.GS, { fzVote, fzTieRoll, fzVoteCheck, fzVoteReset, fzTally,
 Object.assign(window.GS, { MAP_TOKENS, MAP_TOKEN_BY_ID, mapTokenOf, CL59, clXpNeed, charmStart, clRenderOffer, CL58, clExchange: (...a) => clExchange(...a), clShopAt, clTeamClaimed, clUntowered, clDuelBlockers, clDuelWhy, clPvpBlock, clMarketOpts, clBuyWhy, clTextSwap, CL_NO_SEARCH, pvpBlock, startPvp, CL54, CL_UT, CL_UPOR, CL_US, CL_TS, clTerr, clTeamCount, clTeamOf, clStation: (...a) => clStation(...a), clStartAttack, clTerrWin, clComp, clMakeUnit, clDefNext, clGbWhy, clMine, clDefended, clRoundIncome, clItemFits, clAt, CL_MOUNT_SKIN, isCloud, maxPl, CL_ISLES, CL_BRIDGES, CL_NAMED, CL_NPC, CL_NPC_BY, CL_NPC_CARDS, CL_ITEMS, CL_ITEM_BY, CL_TIER, CL_RULES, CL_UNIQ, CL_UNAME, CL_START, clBuyWhy, clLevel, clItemStat, clItems, clQuestTargets, clUniqAt, clUniqOf, applyMap, ensureMap, COLORS, PLACES, NPC_BY_ID, get mapMode() { return mapMode; } }); Object.defineProperty(window.GS, 'MAP_W', { get: () => MAP_W }); Object.defineProperty(window.GS, 'MAP_H', { get: () => MAP_H }); // v52 Oblačné město na klasickém enginu
 Object.assign(window.GS, { CL61, CL60, CL60_OC, CL60_OC_BY, CL60_SEARCH, clCounts, clFights, clUSt, clUMax, clCardPrice, clKonklaveWhy, clShopItems, clMarketOpts, clMarketReq, clCardModal, clItemCardHTML, clOcCardHTML, clPickSearch, clSearchW, clSearchItems, clNeedGuard, clNotCounting, clAiRecruit, clAiFree, clAiShop, clAiSwap, clAiLocValue, clGenericDone, STATUS, startTurnStatus, addStatus }); // v60
 Object.assign(window.GS, { randomizeAllHeroes, setupStartWhy, openModeRules, playModeVideo, INTRO_CLASSIC_SRC, INTRO_CLOUD_SRC, poisonArrowTargets, usePoisonArrow, wolfReady, wolfTargets, wolfPower, sendHarganWolf, gruptaVisit, MENU_IMG, setSetupAlign, HERO_FRAME_SLOTS, aiSavingForMerc, aiWantsCreature, MAGICAL_CREATURES, CREATURE_BY_ID, CREATURE_BOSSES, CREATURE_MAX_MAP, canBindCreature, creatureOf, activeCreatures, spawnCreature, creatureRoundStart, frogRevive, snakeReady, npcSnakeRetry, catReady, catWhy, catTeleportTo, bindCreatureChoice, ASSETS, equipMaxOf, isMordraga, mordTired, KASARNA_COST, MERCENARIES, MERC_BY_ID, mercOf, canHireMerc, kasarnaLock, openKasarnaModal, isMole, sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
+Object.assign(window.GS, { canGruptaKnife, gruptaKnifeThrow, sellPrice, hasBlackMarketHere }); // v74
 })();
