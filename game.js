@@ -6,6 +6,17 @@
 const ASSETS = {
   title: 'assets/title.jpg', map: 'assets/map.jpg', map_frozen: 'assets/map_frozen.jpg',
   krcma: 'assets/t_krcma.jpg', gilda: 'assets/t_gilda.webp', kasarna: 'assets/kasarna/kasarna_banner.webp', pomluvy: 'assets/t_pomluvy.jpg', zabrat: 'assets/t_zabrat.jpg', uhranuti: 'assets/t_uhranuti.jpg', kovarna: 'assets/t_kovarna.jpg', trziste: 'assets/t_trziste.jpg',
+  ex_chram: 'assets/explore/explore_chram.webp',
+  ex_dul_les: 'assets/explore/explore_dul_les.webp',
+  ex_dul_hory: 'assets/explore/explore_dul_hory.webp',
+  ex_les: 'assets/explore/explore_les.webp',
+  ex_ruiny: 'assets/explore/explore_ruiny.webp',
+  ex_jezero: 'assets/explore/explore_jezero.webp',
+  ex_more: 'assets/explore/explore_more.webp',
+  ex_peklo: 'assets/explore/explore_peklo.webp',
+  ex_sopka: 'assets/explore/explore_sopka.webp',
+  ex_obecne: 'assets/explore/explore_obecne.webp',
+  ex_cloud: 'assets/explore/explore_cloud.webp',
   arena: 'assets/t_arena.jpg', zpoved: 'assets/t_zpoved.jpg', mucirna: 'assets/t_mucirna.jpg',
   knihovna: 'assets/t_knihovna.jpg', alchymista: 'assets/t_alchymista.jpg',
   prace2: 'assets/t_prace2.jpg', sutiny: 'assets/events/popel_trosky.jpg', pulec: 'assets/events/pulec_t.jpg', prace3: 'assets/t_prace3.jpg', mount: 'assets/t_mount.jpg',
@@ -4816,6 +4827,19 @@ function knockout(p) {
   return '<br><b style="color:#a21">☠️ Klesl jsi na 0 životů na posledním pochodu!</b><br>Odpočineš si na začátku příštího tahu (přijdeš o 1 pochod).';
 }
 
+// v75 (Kája t1348u): obrázková tlačítka Prozkoumat podle lokace (1–10 jen Klasika/Zmrzlej kraj, ex_cloud jen Oblačné město)
+const EXPLORE_IMG_BY_ID = { chram_slunce: 'ex_chram', dul_farunotre: 'ex_dul_les', propast: 'ex_dul_hory', grimfort: 'ex_ruiny', elowen: 'ex_ruiny', krypta: 'ex_ruiny',
+  pekelna_brana: 'ex_peklo', vez_kouzla: 'ex_peklo', hranice_stinu: 'ex_peklo', dablova_koruna: 'ex_peklo', draci_sopka: 'ex_sopka',
+  jezero_dusi: 'ex_jezero', vodnikova_tun: 'ex_jezero', ostrov_supinakuv: 'ex_more', mlzny_ostrov: 'ex_more', krvavy_utes: 'ex_more', ostrov_prani: 'ex_more' };
+const EXPLORE_IMG_BY_TYPE = { forest: 'ex_les', mountain: 'ex_dul_hory', ruin: 'ex_ruiny', water: 'ex_jezero' };
+function exploreImgKey(loc) {
+  if (isCloud() || (loc && loc.cloud)) return 'ex_cloud';
+  if (!loc) return 'ex_obecne';
+  if (EXPLORE_IMG_BY_ID[loc.id]) return EXPLORE_IMG_BY_ID[loc.id];
+  if (loc.type === 'water' && OFFSHORE.has(loc.id)) return 'ex_more';
+  return EXPLORE_IMG_BY_TYPE[loc.type] || 'ex_obecne';
+}
+window.GS_exploreImgKey = id => exploreImgKey(BY_ID[id]);
 // ---------- PANEL LOKACE ----------
 function abilitiesOf(p) {
   let l = isSettlement(p) ? S.abilities[p.id] : ['explore'];
@@ -4929,7 +4953,7 @@ function renderPanel() {
   abilitiesOf(loc).forEach(aid => {
     const a = ABILITIES[aid];
     const opts = typeof a.options === 'function' ? a.options(p, loc) : a.options;
-    const imgKey = isCloud() && CL_AIMG[aid] ? CL_AIMG[aid] : aid === 'prace' ? (loc.type === 'city' ? 'prace3' : 'prace2') : a.img;
+    const imgKey = aid === 'explore' ? exploreImgKey(loc) : isCloud() && CL_AIMG[aid] ? CL_AIMG[aid] : aid === 'prace' ? (loc.type === 'city' ? 'prace3' : 'prace2') : a.img;
     const text = aid === 'prace' && isCloud() ? 'Práce: +' + CL60.WORK_GOLD + ' 🪙 (ve vesnici i ve městě).' : aid === 'prace' ? (loc.type === 'city' ? 'Práce ve městě: +3 zlaťáky.' : 'Práce ve vesnici: +2 zlaťáky.') : a.text;
     const c = el('div', 'acard');
     c.dataset.ability = aid;
