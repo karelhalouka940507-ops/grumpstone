@@ -1380,3 +1380,25 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 @media (max-width:900px){
   #side{padding-bottom:68px}
 }
+
+/* v78: kolečko Orské hrozby se plynule točí (ukazatel na mapě i velké ukazatele) */
+.orc-shield-ic{animation:orcThreatSpin 6s linear infinite;transform-origin:50% 50%;will-change:transform}
+@keyframes orcThreatSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){ .orc-shield-ic{animation:none} }
+
+/* v78: nová úvodní obrazovka – medailon GRUMPSTONE + 3 dřevěná tlačítka v obrázku, skutečná tlačítka průhledně nad nimi */
+#screen-title{overflow:auto}
+.title-art{position:relative;width:min(100%,560px,calc((100dvh - 70px) * 1086 / 1448));margin:0 auto;container-type:inline-size}
+.title-art .title-img{display:block;width:100%;max-width:none;height:auto;border-radius:10px;box-shadow:0 0 0 2px #3a2a12,0 12px 40px #000;animation:none}
+.title-art .title-buttons{position:absolute;inset:0;margin:0;display:block}
+.title-art .title-buttons .btn{position:absolute;left:22.2%;width:55.6%;margin:0;min-width:0!important;min-height:0;padding:0;border:0;border-radius:9%/22%;background:transparent!important;box-shadow:none!important;color:transparent!important;font-size:0;text-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:filter .15s,box-shadow .15s}
+.title-art #btn-start{top:64.9%;height:7.9%}
+.title-art #btn-tutorial{top:76.0%;height:7.6%}
+.title-art #btn-continue{top:86.6%;height:7.4%}
+.title-art .title-buttons .btn:hover,.title-art .title-buttons .btn:focus-visible{filter:brightness(1.35) saturate(1.15);box-shadow:0 0 0 2px rgba(240,200,110,.75),0 0 18px 4px rgba(240,190,90,.45)!important;outline:none}
+.title-art .title-buttons .btn:active{filter:brightness(.85)}
+.title-cont-mask{display:none;position:absolute;left:22.2%;width:55.6%;top:86.6%;height:7.4%;border-radius:9%/22%;background:rgba(8,6,4,.66);filter:grayscale(1);pointer-events:none}
+.title-art:has(#btn-continue.hidden) .title-cont-mask{display:block}
+.title-extra{margin-top:10px;gap:8px}
+.title-extra:not(:has(.btn:not(.hidden))){display:none}
+#screen-title .title-note{margin-top:8px}

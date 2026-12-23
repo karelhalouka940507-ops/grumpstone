@@ -4,7 +4,7 @@
 
 // ---------- ASSETY (při sestavení jednosouborové verze se nahradí base64) ----------
 const ASSETS = {
-  title: 'assets/title.jpg', map: 'assets/map.jpg', map_frozen: 'assets/map_frozen.jpg',
+  title: 'assets/title.jpg', title_menu: 'assets/menu/title_menu_v78.webp', /* v78 nová úvodní obrazovka */ map: 'assets/map.jpg', map_frozen: 'assets/map_frozen.jpg',
   krcma: 'assets/t_krcma.jpg', gilda: 'assets/t_gilda.webp', kasarna: 'assets/kasarna/kasarna_banner.webp', pomluvy: 'assets/t_pomluvy.jpg', zabrat: 'assets/t_zabrat.jpg', uhranuti: 'assets/t_uhranuti.jpg', kovarna: 'assets/t_kovarna.jpg', trziste: 'assets/t_trziste.jpg',
   ex_chram: 'assets/explore/explore_chram.webp',
   ex_dul_les: 'assets/explore/explore_dul_les.webp',
@@ -17,6 +17,9 @@ const ASSETS = {
   ex_sopka: 'assets/explore/explore_sopka.webp',
   ex_obecne: 'assets/explore/explore_obecne.webp',
   ex_cloud: 'assets/explore/explore_cloud.webp',
+  // v78: nová obrázková tlačítka akcí lokací (všech 7; Zbrojmistr jen mimo Oblačné město)
+  act_cech: 'assets/actions/act_cech.webp', act_svatyne: 'assets/actions/act_svatyne.webp', act_herna: 'assets/actions/act_herna.webp', act_vestkyne: 'assets/actions/act_vestkyne.webp',
+  act_zbrojmistr: 'assets/actions/act_zbrojmistr.webp', act_spolecensky: 'assets/actions/act_spolecensky.webp', act_knihovna: 'assets/actions/act_knihovna.webp',
   arena: 'assets/t_arena.jpg', zpoved: 'assets/t_zpoved.jpg', mucirna: 'assets/t_mucirna.jpg',
   knihovna: 'assets/t_knihovna.jpg', alchymista: 'assets/t_alchymista.jpg',
   prace2: 'assets/t_prace2.jpg', sutiny: 'assets/events/popel_trosky.jpg', pulec: 'assets/events/pulec_t.jpg', prace3: 'assets/t_prace3.jpg', mount: 'assets/t_mount.jpg',
@@ -472,7 +475,7 @@ const ABILITIES = {
     apply: p => { p.karma -= 1; const b = pick(BOSSES); const w = pick(PLACES.filter(x => !isSettlement(x)));
       p.intel.push(`${b} – ${w.name}`);
       return { log: `týral v mučírně vězně (−1 karma → ${p.karma}) a zjistil: ${b} se skrývá u místa ${w.name}`, html: `⛓️ Vězeň pod „přesvědčováním“ promluvil: <b>${b}</b> se prý skrývá u místa <b>${w.name}</b>.<br><b>−1 karma</b> (teď ${p.karma}).` }; } },
-  knihovna: { name: 'Knihovna', img: 'knihovna', text: 'Trénink Inteligence: 3Z → +1 Inteligence.',
+  knihovna: { name: 'Knihovna', img: 'act_knihovna', /* v78 */ text: 'Trénink Inteligence: 3Z → +1 Inteligence.',
     classLock: p => trainLock(p, 'int'),
     req: p => p.gold < px(3) ? `Potřebuješ ${px(3)} zlaťáky.` : null,
     apply: p => { const c = px(3); p.gold -= c; p.train.int++; markTrain(p, 'int'); return { log: `studoval v knihovně (−${c}Z, +1 Inteligence)`, html: '📖 Noc nad svitky. <b>+1 Inteligence</b> (trénink).' }; } },
@@ -487,13 +490,13 @@ const ABILITIES = {
     req: p => isMole(p) ? 'Krtek nejezdí, krtek kope.' : isNatural(p) ? 'Je sám svým mountem.' : hasMount(p) ? `Mounta už máš (${MOUNTS[mountOf(p)].n}).` : (p.level < 3 || p.gp < 2 || p.gold < px(MOUNT_PRICE)) ? `Mount až od levelu 3 (a 2 Grumpstone body, ${px(MOUNT_PRICE)}Z).` : null,
     apply: (p, l, o) => { const m = MOUNTS[o] ? o : 'horse'; const c = px(MOUNT_PRICE); p.gold -= c; p.mount = m; p.horse = true;
       return { log: `koupil mounta: ${MOUNTS[m].n} (−${c}Z)`, html: `<div class="mount-got"><img src="${MOUNTS[m].tok}" alt=""><div>Máš vlastního mounta: <b>${MOUNTS[m].n}</b>!<br><small>Každý tah můžeš ujít 2 lokace + 1 krok navíc. Z těch 3 lokací vyhodnotíš nejvýš 2 akce – druhou klidně až na konci 3. pochodu.</small></div></div>` }; } },
-  zbrojmistr: { name: 'Zbrojmistr', icon: '⚔️', text: 'Trénink Boje a Obrany: 3Z → +1. Tankové trénují Obranu, assassini, lovec a Finn Boj, Chadimpetro Boj i Obranu. Jen +1 vlastnost za level (jeden placený trénink v levelu).', cityOnly: true,
+  zbrojmistr: { name: 'Zbrojmistr', img: 'act_zbrojmistr', icon: '⚔️', /* v78 */ text: 'Trénink Boje a Obrany: 3Z → +1. Tankové trénují Obranu, assassini, lovec a Finn Boj, Chadimpetro Boj i Obranu. Jen +1 vlastnost za level (jeden placený trénink v levelu).', cityOnly: true,
     options: [{ id: 'boj', label: 'Boj' }, { id: 'obr', label: 'Obrana' }],
     classLock: p => (trainLock(p, 'boj') && trainLock(p, 'obr')) ? (isMain(p, 'obr') ? trainLock(p, 'obr') : trainLock(p, 'boj')) : null,
     optLock: (p, o) => trainLock(p, o),
     req: (p, l, o) => !o ? 'Vyber, co budeš trénovat.' : (trainLock(p, o) || (p.gold < px(3) ? `Potřebuješ ${px(3)} zlaťáky.` : null)),
     apply: (p, l, o) => { const c = px(3); p.gold -= c; p.train[o] = (p.train[o] || 0) + 1; markTrain(p, o); const n = STAT_NAME[o]; return { log: `trénoval u zbrojmistra (−${c}Z, +1 ${n})`, html: `🛡️ Pot a modřiny: <b>+1 ${n}</b> (trénink).` }; } },
-  spolecensky: { name: 'Společenská událost', icon: '🎭', text: 'Ples, hostina, salón: 3Z → +1 Charisma.', cityOnly: true,
+  spolecensky: { name: 'Společenská událost', img: 'act_spolecensky', icon: '🎭', /* v78 */ text: 'Ples, hostina, salón: 3Z → +1 Charisma.', cityOnly: true,
     classLock: p => trainLock(p, 'cha'),
     req: p => p.gold < px(3) ? `Potřebuješ ${px(3)} zlaťáky.` : null,
     apply: p => { const c = px(3); p.gold -= c; p.train.cha++; markTrain(p, 'cha'); return { log: `zazářil na společenské události (−${c}Z, +1 Charisma)`, html: '🥂 Tanec, víno a drby. <b>+1 Charisma</b> (trénink).' }; } },
@@ -501,7 +504,7 @@ const ABILITIES = {
   lecitel: { name: 'Léčitel', icon: '🌿', text: 'Bylinky a obvazy za 1Z: +4 životy.',
     req: p => p.hp >= MAX_HP ? 'Máš plné životy.' : (p.gold < px(1) ? `Potřebuješ ${px(1)} zlaťák(y).` : null),
     apply: p => { p.gold -= px(1); const b = p.hp; p.hp = Math.min(MAX_HP, p.hp + 4); return { log: `se nechal ošetřit u léčitele (−1Z, +${p.hp - b} životů)`, html: `🌿 Léčitel ti převázal rány. Životy ${b} → <b>${p.hp}</b>.` }; } },
-  svatyne: { name: 'Svatyně', icon: '🗿', text: 'Obětuj 1Z: požehnání = +1 k příštímu hodu v NPC úkolu.',
+  svatyne: { name: 'Svatyně', img: 'act_svatyne', icon: '🗿', /* v78 */ text: 'Obětuj 1Z: požehnání = +1 k příštímu hodu v NPC úkolu.',
     req: p => p.blessing ? 'Požehnání už máš.' : (p.gold < px(1) ? `Potřebuješ ${px(1)} zlaťák(y).` : null),
     apply: p => { p.gold -= px(1); p.blessing = true; return { log: 'obětoval ve svatyni (−1Z, požehnání +1 k hodu)', html: '🗿 Kadidlo stoupá k nebi. <b>Požehnání:</b> příští hod kostkou v NPC úkolu máš <b>+1</b>.' }; } },
   egg: { name: 'Bratrovo vajíčko', icon: '🥚', text: `Zahrab vajíčko mimo město a vesnici (do ${EGG_EVERY} kol od vyzvednutí) a po ${EGG_EVERY} kolech se pro něj vrať a vyhrab ho. Po lhůtě −${EGG_PEN} k útoku proti bossům i hráčům, dokud to nesplníš.`,
@@ -546,19 +549,19 @@ const ABILITIES = {
       if (!q || r <= 3) return { log: `pomlouval v krčmě ${q ? q.name : ''}, ale nikdo mu nevěřil (hod ${r}, −${c}Z)`, html: `🗣️ Hod: <span class="dice">${r}</span> Drbani se jen smáli – <b>pomluva se neuchytila</b>. (−${c} 🪙)` };
       S.evq = { k: 'rumor', pi: S.cur, loc: l.id, t: ti };
       return { log: `pomlouval v krčmě ${q.name} – drbani to žerou (hod ${r}, −${c}Z)`, html: `🗣️ Hod: <span class="dice">${r}</span> <b>Drbani to žerou!</b> Vyber, co se o hrdinovi ${q.name} bude povídat. (−${c} 🪙)` }; } },
-  herna: { name: 'Herna', icon: '🎲', text: 'Vsaď 2Z: padne-li 5 nebo 6, vyhraješ 5Z.', dice: true,
+  herna: { name: 'Herna', img: 'act_herna', icon: '🎲', /* v78 */ text: 'Vsaď 2Z: padne-li 5 nebo 6, vyhraješ 5Z.', dice: true,
     classLock: p => isMole(p) ? 'Ke kostkám Chadimpetra nepustí – posledně je očichal a snědl, protože voněly jako hrášek.' : null,
     req: p => p.gold < 2 ? 'Potřebuješ 2 zlaťáky na sázku.' : null,
     dieLabel: p => (isCheat(p) ? 'Sázka 2Z – potřebuješ 5 nebo 6 · 🃏 podvádíš: +1 k hodu' : 'Sázka 2Z – potřebuješ 5 nebo 6') + (diceMul() > 1 ? ' · 🍀 Šťastná kostka: výhra ×2' : ''),
     resolve: (p, l, o, r) => { if (isCheat(p)) return cheatDice(p, r); p.gold -= 2; if (r >= 5) { const W = 5 * diceMul(); p.gold += W; return { log: `vyhrál v herně (hod ${r}, +${W - 2}Z čistého${diceMul() > 1 ? ', Šťastná kostka ×2' : ''})`, html: `🎲 Hod: <span class="dice">${r}</span> Výhra! <b>+${W} zlaťáků</b> (sázka 2Z).${diceMul() > 1 ? LUCKY_TXT : ''}` }; }
       return { log: `prohrál v herně (hod ${r}, −2Z)`, html: `🎲 Hod: <span class="dice">${r}</span> Kostky tě nemají rády. <b>−2 zlaťáky</b>.` }; } },
-  vestkyne: { name: 'Věštkyně', icon: '🔮', text: 'Nahlédni na příští NPC kartu (1Z), nebo ji odlož pod balíček (2Z).',
+  vestkyne: { name: 'Věštkyně', img: 'act_vestkyne', icon: '🔮', /* v78 */ text: 'Nahlédni na příští NPC kartu (1Z), nebo ji odlož pod balíček (2Z).',
     options: [{ id: 'look', label: 'Nahlédnout 1Z' }, { id: 'change', label: 'Změnit osud 2Z' }],
     req: (p, l, o) => !o ? 'Vyber: nahlédnout, nebo změnit osud.' : (p.gold < px(o === 'look' ? 1 : 2) ? `Potřebuješ ${px(o === 'look' ? 1 : 2)} zlaťáky.` : null),
     apply: (p, l, o) => { ensureDeck(); const top = NPC_BY_ID[S.npcDeck[S.npcDeck.length - 1]];
       if (o === 'look') { p.gold -= px(1); return { log: 'nahlédl u věštkyně do osudu (−1Z)', html: `🔮 V křišťálové kouli se zjevuje: <b>${top.name}</b>${top.title ? ' – ' + top.title : ''}${top.is_boss ? ' <b style="color:#a21">(BOSS!)</b>' : ''}.` }; }
       p.gold -= px(2); S.npcDeck.unshift(S.npcDeck.pop()); return { log: 'změnil u věštkyně osud (−2Z, vrchní NPC karta pod balíček)', html: `🔮 Věštkyně zamíchala osudem: <b>${top.name}</b> zmizel(a) až na dno balíčku.` }; } },
-  cech: { name: 'Cech dobrodruhů', icon: '📜', text: 'Vezmi zakázku: doruč zásilku do jiného sídla (odměna při doručení 2Z a 2 zkušenosti).',
+  cech: { name: 'Cech dobrodruhů', img: 'act_cech', icon: '📜', /* v78 */ text: 'Vezmi zakázku: doruč zásilku do jiného sídla (odměna při doručení 2Z a 2 zkušenosti).',
     req: p => (p.quests || []).length >= 3 ? 'Máš už 3 rozpracované úkoly.' : null,
     apply: (p, l) => { const q = makeQuest(p, ['city', 'village'], 'Doruč cechovní zásilku', 'Cech dobrodruhů', { g: 2, xp: 2, gp: 0 });
       return { log: `přijal cechovní zakázku: ${q.goal} → ${BY_ID[q.target].name}`, html: `📜 Cechmistr ti podává zapečetěný balík: <b>doruč ho do ${BY_ID[q.target].name}</b> (${q.dist} ${q.dist === 1 ? 'pochod' : q.dist < 5 ? 'pochody' : 'pochodů'}). Odměna při doručení: 3Z a 2 zkušenosti.` }; } },
@@ -2290,7 +2293,7 @@ function openModeRules(mode) {
 })();
 
 function initTitle() {
-  $('title-img').src = ASSETS.title;
+  $('title-img').src = ASSETS.title_menu; // v78 nová úvodní obrazovka (ASSETS.title zůstává pro pozadí vítězství)
   $('btn-continue').classList.toggle('hidden', !loadSave());
   $('btn-start').onclick = () => { initSetup(); show('screen-setup'); }; // v71: video přesunuto pod kulatá tlačítka pravidel v menu
   $('btn-continue').onclick = () => { S = loadSave(); if (S) startGame(); };
@@ -7203,7 +7206,7 @@ const CL_QN = { A: 'Bojový úkol', B: 'Charismatický úkol', C: 'Inteligentní
 const CL_KIND = { A: 'boj', B: 'charisma', C: 'magie' };
 const CL_NO_SEARCH = new Set(['tracks']); // v52c Prozkoumat jako v klasice, jen bez stop bossů (bossové zatím nejsou)
 Object.assign(ASSETS, { cl_map: 'assets/cloud/map.webp', cl_zbrojmistr: 'assets/cloud/act_zbrojmistr.webp', cl_knihovna: 'assets/cloud/act_knihovna.webp', cl_spolecensky: 'assets/cloud/act_spolecenska.webp', cl_lazne: 'assets/cloud/act_lazne.webp', cl_mount: 'assets/cloud/act_mount.webp' });
-const CL_AIMG = { zbrojmistr: 'cl_zbrojmistr', clshop: 'cl_zbrojmistr', knihovna: 'cl_knihovna', spolecensky: 'cl_spolecensky', lazne: 'cl_lazne', krcma: 'cl_lazne', mount: 'cl_mount' };
+const CL_AIMG = { zbrojmistr: 'cl_zbrojmistr', clshop: 'cl_zbrojmistr', /* v78: knihovna + spolecensky → nové act_* obrázky */ lazne: 'cl_lazne', krcma: 'cl_lazne', mount: 'cl_mount' };
 // NPC karty Oblačného města ve formátu klasických NPC karet: 6 voleb = cesta A/B/C (Boj / Charisma / Magie) × Dobrá / Zlá karma (texty doslova)
 const CL_NPC_CARDS = CL_NPC.map(c => { const ch = {};
   if (c.q3) {
