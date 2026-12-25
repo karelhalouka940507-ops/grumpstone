@@ -1402,3 +1402,20 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 .title-extra{margin-top:10px;gap:8px}
 .title-extra:not(:has(.btn:not(.hidden))){display:none}
 #screen-title .title-note{margin-top:8px}
+
+/* v79 Asynchronní hra na dálku + upozornění */
+.net-notify-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#efe0b8;border:2px solid var(--gold-dark);border-radius:10px;padding:7px 11px;margin:8px 0;font-size:14px;color:#3d2409}
+.net-notify-strip.on{background:#e3f1d8;border-color:#4e8a36}
+.nb-btn{padding:2px 8px!important;font-size:13px!important;min-height:26px;line-height:1.2}
+.notify-sheet{max-width:460px}
+.notify-lead{font-size:14px;line-height:1.45;margin:4px 0 10px;color:#3d2409}
+.notify-toggle-row{display:flex;justify-content:center;margin:6px 0 10px}
+.notify-steps li{margin-bottom:10px}
+.notify-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.notify-links a{text-decoration:none}
+.notify-topic-row{display:flex;gap:6px;margin-top:6px}
+.notify-topic-row input{flex:1;min-width:0;font-family:monospace;font-size:13px;padding:5px 8px;border-radius:6px;border:1px solid var(--gold-dark);background:#fff9ea;color:#2b1a07}
+.notify-msg{font-size:13px;margin-top:6px;min-height:18px;color:#3d2409;font-weight:bold}
+.notify-note{font-size:12.5px;color:#5a3a0e;background:#f7ebd0;border-radius:8px;padding:7px 10px;margin:8px 0}
+.notify-srv{font-size:12.5px;color:#5a3a0e;margin-top:6px}
+.notify-srv code{background:#f7ebd0;padding:1px 5px;border-radius:4px;font-size:12px}

@@ -1523,6 +1523,7 @@ function tradePropose(partner, dir, item, offer) {
   if (!it || !ownedBy(seller).includes(item) || offer > TRADE_MULT * it.price || offer > buyer.gold || !hasRoom(buyer, item)) { toast('Nabídka neplatí.'); return; }
   S.trade = { from: S.cur, partner, dir, item, offer }; save();
   if (isAI(seller)) return tradeAnswer(offer >= it.price);
+  if (S && S.online && (!isGuest() || netAsyncLocal())) { netCloudSave('trade').then(() => netPushTrade()); }
   if (!$('trade').classList.contains('hidden') || !NET.role) { $('trade').classList.remove('hidden'); renderTrade(); }
 }
 function tradeAnswer(yes) {
@@ -1533,7 +1534,7 @@ function tradeAnswer(yes) {
   if (buyer.gold < T.offer || !ownedBy(seller).includes(T.item) || T.offer > TRADE_MULT * it.price || !hasRoom(buyer, T.item)) { toast('Obchod už neplatí.'); save(); if (TR) renderTrade(); return; }
   removeItem(seller, T.item); giveItem(buyer, T.item); buyer.gold -= T.offer; seller.gold += T.offer;
   addLog(`🤝 ${seller.name} prodal „${it.name}“ hráči ${buyer.name} za ${T.offer}Z.`);
-  renderAll(); save(); $('trade').classList.add('hidden'); toast(`Obchod uzavřen: ${it.name} → ${buyer.name}`);
+  renderAll(); save(); if (S && S.online && (!isGuest() || netAsyncLocal())) netCloudSave('trade-ans'); $('trade').classList.add('hidden'); toast(`Obchod uzavřen: ${it.name} → ${buyer.name}`);
 }
 function openTrade() {
   if (S.charm) { toast('Uhraněný hrdina obchodovat nemůže.'); return; }
@@ -2192,7 +2193,14 @@ const $ = id => document.getElementById(id);
 const el = (t, cls, html) => { const e = document.createElement(t); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const cur = () => S.players[S.cur];
 
-function save() { if (NET.role === 'guest') return; try { localStorage.setItem('grumpstone_save', JSON.stringify(S)); } catch (e) {} if (NET.role === 'host') netBroadcast(); }
+function save() {
+  if (S && S.online && S.online.code && (NET.role === 'host' || netAsyncLocal())) {
+    try { localStorage.setItem('grumpstone_async_' + S.online.code, JSON.stringify(S)); } catch (e) {}
+  }
+  if (NET.role === 'guest') return;
+  try { localStorage.setItem('grumpstone_save', JSON.stringify(S)); } catch (e) {}
+  if (NET.role === 'host') netBroadcast();
+}
 function loadSave() { try { const s = JSON.parse(localStorage.getItem('grumpstone_save')); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
 
 // ---------- OBRAZOVKY ----------
@@ -2297,11 +2305,23 @@ function initTitle() {
   $('btn-continue').classList.toggle('hidden', !loadSave());
   $('btn-start').onclick = () => { initSetup(); show('screen-setup'); }; // v71: video přesunuto pod kulatá tlačítka pravidel v menu
   $('btn-continue').onclick = () => { S = loadSave(); if (S) startGame(); };
-  const gs = netLoadGuest(), rj = $('btn-rejoin');
-  if (rj) { rj.classList.toggle('hidden', !(gs && gs.code && gs.token)); if (gs) rj.textContent = `🌐 Zpět do online hry ${gs.code}`;
-    rj.onclick = () => { initSetup(); setGameMode('online'); show('screen-setup'); setup.players = []; netJoin(gs.code, gs.name); }; }
+  const gs = netLoadGuest(), hs = netLoadHost(), sv = loadSave(), rj = $('btn-rejoin');
+  const hostCode = (sv && sv.online && sv.online.code) || (hs && hs.code) || '';
+  if (rj) {
+    const canGuest = !!(gs && gs.code && gs.token);
+    const canHost = !canGuest && !!hostCode;
+    rj.classList.toggle('hidden', !(canGuest || canHost));
+    if (canGuest) {
+      rj.textContent = `🌐 Zpět do online hry ${gs.code}`;
+      rj.onclick = () => { initSetup(); setGameMode('online'); show('screen-setup'); setup.players = []; netJoin(gs.code, gs.name); };
+    } else if (canHost) {
+      rj.textContent = `🌐 Zpět do online hry ${hostCode}`;
+      rj.onclick = () => netHostResume(hostCode);
+    }
+  }
   const rq = netNorm(netQuery().get('room') || ''); if (rq && !NET.role && !initTitle.done) { initTitle.done = true;
-    if (gs && gs.code === rq && gs.token) rj.onclick(); // stejný odkaz po obnovení stránky → rovnou zpět na své místo
+    if (gs && gs.code === rq && gs.token) { initSetup(); setGameMode('online'); show('screen-setup'); setup.players = []; netJoin(gs.code, gs.name); }
+    else if (hostCode === rq) { netHostResume(rq); }
     else { initSetup(); setGameMode('online'); show('screen-setup'); } }
 }
 
@@ -3379,6 +3399,7 @@ function finaleRoll(v) {
 }
 function declareWinner(p, note) {
   S.over = S.over || { winner: S.players.indexOf(p), round: S.round, note }; save(); renderAll(); showVictory();
+  if (S && S.online && (!isGuest() || netAsyncLocal())) netTurnHandoff(p, 'over');
 }
 function showVictory() { if (window.Juice) Juice.play('victory');
 
@@ -4093,6 +4114,7 @@ function bedTurn() { // v31 Zalezli do peřin: tah v posteli = 2 NPC příběhy,
   renderAll(); save(); if (!isAI(p)) setTimeout(() => { if (S.npc && S.bedTurn) openNpc(); }, 60);
 }
 function advanceTurn() {
+  const _prevP = S && S.players ? S.players[S.cur] : null;
   S.cur++;
   if (S.cur >= S.players.length) { S.cur = 0; const prev = S.event; S.round++; S.players.forEach((q, qi) => { if (q.wolfLoc && (q.wolfRound || 0) < S.round) { const fn = BY_ID[q.wolfLoc] ? BY_ID[q.wolfLoc].name : '?'; q.wolfLoc = null; q.wolfBoss = null; q.wolfFrom = null; q.wolfRound = null; if (window.Juice && Juice._wolfAt) delete Juice._wolfAt[qi]; addLog(`🐺 Věrný vlk se vrátil z lokace ${fn} zpět k ${q.name} (${BY_ID[q.loc] ? BY_ID[q.loc].name : '?'}).`); } }); if (S.claims) { (S.claims || []).filter(c => c.to === S.round - 1).forEach(c => addLog(`🚩 ${S.players[c.by].name}: zabrání území ${BY_ID[c.loc].name} skončilo – lokace se vrací do běžného režimu.`)); S.claims = S.claims.filter(c => S.round <= c.to); } eventRoundEnd(prev); gulRoundEnd(S.round - 1); wheelRoundStart(); bossRoundStart(); drawEvent(); clRoundIncome(); }
   S.steps = 0; S.usedN = 0; S.noMount = false; S.acted = false; S.hitched = false; S.canUse = false; S.lock = 'start'; lastResult = null;
@@ -4112,6 +4134,10 @@ function advanceTurn() {
   renderAll(); save();
   toast(isDayFor(cur()) ? `Na tahu: ${cur().name} · ${DAY_NOTE}` : `Na tahu: ${isAI(cur()) ? '🤖 ' : ''}${cur().name}`);
   setTimeout(centerOnActive, 80);
+  if (S && S.online && (!isGuest() || netAsyncLocal()) && (!isAI(cur()) || S.over)) {
+    netTurnHandoff(_prevP, 'turn');
+    if (netAsyncLocal()) netSync();
+  }
   aiKick();
 }
 // ---------- v38 ZMRZLEJ KRAJ, ZMRZLEJ MRAV! – kooperativní herní mód (Kája pt1277u) ----------
@@ -5729,7 +5755,7 @@ function aiStep() {
   endTurn(); return 'endturn';
 }
 async function aiRun() {
-  if (NET.role === 'guest') return;
+  if (isGuest() && !netAsyncLocal()) return;
   if (aiBusy || !aiTurnNow()) return;
   aiBusy = true; const gen = aiGen; document.body.classList.add('ai-turn'); aiBar();
   try {
@@ -5762,7 +5788,7 @@ function aiForce() { // pojistka proti zaseknutí: dotáhni tah do konce
   $('npc').classList.add('hidden'); S.npc = null; passTurn();
 }
 function aiKick(ms) {
-  if (NET.role === 'guest') return;
+  if (isGuest() && !netAsyncLocal()) return;
   clearTimeout(aiTimer);
   if (!aiTurnNow()) { document.body.classList.remove('ai-turn'); aiBar(); return; }
   document.body.classList.add('ai-turn'); aiBar();
@@ -5788,10 +5814,12 @@ function aiSetSpeed(ms) { aiDelay = ms; try { localStorage.setItem('grumpstone_a
 const NET_SITE = 'https://karelhalouka940507-ops.github.io/grumpstone/';
 const NET_PREFIX = 'grumpstone-kh-', NET_PROTO = 1;
 const NET = { role: null, peer: null, code: null, mySeat: 0, conns: {}, seatOf: new Map(), tokens: {}, hostConn: null, applying: false, bcastT: null, lobby: false,
-  status: '', ui: {}, onList: [], left: false, turnFetched: null, retry: 0, name: '' };
+  status: '', ui: {}, onList: [], left: false, turnFetched: null, retry: 0, name: '', notifyMap: {}, asyncReady: false, pollT: null, cloudBusy: false, cloudStatus: '' };
 const isGuest = () => NET.role === 'guest';
 const isHostNet = () => NET.role === 'host';
 const netInGame = () => !!(S && S.online && !NET.lobby);
+const netHostLive = () => isGuest() && !!(NET.hostConn && NET.hostConn.open);
+const netAsyncLocal = () => isGuest() && netInGame() && !netHostLive();
 const myTurnNet = () => !NET.role || !S || !S.players || ctrlIdx() === NET.mySeat; // v32: při uhranutí ovládá mág
 function netQuery() { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } }
 function netIce() {
@@ -5821,8 +5849,8 @@ function netLoadHost() { try { return JSON.parse(localStorage.getItem('grumpston
 function netSaveGuest(o) { try { localStorage.setItem('grumpstone_net', JSON.stringify(o)); } catch (e) {} }
 function netLoadGuest() { try { return JSON.parse(localStorage.getItem('grumpstone_net') || 'null'); } catch (e) { return null; } }
 function netLeave() {
-  NET.left = true; clearTimeout(NET.retryT); clearTimeout(NET.relayT); clearTimeout(NET.failT); netRelayStop(); netWakeLock(false);
-  Object.assign(NET, { welcomed: false, welcomedVia: null, via: null, relayOpen: false, p2pOpen: false });
+  NET.left = true; clearTimeout(NET.retryT); clearTimeout(NET.relayT); clearTimeout(NET.failT); netStopPoll(); netRelayStop(); netWakeLock(false);
+  Object.assign(NET, { welcomed: false, welcomedVia: null, via: null, relayOpen: false, p2pOpen: false, asyncReady: false, cloudStatus: '', notifyMap: {} });
   try { if (NET.peer) NET.peer.destroy(); } catch (e) {}
   Object.assign(NET, { role: null, peer: null, conns: {}, seatOf: new Map(), hostConn: null, lobby: false, status: '', onList: [] });
   document.body.classList.remove('not-mine', 'net-on'); const b = $('net-bar'); if (b) b.classList.add('hidden');
@@ -5833,7 +5861,9 @@ async function netHost(resume) {
   const saved = netLoadHost();
   NET.role = 'host'; NET.mySeat = 0; NET.gids = {}; NET.code = typeof resume === 'string' ? resume : (resume && saved ? saved.code : netNewCode());
   NET.tokens = resume && saved && saved.code === NET.code ? (saved.tokens || {}) : {};
+  NET.notifyMap = {}; const _nt = netMyNotifyTopic(); if (_nt) NET.notifyMap[0] = _nt;
   document.body.classList.add('net-on');
+  if (typeof resume === 'string') { netStartPoll(); netCloudCheck(true); }
   let tries = 0; netWakeLock(true);
   netRelayHost(); // záložní spojení přes server běží vždy souběžně
   const open = () => {
@@ -5872,6 +5902,13 @@ function netHostMsg(c, m) {
   if (m.t === 'hello') return netHostHello(c, m);
   const seat = NET.seatOf.get(c); if (seat == null) return;
   if (m.t === 'seat') return netLobbySeat(seat, m);
+  if (m.t === 'notify') {
+    const t = typeof m.topic === 'string' && /^grumpstone-u-[a-z0-9]{8,32}$/.test(m.topic) ? m.topic : '';
+    if (t) NET.notifyMap[seat] = t; else delete NET.notifyMap[seat];
+    if (S && S.online) { S.online.notify = S.online.notify || {}; if (t) S.online.notify[seat] = t; else delete S.online.notify[seat]; save(); netCloudSave('notify'); }
+    if (netInGame()) netBroadcast(); else netLobbyBroadcast();
+    return;
+  }
   if (m.t === 'act') return netApply(seat, String(m.a), Array.isArray(m.args) ? m.args : []);
 }
 function netHostHello(c, m) {
@@ -5883,6 +5920,7 @@ function netHostHello(c, m) {
     if (seat == null || !S.players[seat]) return netSend(c, { t: 'reject', msg: 'Hra už běží – připojit se může jen hráč, který v ní sedí (ze stejného zařízení).' });
     netBind(c, seat); const p = S.players[seat];
     if (p.aiTakeover) { p.ai = false; p.aiTakeover = false; }
+    if (typeof m.notify === 'string' && /^grumpstone-u-[a-z0-9]{8,32}$/.test(m.notify)) { S.online.notify = S.online.notify || {}; S.online.notify[seat] = m.notify; NET.notifyMap[seat] = m.notify; }
     addLog(`🌐 ${p.name} je zase online.`);
     netSend(c, { t: 'welcome', seat, token: m.token, code: NET.code, started: true }); renderAll(); netBroadcast(true); return;
   }
@@ -5896,11 +5934,12 @@ function netHostHello(c, m) {
     const i = setup.players.length - 1; NET.tokens[i] = netToken(); netBind(c, i);
   }
   const i = NET.seatOf.get(c); if (m.gid) NET.gids[String(m.gid)] = i;
+  if (typeof m.notify === 'string' && /^grumpstone-u-[a-z0-9]{8,32}$/.test(m.notify)) NET.notifyMap[i] = m.notify; else if (m.notify === '') delete NET.notifyMap[i];
   netSend(c, { t: 'welcome', seat: i, token: NET.tokens[i], code: NET.code, started: false });
   netSaveHost(); netLobbyBroadcast();
 }
 function netLobbyData() {
-  return { code: NET.code, diff: setup.diff || 'normal', gmode: setup.gmode || 'classic', froll: setup.froll || null, seats: setup.players.map((p, i) => ({ name: p.name, hero: p.hero, color: p.color, team: p.team || null, ai: !!p.ai, kind: i === 0 ? 'host' : p.ai ? 'ai' : 'guest', on: i === 0 || !!p.ai || !!NET.conns[i] })) };
+  return { code: NET.code, diff: setup.diff || 'normal', gmode: setup.gmode || 'classic', froll: setup.froll || null, seats: setup.players.map((p, i) => ({ name: p.name, hero: p.hero, color: p.color, team: p.team || null, ai: !!p.ai, kind: i === 0 ? 'host' : p.ai ? 'ai' : 'guest', on: i === 0 || !!p.ai || !!NET.conns[i], notify: !!(NET.notifyMap && NET.notifyMap[i]) })) };
 }
 function netLobbyBroadcast() { const d = netLobbyData(); Object.entries(NET.conns).forEach(([i, c]) => netSend(c, { t: 'lobby', you: +i, lobby: d })); netRenderSetup(); }
 function netLobbySeat(seat, m) {
@@ -5929,10 +5968,12 @@ function netStart() {
   const why = setupStartWhy(); if (why) { toast(why); return; }
   if (!isHostNet() || setup.players.length < 2) { toast('Na online hru potřebuješ aspoň jednoho dalšího hráče (přítele nebo počítač).'); return; }
   NET.lobby = false;
-  newGame(); S.online = { code: NET.code, v: NET_PROTO };
+  newGame();
+  const _nt0 = netMyNotifyTopic(); if (_nt0) NET.notifyMap[0] = _nt0;
+  S.online = { code: NET.code, v: NET_PROTO, seq: 1, tokens: Object.assign({}, NET.tokens), notify: Object.assign({}, NET.notifyMap), by: 0, at: Date.now(), notifiedSeq: 0 };
   S.players.forEach((p, i) => { p.remote = i !== 0 && !setup.players[i].ai; });
   addLog(`🌐 Online hra ${NET.code}: ${S.players.map(p => p.name + (p.ai ? ' 🤖' : '')).join(', ')}.`, true);
-  netSaveHost(); startGame(); netBroadcast(true);
+  netSaveHost(); startGame(); netBroadcast(true); netStartPoll(); netCloudSave('start');
 }
 const NET_DICE = new Set(['rollPending', 'combatRoll', 'pvpRoll', 'npcRoll', 'combatReroll']);
 const NET_REAL = {};
@@ -5966,7 +6007,8 @@ async function netJoin(code, name) {
   netLeave(); NET.left = false; await netFetchTurn();
   NET.role = 'guest'; NET.code = code; NET.name = (name || '').trim().slice(0, 18); NET.retry = 0; NET.via = 'p2p'; document.body.classList.add('net-on');
   netStatus(`⏳ Připojuji se ke hře ${code}…`); netRenderSetup(); netWakeLock(true);
-  NET.failT = setTimeout(() => { if (isGuest() && !NET.welcomed) netStatus(`❌ Nepodařilo se spojit s hostitelem hry ${code}. Zkontroluj kód a ať má hostitel hru otevřenou na obrazovce (ne na pozadí). <button class="btn btn-gold btn-sm" id="net-retry">🔄 Zkusit znovu</button>`); }, 20000);
+  netCloudResume(code);
+  NET.failT = setTimeout(() => { if (isGuest() && !NET.welcomed && !NET.asyncReady) netStatus(`❌ Nepodařilo se spojit s hostitelem hry ${code}. Zkontroluj kód a ať má hostitel hru otevřenou na obrazovce (ne na pozadí). <button class="btn btn-gold btn-sm" id="net-retry">🔄 Zkusit znovu</button>`); }, 20000);
   if (typeof Peer === 'undefined' || netMode() === 'relay') return netRelayGuest();
   NET.relayT = setTimeout(() => { if (isGuest() && !NET.welcomed) netRelayGuest(); }, 6000); // přímé spojení se do 6 s neotevřelo → přes server
   const peer = new Peer(netPeerOpts()); NET.peer = peer;
@@ -5982,7 +6024,7 @@ function netConnect() {
   if (NET.peer.disconnected) { try { NET.peer.reconnect(); } catch (e) {} }
   const saved = netLoadGuest(), token = saved && saved.code === NET.code ? saved.token : null;
   const c = NET.peer.connect(netPeerId(NET.code), { reliable: true }); NET.hostConn = c;
-  c.on('open', () => { NET.retry = 0; c.send({ t: 'hello', name: NET.name || (saved && saved.name) || '', token, gid: NR.id, v: NET_PROTO }); });
+  c.on('open', () => { NET.retry = 0; c.send({ t: 'hello', name: NET.name || (saved && saved.name) || '', token, gid: NR.id, notify: netMyNotifyTopic(), v: NET_PROTO }); });
   c.on('data', m => { try { netGuestMsg(m); } catch (e) { console.error(e); } });
   c.on('close', () => { if (NET.hostConn !== c || !isGuest() || NET.left || NET.via === 'relay') return; NET.hostConn = null;
     netStatus('⚠️ Spojení s hostitelem přerušeno – připojuji znovu…'); clearTimeout(NET.retryT); NET.retryT = setTimeout(netConnect, 3000);
@@ -5997,14 +6039,18 @@ function netGuestMsg(m) {
   if (m.t === 'reject') { netStatus('❌ ' + m.msg); const keep = NET.code; netLeave(); NET.code = keep; netStatus('❌ ' + m.msg); netRenderSetup(); return; }
   if (m.t === 'deny') { toast('⏳ ' + m.msg); return; }
   if (m.t === 'lobby') { NET.mySeat = m.you; const L = m.lobby;
-    setup = { n: L.seats.length, mode: 'online', diff: L.diff, gmode: L.gmode || 'classic', froll: L.froll || null, players: L.seats.map(s => ({ name: s.name, hero: s.hero, color: s.color, team: s.team || null, ai: s.ai, kind: s.kind, on: s.on })) };
+    setup = { n: L.seats.length, mode: 'online', diff: L.diff, gmode: L.gmode || 'classic', froll: L.froll || null, players: L.seats.map(s => ({ name: s.name, hero: s.hero, color: s.color, team: s.team || null, ai: s.ai, kind: s.kind, on: s.on, notify: !!s.notify })) };
     setupTab = m.you; if (!$('screen-setup').classList.contains('active') && !(S && $('screen-game').classList.contains('active'))) show('screen-setup'); renderSetup(); return; }
   if (m.t === 'state') {
+    const incoming = JSON.parse(m.json);
+    if (S && S.online && incoming.online && S.online.code === incoming.online.code && (incoming.online.seq || 0) < (S.online.seq || 0)) return;
     const first = !S || !S.online || !$('screen-game').classList.contains('active');
     const prevLog = S && S.log ? S.log.slice() : [];
-    S = JSON.parse(m.json); sanitizeItems(); NET.ui = m.ui || {}; NET.onList = m.on || [];
+    S = incoming; sanitizeItems(); NET.ui = m.ui || {}; NET.onList = m.on || []; NET.asyncReady = true;
+    try { localStorage.setItem('grumpstone_async_' + NET.code, JSON.stringify(S)); } catch (e) {}
     if (window.Juice && !first) Juice.netLogs(prevLog, S.log);
     if (first) { panelLoc = null; startGame(); }
+    netStartPoll();
     netSync();
   }
 }
@@ -6052,11 +6098,15 @@ function netBar() {
   if (!on) { if (b) b.classList.add('hidden'); return; }
   if (!b) { b = el('div', 'net-bar'); b.id = 'net-bar'; document.body.appendChild(b); }
   const p = cur(), off = isHostNet() ? (p.remote && !NET.conns[S.cur]) : NET.onList[S.cur] === false;
-  const conn = isGuest() && (!NET.hostConn || !NET.hostConn.open);
+  const conn = isGuest() && (!NET.hostConn || !NET.hostConn.open) && !NET.asyncReady;
+  const asyncWait = !myTurnNet() && !S.over && !isAI(p);
+  const nOn = netNotifyOn();
   b.classList.remove('hidden'); b.classList.toggle('mine', myTurnNet()); b.classList.toggle('warn', conn);
-  b.innerHTML = `<span class="nb-code" title="Kód online hry">${isGuest() && NET.via === 'relay' ? '🛰' : '🌐'} ${NET.code || ''}</span>` +
-    (conn ? `<span>${NET.status || '⚠️ Připojuji…'}</span>` : S.over ? '<span>🏁 Hra skončila</span>' : myTurnNet() ? '<span class="nb-turn">🎲 <b>Jsi na tahu!</b></span>' :
-      isAI(p) ? `<span>🤖 Hraje počítač: <b>${p.name}</b></span>` : `<span>⏳ Čeká se na hráče <b>${p.name}</b>${off ? ' <i>(odpojen)</i>' : ''}</span>`);
+  b.innerHTML = `<span class="nb-code" title="Kód online hry">${netAsyncLocal() ? '☁️' : isGuest() && NET.via === 'relay' ? '🛰' : '🌐'} ${NET.code || ''}</span>` +
+    (conn ? `<span>${NET.status || '⚠️ Připojuji…'}</span>` : S.over ? '<span>🏁 Hra skončila</span>' : myTurnNet() ? `<span class="nb-turn">🎲 <b>Jsi na tahu!</b>${netAsyncLocal() ? ' <small>(tahová)</small>' : ''}</span>` :
+      isAI(p) ? `<span>🤖 Hraje počítač: <b>${p.name}</b></span>` : `<span>⏳ Čeká se na <b>${p.name}</b>${nOn ? ' <small>(přijde 🔔)</small>' : off ? ' <i>(mimo hru)</i>' : ''}</span>`) +
+    (asyncWait ? `<button class="btn btn-dark btn-sm nb-btn" id="net-check" title="Zkontrolovat, zda protihráč dohrál">${NET.cloudBusy ? '⏳' : '🔄'}</button>` : '') +
+    `<button class="btn btn-sm ${nOn ? 'btn-gold' : 'btn-dark'} nb-btn" id="net-notify-btn" title="Upozornění na mobil, když jsi na tahu">${nOn ? '🔔' : '🔕'}</button>`;
 }
 function netDecorate() {
   if (!NET.role || !S || !S.online) return;
@@ -6078,8 +6128,10 @@ function netSetupPanel(ab) {
     box.innerHTML = `<div class="net-cols"><div class="net-card"><h3>🏠 Založit hru</h3><p>Staneš se hostitelem: hra běží na tvém zařízení a přátelům pošleš kód nebo odkaz.</p><button class="btn btn-gold" id="net-host">🏠 Založit online hru</button></div>
       <div class="net-card"><h3>🔗 Připojit se</h3><label>Kód hry <input id="net-code" placeholder="GRUM-1234" maxlength="9" value="${roomQ || (saved && saved.code) || ''}"></label>
       <label>Tvoje jméno <input id="net-name" maxlength="18" value="${(saved && saved.name) || ''}" placeholder="Jméno"></label><button class="btn btn-gold" id="net-join">🔗 Připojit se ke hře</button></div></div>
+      ${netNotifyStripHtml()}
       <div id="net-status" class="net-status">${NET.status || ''}</div>`;
     ab.appendChild(box);
+    const nb0 = box.querySelector('#net-setup-notify'); if (nb0) nb0.onclick = () => openNotifyModal();
     box.querySelector('#net-host').onclick = () => { const me = setup.players[0]; me.ai = false; me.kind = 'host'; setup.players = [me]; setup.n = 1; setupTab = 0; netHost(false); renderSetup(); };
     box.querySelector('#net-join').onclick = () => { setup.players = []; netJoin(box.querySelector('#net-code').value, box.querySelector('#net-name').value); };
     return;
@@ -6087,11 +6139,13 @@ function netSetupPanel(ab) {
   const link = netLink(NET.code || '');
   box.innerHTML = `<div class="net-room"><div class="net-room-l">Kód hry</div><div class="net-room-code" id="net-room-code">${NET.code || '…'}</div>
     ${isHostNet() ? `<div class="net-link" id="net-link">${link}</div><div class="net-btns"><button class="btn btn-gold btn-sm" id="net-copy">📋 Kopírovat odkaz</button>${navigator.share ? '<button class="btn btn-dark btn-sm" id="net-share">📤 Sdílet</button>' : ''}</div>` : ''}</div>
+    ${netNotifyStripHtml()}
     <div id="net-status" class="net-status">${NET.status || ''}</div>
-    <div class="net-seats">${setup.players.map((p, i) => `<span class="net-seat ${p.ai ? 'ai' : ''}">${i === 0 ? '👑' : p.ai ? '🤖' : isHostNet() ? (NET.conns[i] ? (NET.conns[i].relay ? '🛰' : '🟢') : '🔴') : p.on !== false ? '🟢' : '🔴'} ${p.name}${i === NET.mySeat ? ' (ty)' : ''}</span>`).join('')}</div>
+    <div class="net-seats">${setup.players.map((p, i) => `<span class="net-seat ${p.ai ? 'ai' : ''}">${i === 0 ? '👑' : p.ai ? '🤖' : isHostNet() ? (NET.conns[i] ? (NET.conns[i].relay ? '🛰' : '🟢') : '🔴') : p.on !== false ? '🟢' : '🔴'} ${p.name}${i === NET.mySeat ? ' (ty)' : ''}${(isHostNet() ? NET.notifyMap[i] : p.notify) ? ' 🔔' : ''}</span>`).join('')}</div>
     ${isHostNet() ? `<div class="net-btns"><button class="btn btn-dark btn-sm" id="net-add-ai" ${setup.players.length >= maxPl() ? 'disabled' : ''}>➕ 🤖 Přidat počítač</button><button class="btn btn-dark btn-sm" id="net-leave">✖ Zrušit místnost</button></div>` :
       `<p class="hint">${NET.welcomed ? 'Čeká se, až hostitel spustí hru…' : '⏳ Připojuji se k hostiteli…'}</p><div class="net-btns"><button class="btn btn-dark btn-sm" id="net-leave">✖ Odejít</button></div>`}`;
   ab.appendChild(box);
+  const nb1 = box.querySelector('#net-setup-notify'); if (nb1) nb1.onclick = () => openNotifyModal();
   const cp = box.querySelector('#net-copy'); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Odkaz zkopírován.'); } catch (e) { toast(link); } };
   const sh = box.querySelector('#net-share'); if (sh) sh.onclick = () => navigator.share({ title: 'Grumpstone – online hra', text: `Pojď hrát Grumpstone! Kód hry: ${NET.code}`, url: link }).catch(() => {});
   const ad = box.querySelector('#net-add-ai'); if (ad) ad.onclick = () => netAddAI();
@@ -6148,9 +6202,9 @@ class NetMQ { // minimální klient MQTT 3.1.1 (QoS 0) přes WebSocket
   raw(h, arr) { if (!this.ws || this.ws.readyState !== 1) return false; const L = []; let n = arr.length; do { let d = n & 127; n = Math.floor(n / 128); if (n) d |= 128; L.push(d); } while (n);
     const out = new Uint8Array(1 + L.length + arr.length); out[0] = h; out.set(L, 1); out.set(arr, 1 + L.length); this.ws.send(out); return true; }
   sub(topic) { const b = new TextEncoder().encode(topic), id = this.pid++; this.raw(0x82, [id >> 8, id & 255, b.length >> 8, b.length & 255, ...b, 0]); }
-  pub(topic, data) { const b = new TextEncoder().encode(topic), out = new Uint8Array(2 + b.length + data.length); out[0] = b.length >> 8; out[1] = b.length & 255; out.set(b, 2); out.set(data, 2 + b.length);
+  pub(topic, data, retain) { const b = new TextEncoder().encode(topic), out = new Uint8Array(2 + b.length + data.length); out[0] = b.length >> 8; out[1] = b.length & 255; out.set(b, 2); out.set(data, 2 + b.length);
     if (!this.ws || this.ws.readyState !== 1) return false; const L = []; let n = out.length; do { let d = n & 127; n = Math.floor(n / 128); if (n) d |= 128; L.push(d); } while (n);
-    const pk = new Uint8Array(1 + L.length + out.length); pk[0] = 0x30; pk.set(L, 1); pk.set(out, 1 + L.length); this.ws.send(pk); return true; }
+    const pk = new Uint8Array(1 + L.length + out.length); pk[0] = retain ? 0x31 : 0x30; pk.set(L, 1); pk.set(out, 1 + L.length); this.ws.send(pk); return true; }
   close() { this.ok = false; clearInterval(this.ping); try { this.raw(0xE0, []); this.ws.close(); } catch (e) {} }
 }
 // šifrování + komprese + dělení na kousky
@@ -6161,8 +6215,10 @@ async function netRelayKey(code) {
   if (NR.keyCode === code) return; const enc = new TextEncoder();
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('grumpstone-kh|' + code)));
   const t = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('topic|' + code)));
+  const st = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('state|' + code)));
   NR.key = await crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt', 'decrypt']); NR.keyCode = code;
   NR.base = 'grumpstone-kh/' + Array.from(t.subarray(0, 8), x => x.toString(16).padStart(2, '0')).join('');
+  NR.stateTopic = 'grumpstone-s-' + Array.from(st.subarray(0, 8), x => x.toString(16).padStart(2, '0')).join('');
 }
 async function netPipe(data, stream) { if (typeof CompressionStream === 'undefined') return null; const s = new Blob([data]).stream().pipeThrough(stream); return new Uint8Array(await new Response(s).arrayBuffer()); }
 async function netPack(m) {
@@ -6286,7 +6342,7 @@ async function netRelayGuest() {
     conn = new NetRelayConn('host', mq, NR.base + '/h'); conn.seen = Date.now(); NET.hostConn = conn;
     conn.on('data', m => { try { netGuestMsg(m); } catch (e) { console.error(e); } });
     const saved = netLoadGuest(), token = saved && saved.code === code ? saved.token : null;
-    const hello = () => conn.send({ t: 'hello', name: NET.name || (saved && saved.name) || '', token, gid: NR.id, v: NET_PROTO });
+    const hello = () => conn.send({ t: 'hello', name: NET.name || (saved && saved.name) || '', token, gid: NR.id, notify: netMyNotifyTopic(), v: NET_PROTO });
     hello(); clearInterval(R.hello); R.hello = setInterval(() => { if (NET.welcomedVia !== conn) hello(); else clearInterval(R.hello); }, 30000);
     clearInterval(R.ka); R.ka = setInterval(() => { if (!conn.open) return; conn.ctl('ka'); if (NET.welcomedVia === conn && Date.now() - conn.seen > 30000) lost(); }, 5000);
   };
@@ -6296,9 +6352,345 @@ async function netRelayGuest() {
 function netViaLabel() { return NET.via === 'relay' ? '🛰 Připojeno přes server' : '🌐 Připojeno (přímo)'; }
 let netWake = null;
 async function netWakeLock(on) { try { if (on && !netWake && navigator.wakeLock && document.visibilityState === 'visible') { netWake = await navigator.wakeLock.request('screen'); netWake.addEventListener('release', () => { netWake = null; }); } else if (!on && netWake) { netWake.release(); netWake = null; } } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && NET.role) netWakeLock(true); });
-// ---------- přesměrování akcí: u hosta se akce posílají hostiteli ----------
-function netWrap(name, fn, conv) { NET_REAL[name] = fn; return function (...a) { if (isGuest()) { netSendAct(name, conv ? conv(...a) : a); return name === 'boardShip' ? true : undefined; } return fn.apply(this, a); }; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && NET.role) { netWakeLock(true); if (netInGame() && !myTurnNet() && !netHostLive()) netCloudCheck(true); } });
+window.addEventListener('focus', () => { if (netInGame() && !myTurnNet() && !netHostLive()) netCloudCheck(true); });
+
+// ======================================================================
+// ---------- v79 ASYNCHRONNÍ HRA NA DÁLKU + PUSH UPOZORNĚNÍ (ntfy.sh) ----------
+// Stav hry se při předání tahu zašifruje (AES-GCM z kódu místnosti), zkomprimuje a uloží do cloudové schránky
+// (ntfy.sh stavový kanál + záloha jako MQTT retained zpráva). Hráči tak nemusí mít zapnutý mobil ani aplikaci.
+// Osobní kanál upozornění (grumpstone-u-...) si hráč nastaví jednou v bezplatné aplikaci ntfy (bez účtu).
+// ======================================================================
+const NET_ASYNC_CHUNK = 3400;
+const netNtfyBase = () => {
+  const q = netQuery().get('ntfybase');
+  if (q && /^https?:\/\//i.test(q)) return q.replace(/\/+$/, '');
+  const cfg = window.GRUMP_NET || {};
+  if (cfg.ntfyBase && /^https?:\/\//i.test(cfg.ntfyBase)) return cfg.ntfyBase.replace(/\/+$/, '');
+  return 'https://ntfy.adminforge.de';
+};
+function netNotifyCfg() {
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem('grumpstone_notify') || 'null'); } catch (e) {}
+  if (!c || typeof c.topic !== 'string' || !/^grumpstone-u-[a-z0-9]{8,32}$/.test(c.topic)) {
+    const rndBytes = new Uint8Array(8);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(rndBytes);
+    else for (let i = 0; i < 8; i++) rndBytes[i] = Math.floor(Math.random() * 256);
+    const hex = Array.from(rndBytes, x => x.toString(16).padStart(2, '0')).join('');
+    c = { topic: 'grumpstone-u-' + hex, on: false };
+    try { localStorage.setItem('grumpstone_notify', JSON.stringify(c)); } catch (e) {}
+  }
+  return c;
+}
+function netNotifySave(c) { try { localStorage.setItem('grumpstone_notify', JSON.stringify(c)); } catch (e) {} }
+const netNotifyOn = () => !!netNotifyCfg().on;
+const netMyNotifyTopic = () => { const c = netNotifyCfg(); return c.on ? c.topic : ''; };
+function netSyncMyNotify() {
+  const t = netMyNotifyTopic();
+  if (isHostNet()) {
+    if (t) NET.notifyMap[0] = t; else delete NET.notifyMap[0];
+    if (S && S.online) { S.online.notify = S.online.notify || {}; if (t) S.online.notify[0] = t; else delete S.online.notify[0]; save(); netCloudSave('notify'); }
+    if (!netInGame()) netLobbyBroadcast();
+  } else if (isGuest()) {
+    if (netHostLive()) netSend(NET.hostConn, { t: 'notify', topic: t });
+    if (S && S.online) { S.online.notify = S.online.notify || {}; if (t) S.online.notify[NET.mySeat] = t; else delete S.online.notify[NET.mySeat]; if (netAsyncLocal()) netCloudSave('notify'); }
+  }
+  netBar(); netRenderSetup();
+}
+function netNotifyStripHtml() {
+  const on = netNotifyOn();
+  return `<div class="net-notify-strip ${on ? 'on' : ''}"><span>${on ? '🔔 Upozornění na tah: <b>Zapnuto</b>' : '🔕 Upozornění na tah: <b>Vypnuto</b> <small>(pro hru na dálku)</small>'}</span><button class="btn btn-sm ${on ? 'btn-dark' : 'btn-gold'}" id="net-setup-notify" type="button">${on ? '⚙️ Nastavit' : '🔔 Zapnout upozornění'}</button></div>`;
+}
+async function netPushNotify(topic, title, message, clickUrl) {
+  if (!topic || !/^grumpstone-u-[a-z0-9]{8,32}$/.test(topic)) return false;
+  try {
+    const r = await fetch(netNtfyBase(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, title, message, click: clickUrl || NET_SITE, tags: ['game_die'], priority: 4 })
+    });
+    return r.ok;
+  } catch (e) { console.warn('ntfy push failed', e); return false; }
+}
+async function netCloudSave(reason) {
+  if (!S || !S.online || !S.online.code || !window.crypto || !crypto.subtle) return false;
+  const code = S.online.code;
+  await netRelayKey(code);
+  S.online.seq = (S.online.seq || 0) + 1;
+  S.online.at = Date.now();
+  S.online.by = NET.mySeat;
+  S.online.tokens = Object.assign({}, S.online.tokens || {}, NET.tokens || {});
+  S.online.notify = Object.assign({}, S.online.notify || {}, NET.notifyMap || {});
+  const myT = netMyNotifyTopic();
+  if (myT) S.online.notify[NET.mySeat] = myT;
+  const seq = S.online.seq;
+  try { localStorage.setItem('grumpstone_async_' + code, JSON.stringify(S)); } catch (e) {}
+  if (isHostNet()) { try { localStorage.setItem('grumpstone_save', JSON.stringify(S)); } catch (e) {} }
+  const snap = { t: 'snap', seq, reason: reason || 'turn', json: JSON.stringify(S), ui: { lastResult: lastResult || null } };
+  const packed = b64e(await netPack(snap));
+  const n = Math.max(1, Math.ceil(packed.length / NET_ASYNC_CHUNK));
+  let ok = false;
+  try {
+    for (let i = 0; i < n; i++) {
+      const part = JSON.stringify({ v: seq, i, n, d: packed.slice(i * NET_ASYNC_CHUNK, (i + 1) * NET_ASYNC_CHUNK) });
+      const res = await fetch(netNtfyBase() + '/' + NR.stateTopic, { method: 'POST', body: part });
+      if (res.ok) ok = true;
+    }
+  } catch (e) { console.warn('cloud save ntfy failed', e); }
+  // Záloha do MQTT retained (vydrží i déle než 12 h cache na ntfy serveru)
+  try {
+    const rawSnap = new TextEncoder().encode(JSON.stringify({ v: seq, d: packed }));
+    const R = NET.relay;
+    if (R && R.mqs && R.mqs.length) R.mqs.forEach(m => m.pub(NR.base + '/snap', rawSnap, true));
+    else if (R && R.mq && R.mq.ok) R.mq.pub(NR.base + '/snap', rawSnap, true);
+    else if (netMode() !== 'p2p') {
+      netRelayConnectAny(() => {}, () => {}).then(mq => { if (!mq) return; mq.pub(NR.base + '/snap', rawSnap, true); setTimeout(() => mq.close(), 500); }).catch(() => {});
+    }
+  } catch (e) {}
+  return ok;
+}
+async function netCloudLoadMqtt(code) {
+  if (netMode() === 'p2p' || !window.crypto || !crypto.subtle) return null;
+  await netRelayKey(code);
+  return new Promise(resolve => {
+    let done = false, mqRef = null;
+    const fin = val => { if (done) return; done = true; clearTimeout(t); try { if (mqRef) mqRef.close(); } catch (e) {} resolve(val); };
+    const t = setTimeout(() => fin(null), 3500);
+    netRelayConnectAny(async (topic, payload) => {
+      if (topic !== NR.base + '/snap') return;
+      try {
+        const o = JSON.parse(new TextDecoder().decode(payload));
+        if (!o || !o.d) return;
+        const m = await netUnpack(b64d(o.d));
+        if (m && m.t === 'snap' && m.json) fin({ seq: m.seq || o.v || 0, S: JSON.parse(m.json), ui: m.ui || {} });
+      } catch (e) {}
+    }, () => {}).then(mq => {
+      if (done) { if (mq) mq.close(); return; }
+      if (!mq) return fin(null);
+      mqRef = mq; mq.sub(NR.base + '/snap');
+    });
+  });
+}
+async function netCloudLoad(code) {
+  code = netNorm(code); if (!code || !window.crypto || !crypto.subtle) return null;
+  await netRelayKey(code);
+  let best = null;
+  // 1. Lokální záloha (pro porovnání verze seq)
+  try {
+    const loc = JSON.parse(localStorage.getItem('grumpstone_async_' + code) || 'null');
+    if (loc && loc.online && loc.online.code === code) best = { seq: loc.online.seq || 0, S: loc, ui: {} };
+  } catch (e) {}
+  // 2. ntfy.sh stavový kanál (rychlý HTTPS poll)
+  try {
+    const r = await fetch(netNtfyBase() + '/' + NR.stateTopic + '/json?poll=1&since=all', { cache: 'no-store' });
+    if (r.ok) {
+      const txt = await r.text();
+      const byV = new Map();
+      for (const line of txt.split('\n')) {
+        if (!line.trim()) continue;
+        let ev; try { ev = JSON.parse(line); } catch (e) { continue; }
+        if (!ev || ev.event !== 'message' || typeof ev.message !== 'string') continue;
+        let p; try { p = JSON.parse(ev.message); } catch (e) { continue; }
+        if (!p || typeof p.v !== 'number' || typeof p.i !== 'number' || typeof p.n !== 'number' || typeof p.d !== 'string') continue;
+        let rec = byV.get(p.v); if (!rec) { rec = { n: p.n, parts: [] }; byV.set(p.v, rec); }
+        rec.parts[p.i] = p.d;
+      }
+      const versions = [...byV.keys()].sort((a, b) => b - a);
+      for (const v of versions) {
+        if (best && v <= best.seq) break;
+        const rec = byV.get(v);
+        if (rec.parts.filter(x => typeof x === 'string').length < rec.n) continue;
+        try {
+          const m = await netUnpack(b64d(rec.parts.join('')));
+          if (m && m.t === 'snap' && m.json) { best = { seq: m.seq || v, S: JSON.parse(m.json), ui: m.ui || {} }; break; }
+        } catch (e) {}
+      }
+    }
+  } catch (e) { console.warn('cloud load ntfy failed', e); }
+  // 3. Záloha z MQTT retained (když ntfy.sh 12h cache vypršela)
+  if (!best || !best.seq) {
+    const mqSnap = await netCloudLoadMqtt(code).catch(() => null);
+    if (mqSnap && (!best || mqSnap.seq > best.seq)) best = mqSnap;
+  }
+  return best;
+}
+function netApplyCloud(snap, silent) {
+  if (!snap || !snap.S || !snap.S.online) return false;
+  const curSeq = (S && S.online && S.online.code === snap.S.online.code) ? (S.online.seq || 0) : 0;
+  const inGameAlready = $('screen-game').classList.contains('active') && S && S.online && S.online.code === snap.S.online.code;
+  if (inGameAlready && snap.seq <= curSeq) return false;
+  const wasMine = inGameAlready && myTurnNet();
+  const prevLog = S && S.log ? S.log.slice() : [];
+  S = snap.S; sanitizeItems();
+  if (S.online.tokens) NET.tokens = Object.assign({}, NET.tokens, S.online.tokens);
+  if (S.online.notify) NET.notifyMap = Object.assign({}, NET.notifyMap, S.online.notify);
+  NET.ui = snap.ui || {}; NET.asyncReady = true;
+  try { localStorage.setItem('grumpstone_async_' + S.online.code, JSON.stringify(S)); } catch (e) {}
+  if (isHostNet()) { try { localStorage.setItem('grumpstone_save', JSON.stringify(S)); } catch (e) {} }
+  if (window.Juice && inGameAlready) Juice.netLogs(prevLog, S.log);
+  if (!inGameAlready) { panelLoc = null; startGame(); }
+  netSync();
+  if (isHostNet()) netBroadcast(true);
+  if (!wasMine && myTurnNet() && !S.over) {
+    toast('🎲 Jsi na tahu!');
+    if (!silent && 'Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
+      try { new Notification('Grumpstone: Jsi na tahu!', { body: `Kolo ${S.round} · ${NET.code}` }); } catch (e) {}
+    }
+  }
+  return true;
+}
+async function netCloudCheck(silent) {
+  if (!NET.code || NET.cloudBusy) return false;
+  NET.cloudBusy = true; netBar();
+  try {
+    const snap = await netCloudLoad(NET.code);
+    if (snap && snap.S && snap.S.online) {
+      const applied = netApplyCloud(snap, silent);
+      if (!applied && !silent) toast('Zatím žádný nový tah.');
+      return applied;
+    }
+    if (!silent) toast('Zatím žádný uložený tah v cloudu.');
+    return false;
+  } finally { NET.cloudBusy = false; netBar(); }
+}
+async function netCloudResume(code) {
+  const saved = netLoadGuest();
+  if (!saved || saved.code !== code || !saved.token) return false;
+  const snap = await netCloudLoad(code);
+  if (!isGuest() || NET.code !== code || NET.left || !snap || !snap.S || !snap.S.online) return false;
+  const toks = snap.S.online.tokens || {};
+  let seat = Object.keys(toks).map(Number).find(i => toks[i] === saved.token);
+  if (seat == null && typeof saved.seat === 'number' && snap.S.players[saved.seat] && snap.S.players[saved.seat].remote) seat = saved.seat;
+  if (seat == null) return false;
+  NET.mySeat = seat; NET.welcomed = true; NET.asyncReady = true;
+  clearTimeout(NET.failT);
+  netApplyCloud(snap, true);
+  netStartPoll();
+  return true;
+}
+async function netHostResume(code) {
+  code = netNorm(code); if (!code) return;
+  const sv = loadSave();
+  if (sv && sv.online && sv.online.code === code) { S = sv; startGame(); return; }
+  await netHost(code);
+  const snap = await netCloudLoad(code);
+  if (snap && snap.S && snap.S.online) { NET.lobby = false; netApplyCloud(snap, true); }
+  else { initSetup(); setGameMode('online'); show('screen-setup'); }
+}
+function netStartPoll() {
+  netStopPoll();
+  NET.pollT = setInterval(() => {
+    if (!netInGame() || S.over || document.visibilityState !== 'visible') return;
+    if (myTurnNet()) return;
+    if (isGuest() && netHostLive()) return;
+    if (isHostNet() && NET.conns[S.cur]) return;
+    netCloudCheck(true);
+  }, 12000);
+}
+function netStopPoll() { if (NET.pollT) { clearInterval(NET.pollT); NET.pollT = null; } }
+async function netTurnHandoff(prevP, kind) {
+  if (!S || !S.online || !NET.code) return;
+  const savedOk = await netCloudSave(kind || 'turn');
+  if (!S || !S.online) return;
+  const seq = S.online.seq || 0;
+  if ((S.online.notifiedSeq || 0) >= seq) return;
+  S.online.notifiedSeq = seq;
+  const prevName = (prevP && prevP.name) || 'Protihráč';
+  const fem = prevP && prevP.hero && heroSex(prevP) === 'f';
+  const link = netLink(NET.code);
+  const nMap = S.online.notify || {};
+  if (S.over) {
+    for (let i = 0; i < S.players.length; i++) {
+      if (i === NET.mySeat || isAI(S.players[i]) || !nMap[i]) continue;
+      netPushNotify(nMap[i], 'Grumpstone: Hra skončila!', `${prevName} dohrál${fem ? 'a' : ''} hru (${NET.code}). Klepni a podívej se na výsledek.`, link);
+    }
+    return;
+  }
+  const nextSeat = ctrlIdx();
+  const nextP = S.players[nextSeat];
+  if (!nextP || isAI(nextP) || nextSeat === NET.mySeat) return;
+  const topic = nMap[nextSeat];
+  if (topic) {
+    const ok = await netPushNotify(topic, 'Grumpstone: Jsi na tahu!', `${prevName} dohrál${fem ? 'a' : ''} kolo (${S.round}. kolo · ${NET.code}). Klepni a hraj!`, link);
+    if (ok && savedOk) toast(`🔔 Upozornění odesláno hráči ${nextP.name}`);
+  }
+}
+async function netPushTrade() {
+  if (!S || !S.online || !S.trade) return;
+  const sellerSeat = tradeSellerIdx(S.trade);
+  if (sellerSeat === NET.mySeat || !S.players[sellerSeat] || isAI(S.players[sellerSeat])) return;
+  const topic = (S.online.notify || {})[sellerSeat];
+  if (!topic) return;
+  const from = S.players[S.trade.from];
+  await netPushNotify(topic, 'Grumpstone: Nabídka obchodu!', `${from ? from.name : 'Spoluhráč'} ti posílá nabídku obchodu (${NET.code}). Klepni a odpověz.`, netLink(NET.code));
+}
+function openNotifyModal() {
+  let m = $('notify-modal'); if (m) m.remove();
+  const cfg = netNotifyCfg();
+  const ios = !!(window.GRUMP_PWA && GRUMP_PWA.ios);
+  const base = netNtfyBase();
+  const baseHost = base.replace(/^https?:\/\//i, '');
+  const subApp = 'ntfy://' + baseHost + '/' + cfg.topic;
+  const subWeb = base + '/' + cfg.topic;
+  m = el('div', 'mount-modal'); m.id = 'notify-modal';
+  m.innerHTML = `<div class="mount-sheet notify-sheet">
+    <div class="mount-h">🔔 Upozornění na tah (hra na dálku)</div>
+    <p class="notify-lead">Když protihráč ukončí kolo a jsi na řadě, přijde ti upozornění na mobil — i se zhasnutým displejem nebo mimo hru. Po klepnutí se otevře rovnou rozehraná hra. <b>Nastavuješ jen jednou</b> pro všechny další hry.</p>
+    <div class="notify-toggle-row">
+      <button class="btn ${cfg.on ? 'btn-gold' : 'btn-dark'}" id="nf-toggle">${cfg.on ? '✅ Upozornění ZAPNUTO' : '🔕 Upozornění VYPNUTO – zapnout'}</button>
+    </div>
+    <ol class="install-steps notify-steps">
+      <li>Stáhni si zdarma aplikaci <b>ntfy</b> (bez účtu a registrace):
+        <div class="notify-links">
+          <a class="btn btn-dark btn-sm" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">${ios ? '' : '👉 '}Android (Google Play)</a>
+          <a class="btn btn-dark btn-sm" href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">${ios ? '👉 ' : ''}iPhone (App Store)</a>
+        </div>
+      </li>
+      <li>Přihlas svůj osobní kanál jedním klepnutím:
+        <div class="notify-links">
+          <a class="btn btn-gold btn-sm" href="${subApp}" id="nf-open-app">📲 Otevřít v aplikaci ntfy</a>
+          <a class="btn btn-dark btn-sm" href="${subWeb}" target="_blank" rel="noopener">🌐 Otevřít na webu</a>
+        </div>
+        <div class="notify-srv">Server v aplikaci ntfy: <code>${base}</code></div>
+        <div class="notify-topic-row">
+          <input id="nf-topic" readonly value="${cfg.topic}">
+          <button class="btn btn-dark btn-sm" id="nf-copy" type="button">📋 Kopírovat</button>
+        </div>
+      </li>
+      <li>Vyzkoušej, že upozornění dorazí na tvůj mobil:
+        <div class="notify-links">
+          <button class="btn btn-gold btn-sm" id="nf-test" type="button">📨 Poslat zkušební upozornění</button>
+        </div>
+        <div id="nf-msg" class="notify-msg"></div>
+      </li>
+    </ol>
+    <p class="notify-note">💡 <b>Tip:</b> Hra se ukládá do cloudu automaticky po každém tahu – oba můžete klidně zavřít mobil a hrát třeba s hodinovým odstupem.</p>
+    <div class="mount-act"><button class="btn btn-gold" id="nf-close" type="button">Hotovo</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  const updBtn = () => { const b = $('nf-toggle'); if (b) { b.textContent = cfg.on ? '✅ Upozornění ZAPNUTO' : '🔕 Upozornění VYPNUTO – zapnout'; b.className = 'btn ' + (cfg.on ? 'btn-gold' : 'btn-dark'); } };
+  $('nf-toggle').onclick = () => { cfg.on = !cfg.on; netNotifySave(cfg); netSyncMyNotify(); updBtn(); if (cfg.on && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); };
+  $('nf-open-app').onclick = () => { if (!cfg.on) { cfg.on = true; netNotifySave(cfg); netSyncMyNotify(); updBtn(); } };
+  $('nf-copy').onclick = async () => { try { await navigator.clipboard.writeText(cfg.topic); toast('Název kanálu zkopírován.'); } catch (e) { $('nf-topic').select(); } };
+  $('nf-test').onclick = async () => {
+    if (!cfg.on) { cfg.on = true; netNotifySave(cfg); netSyncMyNotify(); updBtn(); }
+    const msg = $('nf-msg'); msg.textContent = '⏳ Odesílám zkušební upozornění…';
+    const url = NET.code ? netLink(NET.code) : NET_SITE;
+    const ok = await netPushNotify(cfg.topic, 'Grumpstone: Upozornění funguje!', 'Skvělé! Takhle ti přijde zpráva na mobil, až budeš na tahu.', url);
+    msg.textContent = ok ? '✅ Odesláno! Během pár vteřin by mělo cinknout v aplikaci ntfy.' : '❌ Nepodařilo se odeslat (zkontroluj internet).';
+  };
+  $('nf-close').onclick = () => m.remove();
+  m.onclick = e => { if (e.target === m) m.remove(); };
+}
+
+// ---------- přesměrování akcí: u hosta se akce posílají hostiteli (pokud je online), jinak běží tahově lokálně ----------
+function netWrap(name, fn, conv) { NET_REAL[name] = fn; return function (...a) {
+  if (isGuest()) {
+    if (netHostLive() || !netAsyncLocal()) { netSendAct(name, conv ? conv(...a) : a); return name === 'boardShip' ? true : undefined; }
+    if (!myTurnNet() && name !== 'tradeAnswer' && name !== 'fleeAnswer' && name !== 'orcAct' && name !== 'wheelAct') { toast(`⏳ Teď hraje ${cur().name}.`); return; }
+  }
+  return fn.apply(this, a);
+}; }
 moveTo = netWrap('moveTo', moveTo, id => { panelLoc = id; return [id]; });
 stay = netWrap('stay', stay); endTurn = netWrap('endTurn', endTurn);
 rollPending = netWrap('rollPending', rollPending); choosePending = netWrap('choosePending', choosePending);
@@ -6307,15 +6699,15 @@ closeCombat = netWrap('closeCombat', closeCombat); pvpRoll = netWrap('pvpRoll', 
 npcPick = netWrap('npcPick', npcPick); npcRoll = netWrap('npcRoll', npcRoll); npcDecide = netWrap('npcDecide', npcDecide); npcQuest = netWrap('npcQuest', npcQuest); finishNpc = netWrap('finishNpc', finishNpc);
 boardShip = netWrap('boardShip', boardShip); overflowSell = netWrap('overflowSell', overflowSell); itemAct = netWrap('itemAct', itemAct);
 tradePropose = netWrap('tradePropose', tradePropose); giveGift = netWrap('giveGift', giveGift); tradeAnswer = netWrap('tradeAnswer', tradeAnswer); useAbility = netWrap('useAbility', useAbility); evqAct = netWrap('evqAct', evqAct); buyTitle = netWrap('buyTitle', buyTitle); deliverMsg = netWrap('deliverMsg', deliverMsg); flyTo = netWrap('flyTo', flyTo); catTeleportTo = netWrap('catTeleportTo', catTeleportTo); npcSnakeRetry = netWrap('npcSnakeRetry', npcSnakeRetry); bindCreatureChoice = netWrap('bindCreatureChoice', bindCreatureChoice); orcAct = netWrap('orcAct', orcAct); wheelAct = netWrap('wheelAct', wheelAct); drainSoul = netWrap('drainSoul', drainSoul); fleeAnswer = netWrap('fleeAnswer', fleeAnswer); startFinaleBoss = netWrap('startFinaleBoss', startFinaleBoss); setNpcOn = netWrap('setNpcOn', setNpcOn);
-{ const real = startPvp; NET_REAL.startPvp = qi => real(cur(), S.players[qi]); startPvp = (p, q) => isGuest() ? netSendAct('startPvp', [S.players.indexOf(q)]) : real(p, q); }
+{ const real = startPvp; NET_REAL.startPvp = qi => real(cur(), S.players[qi]); startPvp = (p, q) => (isGuest() && !netAsyncLocal()) ? netSendAct('startPvp', [S.players.indexOf(q)]) : real(p, q); }
 { const real = confirmAbility; confirmAbility = function () {
-    if (!isGuest()) return real();
+    if (!isGuest() || netAsyncLocal()) return real();
     const loc = BY_ID[panelLoc], p = cur(); if (!selAbility || !loc || p.loc !== loc.id || !S.canUse || S.pending || S.combat) return;
     const a = ABILITIES[selAbility]; if ((a.classLock && a.classLock(p)) || (a.req && a.req(p, loc, selOpt))) return;
     if (a.mountPick && !mountChoice) { openMountModal(); return; }
   if (a.mercPick && !selOpt) { openKasarnaModal(); return; }
     netSendAct('useAbility', [selAbility, selOpt, mountChoice]); mountChoice = null; }; }
-{ const real = passTurn; passTurn = (...a) => isGuest() ? undefined : real(...a); }
+{ const real = passTurn; passTurn = (...a) => (isGuest() && !netAsyncLocal()) ? undefined : real(...a); }
 
 // ===== CLOUD v52 START =====
 // v52 (Kája pt1303u): Oblačné město je režim KLASICKÉ hry Grumpstone – stejný engine, obrazovka, horní lišta, karty hrdinů, panel lokace,
@@ -7939,7 +8331,7 @@ if ($('btn-side-toggle')) {
   $('menu-new').onclick = () => { netLeave(); aiGen++; clearTimeout(aiTimer); document.body.classList.remove('ai-turn'); if ($('ai-bar')) $('ai-bar').classList.add('hidden'); $('menu').classList.add('hidden'); $('npc').classList.add('hidden'); closePanel(true); initSetup(); show('screen-setup'); };
   $('menu-title').onclick = () => { netLeave(); aiGen++; clearTimeout(aiTimer); document.body.classList.remove('ai-turn'); if ($('ai-bar')) $('ai-bar').classList.add('hidden'); $('menu').classList.add('hidden'); $('npc').classList.add('hidden'); closePanel(true); initTitle(); show('screen-title'); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !aiTurnNow() && myTurnNet()) closePanel(); });
-  document.addEventListener('click', e => { if (e.target.closest('#net-retry')) { const c = NET.code, n = NET.name; e.stopPropagation(); netJoin(c, n); return; } const h = e.target.closest('[data-handover]'); if (h) { e.stopPropagation(); netHandover(+h.dataset.handover); } }, true);
+  document.addEventListener('click', e => { if (e.target.closest('#net-retry')) { const c = NET.code, n = NET.name; e.stopPropagation(); netJoin(c, n); return; } if (e.target.closest('#net-check')) { e.stopPropagation(); netCloudCheck(false); return; } if (e.target.closest('#net-notify-btn')) { e.stopPropagation(); openNotifyModal(); return; } const h = e.target.closest('[data-handover]'); if (h) { e.stopPropagation(); netHandover(+h.dataset.handover); } }, true);
 }
 
 clStation = netWrap('clStation', clStation); // v54 vysazení oblačníků online
@@ -7956,4 +8348,5 @@ Object.assign(window.GS, { CL61, CL60, CL60_OC, CL60_OC_BY, CL60_SEARCH, clCount
 Object.assign(window.GS, { randomizeAllHeroes, setupStartWhy, openModeRules, playModeVideo, INTRO_CLASSIC_SRC, INTRO_CLOUD_SRC, poisonArrowTargets, usePoisonArrow, wolfReady, wolfTargets, wolfPower, sendHarganWolf, gruptaVisit, MENU_IMG, setSetupAlign, HERO_FRAME_SLOTS, aiSavingForMerc, aiWantsCreature, MAGICAL_CREATURES, CREATURE_BY_ID, CREATURE_BOSSES, CREATURE_MAX_MAP, canBindCreature, creatureOf, activeCreatures, spawnCreature, creatureRoundStart, frogRevive, snakeReady, npcSnakeRetry, catReady, catWhy, catTeleportTo, bindCreatureChoice, ASSETS, equipMaxOf, isMordraga, mordTired, KASARNA_COST, MERCENARIES, MERC_BY_ID, mercOf, canHireMerc, kasarnaLock, openKasarnaModal, isMole, sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
 Object.assign(window.GS, { canGruptaKnife, gruptaKnifeThrow, sellPrice, hasBlackMarketHere }); // v74
 Object.assign(window.GS, { LAWSUIT_HEROES, lawsuitOn, lawsuitReady, lawsuitTargets, useLawsuit, openLawsuitModal, lawsuitVisit, combatCycleCard }); // v77
+Object.assign(window.GS, { netNotifyCfg, netNotifySave, netNotifyOn, netMyNotifyTopic, netSyncMyNotify, netPushNotify, netCloudSave, netCloudLoad, netCloudCheck, netCloudResume, netHostResume, netTurnHandoff, netAsyncLocal, netHostLive, openNotifyModal, netNtfyBase }); // v79
 })();

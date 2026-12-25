@@ -4,4 +4,4 @@
 // (20 GB/měsíc), pak sem vyplň název aplikace a API klíč a spusť publish.sh:
 //   meteredApp: 'mojeaplikace', meteredKey: 'xxxxxxxx'
 // Nebo pevné TURN servery: turn: [{ urls: 'turn:server:3478', username: '…', credential: '…' }]
-window.GRUMP_NET = { meteredApp: '', meteredKey: '', turn: [] };
+window.GRUMP_NET = { meteredApp: '', meteredKey: '', turn: [], ntfyBase: 'https://ntfy.adminforge.de' };
