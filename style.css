@@ -1419,3 +1419,10 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 .notify-note{font-size:12.5px;color:#5a3a0e;background:#f7ebd0;border-radius:8px;padding:7px 10px;margin:8px 0}
 .notify-srv{font-size:12.5px;color:#5a3a0e;margin-top:6px}
 .notify-srv code{background:#f7ebd0;padding:1px 5px;border-radius:4px;font-size:12px}
+
+/* v81: obtížnost NPC úkolu slovně */
+.npc-diff b{letter-spacing:.2px}
+.npc-diff-e b{color:#2e7d32}
+.npc-diff-m b{color:#b26a00}
+.npc-diff-h b{color:#b3261e}
+.npc-skulls{font-size:.85em}

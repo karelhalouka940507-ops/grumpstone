@@ -4872,7 +4872,7 @@ function renderNpcChoices() {
   npcOptions(c, p).forEach(o => {
     const k = NPC_KIND[o.kind], d = npcDice(p, o, c), sk = d.sk, st = d.st, diff = d.diff;
     const txt = npcText(o, p);
-    const how = o.mode === 'dice' ? `🎲 Hod kostkou: d6 + ${STAT_NAME[sk]} ${st}${d.sp ? ' + Spec. ' + d.sp : ''}${p.blessing ? ' + 1 požehnání' : ''} ≥ ${diff}${d.off ? ' <span class="npc-off">(mimo obor: +1, bez Spec.)</span>' : ''}` : '🤔 Rozhodnutí: vybereš ze 2 možností';
+    const how = o.mode === 'dice' ? npcDiffLine(p, o, c) : '🤔 Rozhodnutí: vybereš ze 2 možností'; // v81: bez číselného prahu
     const b = el('button', 'npc-ch ' + o.kind + (o.extra ? ' extra' : '') + (S.npc.pick === o.key ? ' sel' : ''),
       `<div class="npc-ch-h">${k.ic} ${o.extra ? 'Zvláštní volba – ' + k.n : k.n}${o.qtitle ? ` – <span class="npc-qt">${o.qtitle}</span>` : ''}</div><div class="npc-ch-t">${txt}</div><div class="npc-ch-f">${how}${o.quest ? '<br>📜 Po úspěchu lze přijmout cestovní úkol' : ''}</div>`);
     b.dataset.key = o.key; b.dataset.mode = o.mode;
@@ -4888,6 +4888,15 @@ const npcCur = () => { const c = NPC_BY_ID[S.npc.id]; return { c, p: cur(), o: S
 const CHA_OFF = 1;
 const chaOff = (p, o) => o.kind === 'charisma' && !isMain(p, 'cha');
 function npcDice(p, o, c) { const sk = npcStatKey(p, o.kind), off = chaOff(p, o); return { sk, off, st: stat(p, sk), bl: p.blessing ? 1 : 0, diff: npcDiff(p, c.is_boss || o.boss) + (off ? CHA_OFF : 0) + (c.diff_mod || 0), sp: off ? 0 : stat(p, 'spec'), fe: hasStatus(p, 'fear') ? 1 : 0 }; }
+// v81 (Kája): příběhové úkoly bez číselného prahu – místo „potřebuješ X a víc“ se ukazuje obtížnost slovně a odměna.
+// Pravidla hodu zůstávají stejná (6 vždy úspěch, 1–2 vždy neúspěch, jinak hod + vlastnosti ≥ obtížnost), takže vyvážení se nemění.
+function npcChance(p, o, c) { const d = npcDice(p, o, c), s = d.st + d.sp + d.bl - d.fe; let k = 0; for (let r = 1; r <= 6; r++) if (r === 6 || (r >= MIN_DIE && r + s >= d.diff)) k++; return k; } // počet úspěšných stran kostky z 6
+function npcDiffWord(k) { return k >= 5 ? ['Snadný', '☠'] : k >= 3 ? ['Střední', '☠☠'] : k === 2 ? ['Těžký', '☠☠☠'] : ['Velmi těžký', '☠☠☠☠']; }
+function npcRewardOf(c, o) { return o.rew || REW_OK(!!(c.is_boss || o.boss)); }
+function npcDiffLine(p, o, c) {
+  const [w, sk] = npcDiffWord(npcChance(p, o, c)), rw = rewardText(npcRewardOf(c, o)), d = npcDice(p, o, c);
+  return `<span class="npc-diff npc-diff-${w === 'Snadný' ? 'e' : w === 'Střední' ? 'm' : 'h'}">🎲 Obtížnost: <b>${w}</b> <span class="npc-skulls" aria-hidden="true">${sk}</span></span>${rw.length ? ` · 🎁 Odměna: ${rw.join(', ')}` : ''}${d.off ? ' <span class="npc-off">(mimo obor: těžší, bez Spec.)</span>' : ''}`;
+}
 function npcPick(key) { if (!S.npc || S.npc.pick || S.npc.res) return; S.npc.pick = key;
   const o = npcOptions(NPC_BY_ID[S.npc.id], cur()).find(x => x.key === key); if (o && o.mode !== 'dice' && o.options) S.npc.ord = shuffle(o.options.map((_, i) => i)); // v27: textové volby v náhodném pořadí (správná není vždy nahoře)
   save(); renderNpcChoices(); renderNpcStage(); }
@@ -4905,7 +4914,7 @@ function renderNpcStage() {
   const o = npcOptions(c, p).find(x => x.key === S.npc.pick);
   if (o.mode === 'dice') {
     const { sk, st, bl, diff, sp, fe, off } = npcDice(p, o, c);
-    stg.innerHTML = `<div class="npc-hint">Potřebuješ <b>${diff}</b> nebo víc: d6 + ${STAT_NAME[sk]} <b>${st}</b>${sp ? ` + Specializace <b>${sp}</b>` : ''}${bl ? ' + <b>1</b> (požehnání ze svatyně)' : ''}${fe ? ' − <b>1</b> (strach)' : ''}.${off ? '<br><small class="npc-off">💬 Charisma mimo tvůj obor: obtížnost +1 a Specializace z předmětů se nepočítá.</small>' : ''}<br><small>Padne-li 6, uspěješ vždy; 1 nebo 2 je vždy neúspěch. Obtížnost roste s levelem (+1 za level).</small></div>`;
+    stg.innerHTML = `<div class="npc-hint">${npcDiffLine(p, o, c)}<br>Házíš s vlastností ${STAT_NAME[sk]} <b>${st}</b>${sp ? ` + Specializace <b>${sp}</b>` : ''}${bl ? ' + <b>1</b> (požehnání ze svatyně)' : ''}${fe ? ' − <b>1</b> (strach)' : ''}.${off ? '<br><small class="npc-off">💬 Charisma mimo tvůj obor: úkol je těžší a Specializace z předmětů se nepočítá.</small>' : ''}<br><small>O úspěchu rozhodne hod kostkou – čím těžší úkol, tím menší šance. Šestka uspěje vždy, 1 nebo 2 vždy selže. Obtížnost roste s levelem.</small></div>`;
     stg.appendChild(makeDie({ id: 'npc-roll', wrapId: 'npc-die', label: '👆 Klepni na kostku a hoď!', onRoll: v => npcRoll(v) }));
   } else {
     stg.appendChild(el('div', 'npc-hint', 'Rozhodni se – výsledek uvidíš až po volbě:'));
@@ -4921,7 +4930,8 @@ function renderNpcStage() {
 }
 function npcRollDone(o, st, diff, roll) {
   const tot = roll + st, ok = roll === 6 || (roll >= MIN_DIE && tot >= diff);
-  const line = `<div class="npc-roll-line">🎲 Padlo <b>${roll}</b> + ${st} = <b>${tot}</b> (potřeba ${diff}) → ${ok ? '<b class="ok">ÚSPĚCH</b>' : '<b class="ko">NEÚSPĚCH</b>'}</div>`;
+  const why = roll === 6 ? 'šestka uspěje vždy' : roll < MIN_DIE ? `na kostce padlo jen ${roll} – tak nízký hod vždy selže` : ok ? 'hod spolu s tvými vlastnostmi stačil' : 'hod spolu s tvými vlastnostmi nestačil'; // v81
+  const line = `<div class="npc-roll-line">🎲 Padlo <b>${roll}</b> (${why}) → ${ok ? '<b class="ok">ÚSPĚCH</b>' : '<b class="ko">NEÚSPĚCH</b>'}</div>`;
   npcResolve(o, ok ? 'good' : 'bad', ok ? (o.karma || 0) : 0, line + (ok ? o.success : o.fail), true);
 }
 function rewardText(r) {
