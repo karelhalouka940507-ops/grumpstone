@@ -1062,7 +1062,7 @@ function makeDie(opts) {
   w.appendChild(b); w.appendChild(cap);
   b.onclick = () => {
     if (b.disabled) return; b.disabled = true;
-    if (NET.role === 'guest') { // online host: hodí hostitel, výsledek přijde se stavem hry
+    if (NET.role === 'guest' && netHostLive() && !netAsyncLocal()) { // online host: hodí hostitel, výsledek přijde se stavem hry (bez hostitele hází hráč sám)
       opts.onRoll(0); w.classList.add('rolling'); cap.textContent = 'Kostka se kutálí… (hází hostitel)'; if (window.Juice) Juice.play('dice'); let k = 0;
       const tt = setInterval(() => { if (!b.isConnected || ++k > 40) { clearInterval(tt); return; } b.innerHTML = dieSVG(1 + rnd(6), pick(DIE_RUNES), pick(DIE_RUNES)); }, 90); return; }
     const v = nextRoll(); w.classList.add('rolling'); cap.textContent = 'Kostka se kutálí…'; if (window.Juice) Juice.play('dice');
@@ -1523,7 +1523,7 @@ function tradePropose(partner, dir, item, offer) {
   if (!it || !ownedBy(seller).includes(item) || offer > TRADE_MULT * it.price || offer > buyer.gold || !hasRoom(buyer, item)) { toast('Nabídka neplatí.'); return; }
   S.trade = { from: S.cur, partner, dir, item, offer }; save();
   if (isAI(seller)) return tradeAnswer(offer >= it.price);
-  if (S && S.online && (!isGuest() || netAsyncLocal())) { netCloudSave('trade').then(() => netPushTrade()); }
+  if (S && S.online && NET.role) { netCloudSave('trade', netTradePush()); }
   if (!$('trade').classList.contains('hidden') || !NET.role) { $('trade').classList.remove('hidden'); renderTrade(); }
 }
 function tradeAnswer(yes) {
@@ -1534,7 +1534,7 @@ function tradeAnswer(yes) {
   if (buyer.gold < T.offer || !ownedBy(seller).includes(T.item) || T.offer > TRADE_MULT * it.price || !hasRoom(buyer, T.item)) { toast('Obchod už neplatí.'); save(); if (TR) renderTrade(); return; }
   removeItem(seller, T.item); giveItem(buyer, T.item); buyer.gold -= T.offer; seller.gold += T.offer;
   addLog(`🤝 ${seller.name} prodal „${it.name}“ hráči ${buyer.name} za ${T.offer}Z.`);
-  renderAll(); save(); if (S && S.online && (!isGuest() || netAsyncLocal())) netCloudSave('trade-ans'); $('trade').classList.add('hidden'); toast(`Obchod uzavřen: ${it.name} → ${buyer.name}`);
+  renderAll(); save(); if (S && S.online && NET.role) netCloudSave('trade-ans'); $('trade').classList.add('hidden'); toast(`Obchod uzavřen: ${it.name} → ${buyer.name}`);
 }
 function openTrade() {
   if (S.charm) { toast('Uhraněný hrdina obchodovat nemůže.'); return; }
@@ -2194,8 +2194,8 @@ const el = (t, cls, html) => { const e = document.createElement(t); if (cls) e.c
 const cur = () => S.players[S.cur];
 
 function save() {
-  if (S && S.online && S.online.code && (NET.role === 'host' || netAsyncLocal())) {
-    try { localStorage.setItem('grumpstone_async_' + S.online.code, JSON.stringify(S)); } catch (e) {}
+  if (S && S.online && S.online.code && NET.role) {
+    try { localStorage.setItem('grumpstone_async_' + S.online.code, JSON.stringify(S)); netMarkLocal(S.online.code); } catch (e) {}
   }
   if (NET.role === 'guest') return;
   try { localStorage.setItem('grumpstone_save', JSON.stringify(S)); } catch (e) {}
@@ -2305,7 +2305,8 @@ function initTitle() {
   $('btn-continue').classList.toggle('hidden', !loadSave());
   $('btn-start').onclick = () => { initSetup(); show('screen-setup'); }; // v71: video přesunuto pod kulatá tlačítka pravidel v menu
   $('btn-continue').onclick = () => { S = loadSave(); if (S) startGame(); };
-  const gs = netLoadGuest(), hs = netLoadHost(), sv = loadSave(), rj = $('btn-rejoin');
+  let gs = netLoadGuest(); const hs = netLoadHost(), sv = loadSave(), rj = $('btn-rejoin');
+  { const rq0 = netNorm(netQuery().get('room') || ''); if (rq0 && !(gs && gs.code === rq0 && gs.token)) { const s0 = netSeatFor(rq0); if (s0) gs = s0; } }
   const hostCode = (sv && sv.online && sv.online.code) || (hs && hs.code) || '';
   if (rj) {
     const canGuest = !!(gs && gs.code && gs.token);
@@ -2600,6 +2601,7 @@ function startGame() {
   save();
   aiGen++; aiBusy = false; aiKick(700);
   if (S.online && !NET.role) netHost(S.online.code); // hostitel po obnovení stránky znovu otevře místnost
+  if (S.online && NET.role) { netStartPoll(); netFlushPending(); netCloudCheck(true); }
   netBar();
 }
 
@@ -5818,8 +5820,10 @@ const NET = { role: null, peer: null, code: null, mySeat: 0, conns: {}, seatOf: 
 const isGuest = () => NET.role === 'guest';
 const isHostNet = () => NET.role === 'host';
 const netInGame = () => !!(S && S.online && !NET.lobby);
-const netHostLive = () => isGuest() && !!(NET.hostConn && NET.hostConn.open);
-const netAsyncLocal = () => isGuest() && netInGame() && !netHostLive();
+// v80: spojení je „živé“ až po uvítání od hostitele na TOMTO spojení – otevřené, ale ještě neuvítané spojení zahazovalo akce
+const netHostLive = () => isGuest() && !!(NET.hostConn && NET.hostConn.open) && !NET.hostStale && NET.welcomedVia === NET.hostConn;
+// v80: rozdělaný / neodeslaný lokální tah má přednost – dokud není v cloudu, hraje host tahově i při živém spojení (hostitel by jeho postup neznal)
+const netAsyncLocal = () => isGuest() && netInGame() && (!netHostLive() || netLocalAhead(NET.code));
 const myTurnNet = () => !NET.role || !S || !S.players || ctrlIdx() === NET.mySeat; // v32: při uhranutí ovládá mág
 function netQuery() { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } }
 function netIce() {
@@ -5846,11 +5850,15 @@ const netLink = code => NET_SITE + '?room=' + code;
 function netStatus(t) { NET.status = t; const e = $('net-status'); if (e) e.innerHTML = t; netBar(); }
 function netSaveHost() { try { localStorage.setItem('grumpstone_host', JSON.stringify({ code: NET.code, tokens: NET.tokens })); } catch (e) {} }
 function netLoadHost() { try { return JSON.parse(localStorage.getItem('grumpstone_host') || 'null'); } catch (e) { return null; } }
-function netSaveGuest(o) { try { localStorage.setItem('grumpstone_net', JSON.stringify(o)); } catch (e) {} }
+function netSaveGuest(o) { try { localStorage.setItem('grumpstone_net', JSON.stringify(o)); } catch (e) {}
+  try { if (o && o.code) { const all = JSON.parse(localStorage.getItem('grumpstone_seats') || '{}') || {}; all[o.code] = o; localStorage.setItem('grumpstone_seats', JSON.stringify(all)); } } catch (e) {} }
+function netSeatFor(code) { // místo hráče v této místnosti (i když se mezitím připojil do jiné)
+  const g = netLoadGuest(); if (g && g.code === code && g.token) return g;
+  try { const all = JSON.parse(localStorage.getItem('grumpstone_seats') || '{}') || {}; return all[code] && all[code].token ? all[code] : null; } catch (e) { return null; } }
 function netLoadGuest() { try { return JSON.parse(localStorage.getItem('grumpstone_net') || 'null'); } catch (e) { return null; } }
 function netLeave() {
-  NET.left = true; clearTimeout(NET.retryT); clearTimeout(NET.relayT); clearTimeout(NET.failT); netStopPoll(); netRelayStop(); netWakeLock(false);
-  Object.assign(NET, { welcomed: false, welcomedVia: null, via: null, relayOpen: false, p2pOpen: false, asyncReady: false, cloudStatus: '', notifyMap: {} });
+  NET.left = true; clearTimeout(NET.retryT); clearTimeout(NET.relayT); clearTimeout(NET.failT); netStopPoll(); netRelayStop(); netWakeLock(false); clearTimeout(NET.syncT); clearTimeout(NET.syncMsgT);
+  Object.assign(NET, { welcomed: false, welcomedVia: null, via: null, relayOpen: false, p2pOpen: false, asyncReady: false, cloudStatus: '', notifyMap: {}, syncMsg: '' });
   try { if (NET.peer) NET.peer.destroy(); } catch (e) {}
   Object.assign(NET, { role: null, peer: null, conns: {}, seatOf: new Map(), hostConn: null, lobby: false, status: '', onList: [] });
   document.body.classList.remove('not-mine', 'net-on'); const b = $('net-bar'); if (b) b.classList.add('hidden');
@@ -5901,6 +5909,7 @@ function netHostMsg(c, m) {
   if (!m || typeof m !== 'object') return;
   if (m.t === 'hello') return netHostHello(c, m);
   const seat = NET.seatOf.get(c); if (seat == null) return;
+  if (m.t === 'ping') return netSend(c, { t: 'pong' });
   if (m.t === 'seat') return netLobbySeat(seat, m);
   if (m.t === 'notify') {
     const t = typeof m.topic === 'string' && /^grumpstone-u-[a-z0-9]{8,32}$/.test(m.topic) ? m.topic : '';
@@ -5909,15 +5918,19 @@ function netHostMsg(c, m) {
     if (netInGame()) netBroadcast(); else netLobbyBroadcast();
     return;
   }
-  if (m.t === 'act') return netApply(seat, String(m.a), Array.isArray(m.args) ? m.args : []);
+  if (m.t === 'act') { const a0 = String(m.a), ar0 = Array.isArray(m.args) ? m.args : []; // v80: před akcí hosta převezmi novější stav z cloudu (host hrál mezitím tahově)
+    return netHostSyncCloud().catch(() => {}).then(() => { if (NET.seatOf.get(c) === seat) netApply(seat, a0, ar0); }); }
 }
-function netHostHello(c, m) {
+async function netHostHello(c, m) {
   const name = String(m.name || '').trim().slice(0, 18);
   NET.gids = NET.gids || {};
   let seat = m.token ? Object.keys(NET.tokens).map(Number).find(i => NET.tokens[i] === m.token) : undefined;
+  if (seat == null && m.token && S && S.online && S.online.tokens) seat = Object.keys(S.online.tokens).map(Number).find(i => S.online.tokens[i] === m.token);
   if (seat == null && m.gid && NET.gids[m.gid] != null) seat = NET.gids[m.gid]; // stejné zařízení, jiná cesta (přímo / přes server)
   if (netInGame()) { // hra běží – jen návrat na vlastní místo
+    if (seat != null && S.players[seat] && m.token && !NET.tokens[seat]) { NET.tokens[seat] = m.token; netSaveHost(); }
     if (seat == null || !S.players[seat]) return netSend(c, { t: 'reject', msg: 'Hra už běží – připojit se může jen hráč, který v ní sedí (ze stejného zařízení).' });
+    await netHostSyncCloud();
     netBind(c, seat); const p = S.players[seat];
     if (p.aiTakeover) { p.ai = false; p.aiTakeover = false; }
     if (typeof m.notify === 'string' && /^grumpstone-u-[a-z0-9]{8,32}$/.test(m.notify)) { S.online.notify = S.online.notify || {}; S.online.notify[seat] = m.notify; NET.notifyMap[seat] = m.notify; }
@@ -6008,7 +6021,7 @@ async function netJoin(code, name) {
   NET.role = 'guest'; NET.code = code; NET.name = (name || '').trim().slice(0, 18); NET.retry = 0; NET.via = 'p2p'; document.body.classList.add('net-on');
   netStatus(`⏳ Připojuji se ke hře ${code}…`); netRenderSetup(); netWakeLock(true);
   netCloudResume(code);
-  NET.failT = setTimeout(() => { if (isGuest() && !NET.welcomed && !NET.asyncReady) netStatus(`❌ Nepodařilo se spojit s hostitelem hry ${code}. Zkontroluj kód a ať má hostitel hru otevřenou na obrazovce (ne na pozadí). <button class="btn btn-gold btn-sm" id="net-retry">🔄 Zkusit znovu</button>`); }, 20000);
+  NET.failT = setTimeout(() => { if (isGuest() && !NET.welcomed && !NET.asyncReady) netStatus(`⏳ Hra ${code} se zatím nenačetla. Zkontroluj kód a připojení k internetu. Rozehraná hra se načte z cloudu, i když zakladatel není online. <button class="btn btn-gold btn-sm" id="net-retry">🔄 Zkusit znovu</button>`); }, 20000);
   if (typeof Peer === 'undefined' || netMode() === 'relay') return netRelayGuest();
   NET.relayT = setTimeout(() => { if (isGuest() && !NET.welcomed) netRelayGuest(); }, 6000); // přímé spojení se do 6 s neotevřelo → přes server
   const peer = new Peer(netPeerOpts()); NET.peer = peer;
@@ -6016,18 +6029,20 @@ async function netJoin(code, name) {
   peer.on('disconnected', () => { if (NET.peer === peer && !peer.destroyed && isGuest()) setTimeout(() => { try { peer.reconnect(); } catch (x) {} }, 2500); });
   peer.on('error', e => { if (NET.peer !== peer || !isGuest()) return;
     if (netMode() !== 'p2p') { if (!NET.welcomed) netRelayGuest(); return; } // přímo to nejde → záložní spojení přes server
-    if (e.type === 'peer-unavailable') { netStatus(`⏳ Hra ${code} zatím není online (hostitel ji musí mít otevřenou) – zkouším znovu…`); clearTimeout(NET.retryT); NET.retryT = setTimeout(netConnect, 4000); return; }
+    if (e.type === 'peer-unavailable') { if (!NET.asyncReady && !netInGame()) netStatus(`⏳ Čekám na hru ${code} – zkouším znovu… (jakmile je hra rozehraná, načte se z cloudu i bez hostitele)`); clearTimeout(NET.retryT); NET.retryT = setTimeout(netConnect, 4000); return; }
     netStatus('⚠️ ' + (e.type || e)); clearTimeout(NET.retryT); NET.retryT = setTimeout(() => { if (isGuest() && peer.destroyed) netJoin(code, NET.name); }, 5000); });
 }
 function netConnect() {
   if (!isGuest() || !NET.peer || NET.peer.destroyed || NET.left || NET.via === 'relay') return;
   if (NET.peer.disconnected) { try { NET.peer.reconnect(); } catch (e) {} }
-  const saved = netLoadGuest(), token = saved && saved.code === NET.code ? saved.token : null;
+  const saved = netSeatFor(NET.code), token = saved ? saved.token : null;
   const c = NET.peer.connect(netPeerId(NET.code), { reliable: true }); NET.hostConn = c;
   c.on('open', () => { NET.retry = 0; c.send({ t: 'hello', name: NET.name || (saved && saved.name) || '', token, gid: NR.id, notify: netMyNotifyTopic(), v: NET_PROTO }); });
   c.on('data', m => { try { netGuestMsg(m); } catch (e) { console.error(e); } });
-  c.on('close', () => { if (NET.hostConn !== c || !isGuest() || NET.left || NET.via === 'relay') return; NET.hostConn = null;
-    netStatus('⚠️ Spojení s hostitelem přerušeno – připojuji znovu…'); clearTimeout(NET.retryT); NET.retryT = setTimeout(netConnect, 3000);
+  c.on('close', () => { if (NET.hostConn !== c || !isGuest() || NET.left || NET.via === 'relay') return; NET.hostConn = null; if (NET.welcomedVia === c) NET.welcomedVia = null;
+    if (netInGame()) { NET.asyncReady = true; netStatus('☁️ Hraje se na dálku – stav hry se ukládá do cloudu.'); netSync(); netCloudCheck(true); netFlushPending(); }
+    else netStatus('⚠️ Spojení s hostitelem přerušeno – připojuji znovu…');
+    clearTimeout(NET.retryT); NET.retryT = setTimeout(netConnect, 3000);
     if (netMode() !== 'p2p') { clearTimeout(NET.relayT); NET.relayT = setTimeout(() => { if (isGuest() && (!NET.hostConn || !NET.hostConn.open)) netRelayGuest(); }, 6000); } });
   c.on('error', () => {});
 }
@@ -6036,14 +6051,26 @@ function netGuestMsg(m) {
   if (m.t === 'welcome') { NET.mySeat = m.seat; NET.welcomed = true; NET.welcomedVia = NET.hostConn; clearTimeout(NET.failT); clearTimeout(NET.relayT);
     netSaveGuest({ code: m.code, token: m.token, seat: m.seat, name: NET.name });
     netStatus(`${netViaLabel()} · ` + (m.started ? `✅ Zpět ve hře ${m.code}.` : `ke hře <b>${m.code}</b> – vyber si hrdinu a počkej na start.`)); netRenderSetup(); return; }
-  if (m.t === 'reject') { netStatus('❌ ' + m.msg); const keep = NET.code; netLeave(); NET.code = keep; netStatus('❌ ' + m.msg); netRenderSetup(); return; }
+  if (m.t === 'reject') {
+    const keep = NET.code;
+    netCloudResume(keep).then(ok => { if (ok || !isGuest() || NET.code !== keep) return;
+      netStatus('❌ ' + m.msg); netLeave(); NET.code = keep; netStatus('❌ ' + m.msg); netRenderSetup(); });
+    return;
+  }
+  if (m.t === 'pong') { NET.pongAt = Date.now(); if (NET.hostStale) { NET.hostStale = false; netBar(); } return; }
+  NET.pongAt = Date.now();
+  if (m.t === 'ping') return;
   if (m.t === 'deny') { toast('⏳ ' + m.msg); return; }
   if (m.t === 'lobby') { NET.mySeat = m.you; const L = m.lobby;
     setup = { n: L.seats.length, mode: 'online', diff: L.diff, gmode: L.gmode || 'classic', froll: L.froll || null, players: L.seats.map(s => ({ name: s.name, hero: s.hero, color: s.color, team: s.team || null, ai: s.ai, kind: s.kind, on: s.on, notify: !!s.notify })) };
     setupTab = m.you; if (!$('screen-setup').classList.contains('active') && !(S && $('screen-game').classList.contains('active'))) show('screen-setup'); renderSetup(); return; }
   if (m.t === 'state') {
     const incoming = JSON.parse(m.json);
-    if (S && S.online && incoming.online && S.online.code === incoming.online.code && (incoming.online.seq || 0) < (S.online.seq || 0)) return;
+    if (S && S.online && incoming.online && S.online.code === incoming.online.code) {
+      const inSeq = incoming.online.seq || 0, mySeq = S.online.seq || 0;
+      if (inSeq < mySeq) return;
+      if (inSeq === mySeq && netLocalAhead(NET.code)) return; // rozdělaný tah / neodeslaný tah je novější
+    }
     const first = !S || !S.online || !$('screen-game').classList.contains('active');
     const prevLog = S && S.log ? S.log.slice() : [];
     S = incoming; sanitizeItems(); NET.ui = m.ui || {}; NET.onList = m.on || []; NET.asyncReady = true;
@@ -6056,7 +6083,10 @@ function netGuestMsg(m) {
 }
 function netSendAct(a, args) {
   const c = NET.hostConn;
-  if (!c || !c.open) { toast('⚠️ Spojení s hostitelem teď není – zkouším se připojit…'); return; }
+  if (!c || !c.open) {
+    if (netAsyncLocal() && NET_REAL[a]) { if (!myTurnNet() && a !== 'tradeAnswer' && a !== 'fleeAnswer' && a !== 'orcAct' && a !== 'wheelAct') { toast(`⏳ Teď hraje ${cur().name}.`); return; } try { NET_REAL[a](...args.slice(0, 4)); } catch (e) { console.error('async act', a, e); } return; }
+    toast('⏳ Připojuji se ke hře…'); return;
+  }
   if (!myTurnNet() && a !== 'tradeAnswer') { toast(`⏳ Teď hraje ${cur().name}.`); return; }
   c.send({ t: 'act', a, args });
 }
@@ -6105,6 +6135,7 @@ function netBar() {
   b.innerHTML = `<span class="nb-code" title="Kód online hry">${netAsyncLocal() ? '☁️' : isGuest() && NET.via === 'relay' ? '🛰' : '🌐'} ${NET.code || ''}</span>` +
     (conn ? `<span>${NET.status || '⚠️ Připojuji…'}</span>` : S.over ? '<span>🏁 Hra skončila</span>' : myTurnNet() ? `<span class="nb-turn">🎲 <b>Jsi na tahu!</b>${netAsyncLocal() ? ' <small>(tahová)</small>' : ''}</span>` :
       isAI(p) ? `<span>🤖 Hraje počítač: <b>${p.name}</b></span>` : `<span>⏳ Čeká se na <b>${p.name}</b>${nOn ? ' <small>(přijde 🔔)</small>' : off ? ' <i>(mimo hru)</i>' : ''}</span>`) +
+    (NET.syncMsg ? `<span class="nb-sync">${NET.syncMsg}</span>` : '') +
     (asyncWait ? `<button class="btn btn-dark btn-sm nb-btn" id="net-check" title="Zkontrolovat, zda protihráč dohrál">${NET.cloudBusy ? '⏳' : '🔄'}</button>` : '') +
     `<button class="btn btn-sm ${nOn ? 'btn-gold' : 'btn-dark'} nb-btn" id="net-notify-btn" title="Upozornění na mobil, když jsi na tahu">${nOn ? '🔔' : '🔕'}</button>`;
 }
@@ -6341,7 +6372,7 @@ async function netRelayGuest() {
     const o = NR.out[NR.base + '/h']; if (o) o.mq = mq; // nedoručené zprávy půjdou novým spojením
     conn = new NetRelayConn('host', mq, NR.base + '/h'); conn.seen = Date.now(); NET.hostConn = conn;
     conn.on('data', m => { try { netGuestMsg(m); } catch (e) { console.error(e); } });
-    const saved = netLoadGuest(), token = saved && saved.code === code ? saved.token : null;
+    const saved = netSeatFor(code), token = saved ? saved.token : null;
     const hello = () => conn.send({ t: 'hello', name: NET.name || (saved && saved.name) || '', token, gid: NR.id, notify: netMyNotifyTopic(), v: NET_PROTO });
     hello(); clearInterval(R.hello); R.hello = setInterval(() => { if (NET.welcomedVia !== conn) hello(); else clearInterval(R.hello); }, 30000);
     clearInterval(R.ka); R.ka = setInterval(() => { if (!conn.open) return; conn.ctl('ka'); if (NET.welcomedVia === conn && Date.now() - conn.seen > 30000) lost(); }, 5000);
@@ -6352,8 +6383,27 @@ async function netRelayGuest() {
 function netViaLabel() { return NET.via === 'relay' ? '🛰 Připojeno přes server' : '🌐 Připojeno (přímo)'; }
 let netWake = null;
 async function netWakeLock(on) { try { if (on && !netWake && navigator.wakeLock && document.visibilityState === 'visible') { netWake = await navigator.wakeLock.request('screen'); netWake.addEventListener('release', () => { netWake = null; }); } else if (!on && netWake) { netWake.release(); netWake = null; } } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && NET.role) { netWakeLock(true); if (netInGame() && !myTurnNet() && !netHostLive()) netCloudCheck(true); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && NET.role) { netWakeLock(true); if (!netOffline() && NET.code && netPendLoad(NET.code)) netFlushPending(); if (netInGame() && !netOffline()) netCloudCheck(true); } });
 window.addEventListener('focus', () => { if (netInGame() && !myTurnNet() && !netHostLive()) netCloudCheck(true); });
+function netWakeSync() { if (!NET.role || netOffline()) return; if (NET.code && netPendLoad(NET.code)) netFlushPending(); if (netInGame()) netCloudCheck(true); }
+window.addEventListener('online', () => netWakeSync());
+window.addEventListener('pageshow', () => netWakeSync());
+window.addEventListener('offline', () => { if (NET.code && netPendLoad(NET.code)) netSyncStatus('⏳ Čeká na signál – tah se odešle automaticky', true); });
+
+// v80: hlídání živého spojení – mobilní data často „usnou“ bez události close. Host bez odpovědi = hraje se tahově z cloudu.
+setInterval(() => {
+  if (!isGuest() || !netInGame() || NET.left) return;
+  const c = NET.hostConn;
+  if (!c || !c.open) { if (NET.hostStale) { NET.hostStale = false; } return; }
+  const now = Date.now();
+  try { c.send({ t: 'ping' }); } catch (e) {}
+  if (!NET.pingSentAt || NET.pongAt >= NET.pingSentAt) NET.pingSentAt = now;
+  if (!NET.hostStale && NET.pingSentAt && now - NET.pingSentAt > 9000 && (!NET.pongAt || NET.pongAt < NET.pingSentAt)) {
+    NET.hostStale = true; NET.asyncReady = true;
+    netStatus('☁️ Hraje se na dálku – stav hry se ukládá do cloudu.');
+    netSync(); netBar(); if (!netOffline()) { netCloudCheck(true); netFlushPending(); }
+  } else if (NET.hostStale && NET.pongAt && NET.pongAt >= NET.pingSentAt - 1) { NET.hostStale = false; netBar(); }
+}, 4000);
 
 // ======================================================================
 // ---------- v79 ASYNCHRONNÍ HRA NA DÁLKU + PUSH UPOZORNĚNÍ (ntfy.sh) ----------
@@ -6393,7 +6443,7 @@ function netSyncMyNotify() {
     if (!netInGame()) netLobbyBroadcast();
   } else if (isGuest()) {
     if (netHostLive()) netSend(NET.hostConn, { t: 'notify', topic: t });
-    if (S && S.online) { S.online.notify = S.online.notify || {}; if (t) S.online.notify[NET.mySeat] = t; else delete S.online.notify[NET.mySeat]; if (netAsyncLocal()) netCloudSave('notify'); }
+    if (S && S.online) { S.online.notify = S.online.notify || {}; if (t) S.online.notify[NET.mySeat] = t; else delete S.online.notify[NET.mySeat]; if (netAsyncLocal() && myTurnNet()) netCloudSave('notify'); }
   }
   netBar(); netRenderSetup();
 }
@@ -6412,10 +6462,28 @@ async function netPushNotify(topic, title, message, clickUrl) {
     return r.ok;
   } catch (e) { console.warn('ntfy push failed', e); return false; }
 }
-async function netCloudSave(reason) {
-  if (!S || !S.online || !S.online.code || !window.crypto || !crypto.subtle) return false;
+// ---------- v80: odolnost proti výpadkům – tah se nejdřív uloží do telefonu, pak se odešle (s opakováním) ----------
+const netPendKey = code => 'grumpstone_pending_' + code;
+const netLocKey = code => 'grumpstone_loc_' + code;
+function netPendLoad(code) { try { return code ? JSON.parse(localStorage.getItem(netPendKey(code)) || 'null') : null; } catch (e) { return null; } }
+function netPendSave(code, p) { try { if (p) localStorage.setItem(netPendKey(code), JSON.stringify(p)); else localStorage.removeItem(netPendKey(code)); } catch (e) {} }
+function netLocLoad(code) { try { return JSON.parse(localStorage.getItem(netLocKey(code)) || 'null') || {}; } catch (e) { return {}; } }
+function netLocSave(code, o) { try { localStorage.setItem(netLocKey(code), JSON.stringify(o)); } catch (e) {} }
+function netMarkLocal(code) { // hráč udělal něco lokálně (tahově) – jeho kopie je napřed před cloudem stejné verze
+  if (!code || !S || !S.online) return;
+  if (!(netAsyncLocal() || netPendLoad(code))) return;
+  const L = netLocLoad(code); L.dirty = true; L.seq = S.online.seq || 0; L.at = Date.now(); netLocSave(code, L);
+}
+function netLocalAhead(code) { const L = netLocLoad(code); return !!(L.dirty && S && S.online && (L.seq || 0) === (S.online.seq || 0)) || !!netPendLoad(code); }
+function netClearLocal(code) { const L = netLocLoad(code); if (L.dirty) { L.dirty = false; netLocSave(code, L); } }
+function netSyncStatus(msg, sticky) {
+  NET.syncMsg = msg || ''; netBar(); clearTimeout(NET.syncMsgT);
+  if (msg && !sticky) NET.syncMsgT = setTimeout(() => { NET.syncMsg = ''; netBar(); }, 6000);
+}
+const netOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+async function netCloudSave(reason, push) { // uloží stav lokálně (hned) a zařadí odeslání do cloudu
+  if (!S || !S.online || !S.online.code) return false;
   const code = S.online.code;
-  await netRelayKey(code);
   S.online.seq = (S.online.seq || 0) + 1;
   S.online.at = Date.now();
   S.online.by = NET.mySeat;
@@ -6424,30 +6492,78 @@ async function netCloudSave(reason) {
   const myT = netMyNotifyTopic();
   if (myT) S.online.notify[NET.mySeat] = myT;
   const seq = S.online.seq;
-  try { localStorage.setItem('grumpstone_async_' + code, JSON.stringify(S)); } catch (e) {}
-  if (isHostNet()) { try { localStorage.setItem('grumpstone_save', JSON.stringify(S)); } catch (e) {} }
-  const snap = { t: 'snap', seq, reason: reason || 'turn', json: JSON.stringify(S), ui: { lastResult: lastResult || null } };
-  const packed = b64e(await netPack(snap));
-  const n = Math.max(1, Math.ceil(packed.length / NET_ASYNC_CHUNK));
-  let ok = false;
+  const json = JSON.stringify(S);
+  try { localStorage.setItem('grumpstone_async_' + code, json); } catch (e) {}
+  if (isHostNet()) { try { localStorage.setItem('grumpstone_save', json); } catch (e) {} }
+  netClearLocal(code);
+  const prev = netPendLoad(code);
+  const pushes = (prev && Array.isArray(prev.pushes) ? prev.pushes : []).concat(push ? (Array.isArray(push) ? push : [push]) : []);
+  netPendSave(code, { code, seq, reason: reason || 'turn', json, ui: { lastResult: lastResult || null }, pushes, tries: 0, at: Date.now() });
+  if (netOffline()) { netSyncStatus('⏳ Čeká na signál – tah se odešle automaticky', true); netScheduleFlush(4000); return false; }
+  return netFlushPending();
+}
+async function netRemoteTop(code) { // nejnovější verze v cloudu (bez lokální kopie); null = nic / nedostupné
+  try { const r = await netCloudLoad(code, true); return r; } catch (e) { return null; }
+}
+let netFlushing = null;
+function netFlushPending() {
+  if (netFlushing) return netFlushing;
+  netFlushing = netFlushRun().finally(() => { netFlushing = null; });
+  return netFlushing;
+}
+async function netFlushRun() {
+  const code = NET.code || (S && S.online && S.online.code);
+  let p = netPendLoad(code);
+  if (!p || !window.crypto || !crypto.subtle) return !p;
+  if (netOffline()) { netSyncStatus('⏳ Čeká na signál – tah se odešle automaticky', true); netScheduleFlush(5000); return false; }
   try {
+    await netRelayKey(code);
+    // ochrana proti přepsání novějšího stavu: když je v cloudu stejná nebo novější verze, nic nepřepisujeme
+    const remote = await netRemoteTop(code);
+    if (remote && remote.seq >= p.seq) {
+      netPendSave(code, null);
+      if (remote.seq > p.seq || (remote.S && remote.S.online && remote.S.online.by !== NET.mySeat)) netApplyCloud(remote, true);
+      netSyncStatus('');
+      return true;
+    }
+    const snap = { t: 'snap', seq: p.seq, reason: p.reason, json: p.json, ui: p.ui || {} };
+    const packed = b64e(await netPack(snap));
+    const n = Math.max(1, Math.ceil(packed.length / NET_ASYNC_CHUNK));
+    let okAll = true;
     for (let i = 0; i < n; i++) {
-      const part = JSON.stringify({ v: seq, i, n, d: packed.slice(i * NET_ASYNC_CHUNK, (i + 1) * NET_ASYNC_CHUNK) });
+      const part = JSON.stringify({ v: p.seq, i, n, d: packed.slice(i * NET_ASYNC_CHUNK, (i + 1) * NET_ASYNC_CHUNK) });
       const res = await fetch(netNtfyBase() + '/' + NR.stateTopic, { method: 'POST', body: part });
-      if (res.ok) ok = true;
+      if (!res.ok) okAll = false;
     }
-  } catch (e) { console.warn('cloud save ntfy failed', e); }
-  // Záloha do MQTT retained (vydrží i déle než 12 h cache na ntfy serveru)
-  try {
-    const rawSnap = new TextEncoder().encode(JSON.stringify({ v: seq, d: packed }));
-    const R = NET.relay;
-    if (R && R.mqs && R.mqs.length) R.mqs.forEach(m => m.pub(NR.base + '/snap', rawSnap, true));
-    else if (R && R.mq && R.mq.ok) R.mq.pub(NR.base + '/snap', rawSnap, true);
-    else if (netMode() !== 'p2p') {
-      netRelayConnectAny(() => {}, () => {}).then(mq => { if (!mq) return; mq.pub(NR.base + '/snap', rawSnap, true); setTimeout(() => mq.close(), 500); }).catch(() => {});
-    }
-  } catch (e) {}
-  return ok;
+    // Záloha do MQTT retained (vydrží i déle než 12 h cache na ntfy serveru)
+    try {
+      const rawSnap = new TextEncoder().encode(JSON.stringify({ v: p.seq, d: packed }));
+      const R = NET.relay;
+      if (R && R.mqs && R.mqs.length) R.mqs.forEach(m => m.pub(NR.base + '/snap', rawSnap, true));
+      else if (R && R.mq && R.mq.ok) R.mq.pub(NR.base + '/snap', rawSnap, true);
+      else netRelayConnectAny(() => {}, () => {}).then(mq => { if (!mq) return; mq.pub(NR.base + '/snap', rawSnap, true); setTimeout(() => mq.close(), 500); }).catch(() => {});
+    } catch (e) {}
+    if (!okAll) throw new Error('upload');
+    const cur = netPendLoad(code);
+    if (cur && cur.seq !== p.seq) { netScheduleFlush(50); return true; } // mezitím přibyl novější stav
+    netPendSave(code, null);
+    // upozornění až po úspěšném uložení stavu
+    for (const q of (p.pushes || [])) { try { await netPushNotify(q.topic, q.title, q.message, q.click); } catch (e) {} }
+    if ((p.pushes || []).length) { const names = p.pushes.map(q => q.name).filter(Boolean); if (names.length) toast(`🔔 Upozornění odesláno: ${names.join(', ')}`); }
+    netSyncStatus('✅ Tah odeslán');
+    return true;
+  } catch (e) {
+    p = netPendLoad(code) || p; p.tries = (p.tries || 0) + 1; netPendSave(code, p);
+    netSyncStatus('⏳ Čeká na signál – tah se odešle automaticky', true);
+    netScheduleFlush(Math.min(60000, 2000 * Math.pow(2, Math.min(5, p.tries - 1))));
+    return false;
+  }
+}
+function netScheduleFlush(ms) { clearTimeout(NET.syncT); NET.syncT = setTimeout(() => { netFlushPending(); }, ms); }
+async function netHostSyncCloud() { // hostitel před odpovědí vracejícímu se hráči převezme novější stav z cloudu
+  if (!isHostNet() || !netInGame() || !S.online.code) return;
+  if (netPendLoad(S.online.code)) { await netFlushPending(); return; }
+  try { const r = await netCloudLoad(S.online.code); if (r && r.S && r.S.online && r.seq > (S.online.seq || 0)) netApplyCloud(r, true); } catch (e) {}
 }
 async function netCloudLoadMqtt(code) {
   if (netMode() === 'p2p' || !window.crypto || !crypto.subtle) return null;
@@ -6471,12 +6587,12 @@ async function netCloudLoadMqtt(code) {
     });
   });
 }
-async function netCloudLoad(code) {
+async function netCloudLoad(code, remoteOnly) {
   code = netNorm(code); if (!code || !window.crypto || !crypto.subtle) return null;
   await netRelayKey(code);
   let best = null;
   // 1. Lokální záloha (pro porovnání verze seq)
-  try {
+  try { if (remoteOnly) throw 0;
     const loc = JSON.parse(localStorage.getItem('grumpstone_async_' + code) || 'null');
     if (loc && loc.online && loc.online.code === code) best = { seq: loc.online.seq || 0, S: loc, ui: {} };
   } catch (e) {}
@@ -6518,13 +6634,24 @@ function netApplyCloud(snap, silent) {
   if (!snap || !snap.S || !snap.S.online) return false;
   const curSeq = (S && S.online && S.online.code === snap.S.online.code) ? (S.online.seq || 0) : 0;
   const inGameAlready = $('screen-game').classList.contains('active') && S && S.online && S.online.code === snap.S.online.code;
-  if (inGameAlready && snap.seq <= curSeq) return false;
+  if (inGameAlready && snap.seq < curSeq) return false;
+  if (inGameAlready && snap.seq === curSeq) {
+    // stejná verze: nepřepisuj rozdělaný tah ani neodeslaný stav; jinak převezmi, jen pokud je cloud od někoho jiného a liší se
+    if (netLocalAhead(snap.S.online.code)) return false;
+    if (!snap.S.online.by && snap.S.online.by !== 0) return false;
+    if (snap.S.online.by === NET.mySeat) return false;
+    if (JSON.stringify(snap.S) === JSON.stringify(S)) return false;
+  }
+  // neodeslaný vlastní stav s vyšší verzí má přednost
+  const pend = netPendLoad(snap.S.online.code);
+  if (pend && pend.seq > snap.seq) return false;
   const wasMine = inGameAlready && myTurnNet();
   const prevLog = S && S.log ? S.log.slice() : [];
   S = snap.S; sanitizeItems();
   if (S.online.tokens) NET.tokens = Object.assign({}, NET.tokens, S.online.tokens);
   if (S.online.notify) NET.notifyMap = Object.assign({}, NET.notifyMap, S.online.notify);
   NET.ui = snap.ui || {}; NET.asyncReady = true;
+  netClearLocal(S.online.code);
   try { localStorage.setItem('grumpstone_async_' + S.online.code, JSON.stringify(S)); } catch (e) {}
   if (isHostNet()) { try { localStorage.setItem('grumpstone_save', JSON.stringify(S)); } catch (e) {} }
   if (window.Juice && inGameAlready) Juice.netLogs(prevLog, S.log);
@@ -6554,8 +6681,8 @@ async function netCloudCheck(silent) {
   } finally { NET.cloudBusy = false; netBar(); }
 }
 async function netCloudResume(code) {
-  const saved = netLoadGuest();
-  if (!saved || saved.code !== code || !saved.token) return false;
+  const saved = netSeatFor(code);
+  if (!saved || !saved.token) return false;
   const snap = await netCloudLoad(code);
   if (!isGuest() || NET.code !== code || NET.left || !snap || !snap.S || !snap.S.online) return false;
   const toks = snap.S.online.tokens || {};
@@ -6564,14 +6691,21 @@ async function netCloudResume(code) {
   if (seat == null) return false;
   NET.mySeat = seat; NET.welcomed = true; NET.asyncReady = true;
   clearTimeout(NET.failT);
+  const pend = netPendLoad(code);
+  if (pend && pend.seq >= snap.seq) { try { snap = { seq: pend.seq, S: JSON.parse(pend.json), ui: pend.ui || {} }; } catch (e) {} }
   netApplyCloud(snap, true);
-  netStartPoll();
+  netStartPoll(); netFlushPending();
   return true;
 }
 async function netHostResume(code) {
   code = netNorm(code); if (!code) return;
   const sv = loadSave();
-  if (sv && sv.online && sv.online.code === code) { S = sv; startGame(); return; }
+  if (sv && sv.online && sv.online.code === code) {
+    S = sv; startGame();
+    const pend = netPendLoad(code);
+    if (pend && pend.seq >= ((S && S.online && S.online.seq) || 0)) { try { S = JSON.parse(pend.json); startGame(); } catch (e) {} }
+    return;
+  }
   await netHost(code);
   const snap = await netCloudLoad(code);
   if (snap && snap.S && snap.S.online) { NET.lobby = false; netApplyCloud(snap, true); }
@@ -6580,49 +6714,42 @@ async function netHostResume(code) {
 function netStartPoll() {
   netStopPoll();
   NET.pollT = setInterval(() => {
-    if (!netInGame() || S.over || document.visibilityState !== 'visible') return;
-    if (myTurnNet()) return;
-    if (isGuest() && netHostLive()) return;
-    if (isHostNet() && NET.conns[S.cur]) return;
-    netCloudCheck(true);
+    if (!netInGame() || document.visibilityState !== 'visible') return;
+    if (netOffline()) return;
+    if (netPendLoad(NET.code)) { netFlushPending(); return; }
+    if (S.over) return;
+    netCloudCheck(true); // i během vlastního tahu (např. odpověď na obchod) – převezme se jen novější verze
   }, 12000);
 }
 function netStopPoll() { if (NET.pollT) { clearInterval(NET.pollT); NET.pollT = null; } }
 async function netTurnHandoff(prevP, kind) {
   if (!S || !S.online || !NET.code) return;
-  const savedOk = await netCloudSave(kind || 'turn');
-  if (!S || !S.online) return;
-  const seq = S.online.seq || 0;
-  if ((S.online.notifiedSeq || 0) >= seq) return;
-  S.online.notifiedSeq = seq;
   const prevName = (prevP && prevP.name) || 'Protihráč';
   const fem = prevP && prevP.hero && heroSex(prevP) === 'f';
   const link = netLink(NET.code);
-  const nMap = S.online.notify || {};
+  const nMap = Object.assign({}, S.online.notify || {}, NET.notifyMap || {});
+  const pushes = [];
   if (S.over) {
     for (let i = 0; i < S.players.length; i++) {
       if (i === NET.mySeat || isAI(S.players[i]) || !nMap[i]) continue;
-      netPushNotify(nMap[i], 'Grumpstone: Hra skončila!', `${prevName} dohrál${fem ? 'a' : ''} hru (${NET.code}). Klepni a podívej se na výsledek.`, link);
+      pushes.push({ topic: nMap[i], name: S.players[i].name, title: 'Grumpstone: Hra skončila!', message: `${prevName} dohrál${fem ? 'a' : ''} hru (${NET.code}). Klepni a podívej se na výsledek.`, click: link });
     }
-    return;
+  } else {
+    const nextSeat = ctrlIdx();
+    const nextP = S.players[nextSeat];
+    if (nextP && !isAI(nextP) && nextSeat !== NET.mySeat && nMap[nextSeat])
+      pushes.push({ topic: nMap[nextSeat], name: nextP.name, title: 'Grumpstone: Jsi na tahu!', message: `${prevName} dohrál${fem ? 'a' : ''} kolo (${S.round}. kolo · ${NET.code}). Klepni a hraj!`, click: link });
   }
-  const nextSeat = ctrlIdx();
-  const nextP = S.players[nextSeat];
-  if (!nextP || isAI(nextP) || nextSeat === NET.mySeat) return;
-  const topic = nMap[nextSeat];
-  if (topic) {
-    const ok = await netPushNotify(topic, 'Grumpstone: Jsi na tahu!', `${prevName} dohrál${fem ? 'a' : ''} kolo (${S.round}. kolo · ${NET.code}). Klepni a hraj!`, link);
-    if (ok && savedOk) toast(`🔔 Upozornění odesláno hráči ${nextP.name}`);
-  }
+  await netCloudSave(kind || 'turn', pushes);
 }
-async function netPushTrade() {
-  if (!S || !S.online || !S.trade) return;
+function netTradePush() {
+  if (!S || !S.online || !S.trade) return null;
   const sellerSeat = tradeSellerIdx(S.trade);
-  if (sellerSeat === NET.mySeat || !S.players[sellerSeat] || isAI(S.players[sellerSeat])) return;
-  const topic = (S.online.notify || {})[sellerSeat];
-  if (!topic) return;
+  if (sellerSeat === NET.mySeat || !S.players[sellerSeat] || isAI(S.players[sellerSeat])) return null;
+  const topic = (S.online.notify || {})[sellerSeat] || NET.notifyMap[sellerSeat];
+  if (!topic) return null;
   const from = S.players[S.trade.from];
-  await netPushNotify(topic, 'Grumpstone: Nabídka obchodu!', `${from ? from.name : 'Spoluhráč'} ti posílá nabídku obchodu (${NET.code}). Klepni a odpověz.`, netLink(NET.code));
+  return { topic, name: S.players[sellerSeat].name, title: 'Grumpstone: Nabídka obchodu!', message: `${from ? from.name : 'Spoluhráč'} ti posílá nabídku obchodu (${NET.code}). Klepni a odpověz.`, click: netLink(NET.code) };
 }
 function openNotifyModal() {
   let m = $('notify-modal'); if (m) m.remove();
@@ -6686,7 +6813,7 @@ function openNotifyModal() {
 // ---------- přesměrování akcí: u hosta se akce posílají hostiteli (pokud je online), jinak běží tahově lokálně ----------
 function netWrap(name, fn, conv) { NET_REAL[name] = fn; return function (...a) {
   if (isGuest()) {
-    if (netHostLive() || !netAsyncLocal()) { netSendAct(name, conv ? conv(...a) : a); return name === 'boardShip' ? true : undefined; }
+    if (!netAsyncLocal()) { netSendAct(name, conv ? conv(...a) : a); return name === 'boardShip' ? true : undefined; }
     if (!myTurnNet() && name !== 'tradeAnswer' && name !== 'fleeAnswer' && name !== 'orcAct' && name !== 'wheelAct') { toast(`⏳ Teď hraje ${cur().name}.`); return; }
   }
   return fn.apply(this, a);
