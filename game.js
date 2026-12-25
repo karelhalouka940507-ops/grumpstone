@@ -252,7 +252,7 @@ const HEROES = [
     lore: 'Goro se narodil jako albín do Krvežíznivého kmene Drápů, kde byla jeho odlišnost považována za prokletí. Jeho bílá kůže a rudé oči připomínaly orkům ducha člověka uvězněného v těle jejich vlastního druhu. Od prvního dne byl terčem nenávisti, ponižování a krutosti. Ostatní orkové ho mlátili, plivali na něj a nejednou se ho pokusili zabít. Goro se však odmítal poddat. Každou ránu si zapamatoval a každou urážku proměnil v další důvod, proč zesílit.|Postupem času se z něj stal jeden z nejnebezpečnějších bojovníků kmene. Byl rychlejší, zuřivější a chladnokrevnější než ostatní. Jeho bílá postava se na bojišti pohybovala jako přízrak a rudé oči naháněly strach i těm, kteří ho kdysi šikanovali. Přesto mu nikdy nebylo dovoleno stát se skutečným členem kmene. Pro Drápy byl stále jen prokletým albínem, kterého využívali, když potřebovali někoho, kdo se nebojí zemřít.|Zlom přišel jednoho dne, kdy mu náčelník přikázal zabít zajatou lidskou holčičku. Goro se na dítě podíval a odmítl. V tu chvíli pochopil, že se stal přesně tím monstrem, které z něj ostatní chtěli vytvořit. Kmen jeho neposlušnost potrestal veřejným zbičováním a vypálením znamení odpadlíka na hrudi. Když ho pak chtěli vyhnat do divočiny, Goro se postavil svému otci, bývalému náčelníkovi, který ho celý život nenáviděl.|Jejich souboj byl krátký a krvavý. Goro svého otce zabil a jako trofej si odnesl jeho kostěnou přilbu. Ne jako symbol vítězství, ale jako připomínku všeho, co mu jeho vlastní krev způsobila.|Od té doby putuje světem sám. Stal se žoldákem, lovcem a postrachem těch, kteří si myslí, že mohou beztrestně ubližovat slabším. Jeho bílá kůže je často potřísněná krví a jeho rudé oči nikdy nepřestávají hledat dalšího nepřítele. Goro sbírá staré orkské artefakty a sílu, protože jednoho dne se chce vrátit do země Krvežíznivých Drápů. Nechce se vrátit jako jejich syn ani jako jejich bratr. Chce se vrátit jako jejich nejhorší noční můra.|Přesto v něm zůstala jediná hranice, kterou nikdy nepřekročí. Nikdy nezabije dítě ani bezmocného. Je to jediná věc, kterou mu jeho kmen nedokázal vzít. Goro ví, že je brutální, krutý a plný nenávisti. Ví, že se v něm skrývá monstrum. Ale dokud dokáže ušetřit někoho, kdo se nemůže bránit, věří, že ještě není úplně ztracen.|A tak kráčí dál. Osamělý albínský ork, kterého vlastní lid zavrhl, ale který se nikdy nepřestal snažit dokázat, že krev neurčuje, kým člověk – nebo ork – skutečně je.'.split('|') },
   { id: 'mordraga', sex: 'f', female: true, name: 'Mordraga', cls: 'Tank (kentaurka)', ic: '🐴', al: 'CE', alName: 'Chaoticky zlá', desc: 'Tank. Bývalá hraběnka, která v močálu vypila zásobu lektvarů od nejhorších alchymistů a vynořila se jako obří vrásčitá kentaurka. 3 pochody (každé 3. kolo unavená – jen 2 pochody).',
     motto: '„Krása pomíjí. Ošklivost je věčná.“', lore: 'Jenže Mordraga měla jednu drobnou slabost. Nikdy nikam nechodila bez zásoby lektvarů od těch nejhorších alchymistů v království. Jejich sloučeniny dokázaly způsobit nepředstavitelná muka, ale také propůjčovaly prazvláštní schopnosti. Někteří nešťastníci po jejich požití levitovali, jiným při tom šlehal z pozadí oheň. Mordraga měla z podobných vedlejších účinků menší obavy než z bahna, které jí právě plnilo ústa.|Z posledních sil sáhla do svého pihovatého výstřihu a vytáhla první lahvičku. Vypila ji. Potom druhou. A třetí. A další a další…|Pak se propadla pod bahno a do rána byl klid.|Alespoň dočasný.|Následující noc už lesem duněla kopyta. Z močálu se totiž vynořilo něco, co bylo ještě odpornější než původní hraběnka. Mohutná, vrásčitá kentaurka s šedým drdolem, ostrým nosem a tělem, které jako by samo odporovalo přírodním zákonům.|Od té doby se lesem nese její hrůzný smích. Když nějakého nešťastníka rozdupe na kaši, obvykle si ještě upraví drdol a zkontroluje svůj odraz v kaluži.|Mordraga totiž nezemřela. Jen se stala ještě méně snesitelnou.'.split('|') },
-  { id: 'houbik', sex: 'm', name: 'Houbík', cls: 'Mág (toxická kouzla)', ic: '🍄', al: 'TN', alName: 'Pravý neutrál', desc: 'Mág. Němý poutník s kloboukem muchomůrky a brněním z kůry. Toxická kouzla, spory a podhoubí – obchoduje se všemi a smí na obě lodě. Speciální schopnost – 🍄 Výtrusný oblak: 1× za 2 kola zamoří ostatní hrdiny na své a sousedních lokacích (−2 ❤️, nejméně na 1), boss v dosahu −3 ❤️ a sám +1 ❤️; stojí 1 akci lokace.',
+  { id: 'houbik', sex: 'm', name: 'Houbík', cls: 'Mág (toxická kouzla)', ic: '🍄', al: 'TN', alName: 'Pravý neutrál', desc: 'Mág. Němý poutník s kloboukem muchomůrky a brněním z kůry. Toxická kouzla, spory a podhoubí – obchoduje se všemi a smí na obě lodě. Speciální schopnost – 🍄 Výtrusný oblak: 1× za 2 kola zamoří ostatní hrdiny na své a sousedních lokacích (−2 ❤️, nejméně na 1), boss v dosahu −3 ❤️ a sám +1 ❤️; nestojí akci lokace. Svazuje magické bytosti kouzlem poslušnosti. 🕸️ Podhoubí: 1× za 3 kola proroste zemí a vyroste v libovolném lese (nestojí pochod ani akci lokace).',
     motto: '„…“ (Houbík nemluví. Houbík roste.)', lore: 'Nikdo neví, jak se doopravdy jmenuje. Nikdo ho nikdy neslyšel promluvit. Jméno Houbík mu daly děti, které si hrály v lese a jednoho rána našly pod smrky muchomůrku velkou jako deštník. Muchomůrka se na ně podívala dvěma žlutě svítícíma očima a pomalu odkráčela.|Od té doby Houbík chodí krajinou. Tiše, trpělivě, v brnění z kůry a spadaného listí. Obchoduje s každým, kdo se nebojí – elfové, piráti, skřeti, jemu je to jedno. Platí se u něj sušenými hříbky, lesní jahody bere jako zálohu.|Houbík není zlý. Chodí kolem mraveniště po špičkách, zalévá zvadlé kapradí a každý večer navštěvuje svou oblíbenou rodinku koroptví. Táta koroptev, máma koroptev a jedenáct koroptvíčat. Počítá je. Pokaždé.|Jednou na podzim jich bylo jen deset.|Pytláka našli až na jaře. Seděl opřený o pařez, z uší mu rašily václavky a vnitřnosti měl prorostlé podhoubím tak důkladně, že z něj houbaři ještě dva roky sbírali bedly. V krku měl nacpané šišky. Smrkové. Pečlivě vybrané.|Koroptve jsou od té doby v kraji nejbezpečnějšími ptáky. A pytláci si na houby raději chodí do obchodu.'.split('|') },
   { id: 'olgrich', sex: 'm', name: 'Olgrich Vottanar', cls: 'Upír (cestující aristokrat)', ic: '🦇', al: 'TN', alName: 'Neutrální', desc: 'Upír. 🦇 Upíří sání: každý jeho bojový tah (útok v boji s bossem i v souboji) ho vyléčí o 2 ❤️. Lord krve, Lord Vottanar – cestující aristokrat a samozvaný soudce morálky. Charisma i Inteligence. Každé druhé kolo je pro něj ☀️ den: cesta stojí 1 ❤️, nebo zůstane a využije 2 schopnosti lokace.',
     motto: '„Nejsem zlý člověk. Jsem pouze člověk, který si všímá vašich chyb.“', lore: '<b>Příběh – Zrození lorda Vottanara</b>|Olgrich Vottanar býval obyčejným, byť poněkud přehnaně svědomitým člověkem. V mládí se věnoval studiu historie, etikety a lidské povahy. Věřil v pořádek, slušnost a především v to, že každý člověk by měl nést odpovědnost za své činy.|Jeho život se změnil během jedné návštěvy zapadlého šlechtického sídla.|Olgrich byl tehdy pozván na slavnostní večeři, kde měl pomoci vyřešit spor mezi místním šlechticem a několika obchodníky. Hostitel byl velmi pohostinný, víno vynikající a společnost poněkud podivná. Olgrich si všiml, že nikdo z přítomných nejí, ale připisoval to zvláštním místním zvykům.|Teprve když hostitel během přípitku odhalil své tesáky, pochopil, že se ocitl na poněkud jiné společenské události, než očekával.|Starý upír, který si Olgricha oblíbil pro jeho zdvořilost, rozhodl, že by byla škoda nechat takového muže zestárnout. Bez jeho souhlasu jej proměnil.|Olgrich se probudil následující noc jako upír.|První týdny byly tragické. Zjistil, že nesnáší česnek, nemůže se vystát na slunci a jeho nová strava je společensky značně problematická. Nejhorší však bylo zjištění, že každé druhé ráno musí hledat místo, kde přečká den.|Svůj osud nakonec přijal. Rozhodl se, že když už mu byla odepřena možnost normálního života, alespoň se pokusí dělat svět o něco snesitelnějším místem.|A tak začal cestovat.|<b>Lord, kterého nikdo nevolil</b>|Olgrich postupně navštívil desítky měst a vesnic. Díky svému vystupování, vzdělání a mimořádné schopnosti navazovat přátelství si dokázal získat důvěru i tam, kde by jiného upíra okamžitě vyhnali s pochodněmi.|Jeho návštěvy však nikdy nebyly zcela nevinné.|Olgrich si totiž velmi rád všímá lidských charakterů. Zvláště těch, které považuje za morálně pokřivené. Zkorumpovaní obchodníci, krutí šlechtici, bezohlední lichváři a lidé, kteří zneužívají slabší, se často ocitají v jeho osobním seznamu.|Někdy jim pouze domluví. Jindy jim zničí pověst, připraví je o majetek nebo jim nabídne velmi nepříjemnou noční návštěvu.|Jeho metody nejsou vždy spravedlivé, ale Olgrich je přesvědčen, že svědomí je důležitější než zákon.|V jednom městě dokonce pomohl odhalit místního správce, který tajně okrádal chudé obyvatele. Olgrich si získal takovou přízeň místních, že mu nabídli šlechtický titul a opuštěné sídlo na okraji města.|Přijal jej s velkou pokorou.|Od té doby si nechává říkat Lord Vottanar.|Dodnes není zcela jisté, zda si titul skutečně zasloužil, nebo zda jej obyvatelé udělili hlavně proto, aby už konečně odjel do dalšího města.|<b>Povaha</b>|Olgrich je svědomitý, kultivovaný a společenský. Má rád rozhovory, kvalitní víno, staré knihy a lidi, kteří mají pevné zásady.|Nesnáší pokrytectví, zbabělost a zneužívání moci.|Přestože je upír, nepovažuje se za netvora. Krev vnímá jako nepříjemnou součást svého nového života, nikoliv jako důvod k bezmyšlenkovitému vraždění.|Jeho největší slabinou je přesvědčení, že právě on dokáže nejlépe posoudit charakter ostatních.'.split('|') },
@@ -812,7 +812,7 @@ function gruptaVisit(p, locId) {
 // ---------- v82 SPECIÁLNÍ SCHOPNOSTI: HOUBÍK (Výtrusný oblak), ELARA (Svůdný pohled), JOSEPHO (Probuzení stromovce), PIDDLEWICK (Kompromitující skica), IGIORIO (Zapomenuté kouzlo), ZARA (Rituál plodnosti) ----------
 // Kája (pt1384u): schopnosti podle simulace vyváženosti. Krag'thar, Goro, Conrad a Finn & Bruine zůstávají záměrně bez schopnosti.
 const HAB = {
-  houbik:     { ic: '🍄', name: 'Výtrusný oblak',      cd: 2, cost: true },
+  houbik:     { ic: '🍄', name: 'Výtrusný oblak',      cd: 2 }, // v83: zdarma, bez akce lokace
   elara:      { ic: '💋', name: 'Svůdný pohled',       cd: 3 },
   josepho:    { ic: '🌳', name: 'Probuzení stromovce', cd: 3 },
   piddlewick: { ic: '📸', name: 'Kompromitující skica', cd: 3 },
@@ -914,7 +914,7 @@ function useHeroAbility(roll) {
   return true;
 }
 const HAB_DESC = {
-  houbik: '1× za 2 kola vypustí výtrusný oblak: všichni ostatní hrdinové na jeho a sousedních lokacích −2 ❤️ (nejméně na 1), boss v dosahu −3 ❤️ (nejméně na 1), sám +1 ❤️. Stojí 1 akci lokace.',
+  houbik: '1× za 2 kola vypustí výtrusný oblak: všichni ostatní hrdinové na jeho a sousedních lokacích −2 ❤️ (nejméně na 1), boss v dosahu −3 ❤️ (nejméně na 1), sám +1 ❤️. Nestojí akci lokace.',
   elara: '1× za 3 kola ve městě nebo vesnici vymámí 3 🪙 z nejbohatšího hrdiny na stejné lokaci (musí mít aspoň 3 🪙); když tam nikdo takový není, dají jí obdivovatelé 2 🪙. Navíc +1 GB.',
   josepho: '1× za 3 kola probudí stromovce: sám se vyléčí o 3 ❤️ a stromovec praští bosse v dosahu (jeho a sousední lokace) za 3 ❤️; když boss poblíž není, +1 GB.',
   piddlewick: '1× za 3 kola vydírá nejbohatšího hrdinu na své nebo sousední lokaci a vezme mu až 4 🪙. Navíc +1 GB.',
@@ -946,6 +946,107 @@ function aiHeroAbility(p) { // AI používá nové schopnosti (podle prototypu s
   if (p.hero === 'igiorio' && p.hp <= 3 && !habBosses(p).length) return false; // zraněný neriskuje výbuch do obličeje jen kvůli pár mincím
   useHeroAbility();
   aiLog(`${p.name} použil schopnost ${HAB[p.hero].name}.`);
+  return true;
+}
+
+// ---------- v83 HOUBÍK: 🕸️ PODHOUBÍ – 1× za 3 kola proroste zemí a vyroste v libovolném lese (nebo bažině), zdarma jako Anchelusův teleport ----------
+const POD_HEROES = new Set(['houbik']), POD_CD = 3;
+const isPod = p => !!p && POD_HEROES.has(p.hero);
+const podReady = p => isPod(p) && (p.podR == null || S.round >= p.podR + POD_CD);
+const podLeft = p => (!p || podReady(p)) ? 0 : Math.max(0, p.podR + POD_CD - S.round);
+const isPodLoc = l => !!l && (l.type === 'forest' || /bažin|močál/i.test((l.name || '') + ' ' + (l.desc || '')));
+const podSpots = () => PLACES.filter(isPodLoc);
+function podWhy(p, to) {
+  if (!isPod(p)) return 'Podhoubím prorůstá jen Houbík.';
+  if (isCloud()) return 'V Oblačném městě podhoubí neroste.';
+  if (S.finalePending) return '🏁 Ve Finální výzvě se Podhoubí nepoužívá.';
+  if (inBed(p)) return '🛏️ Ležíš v peřinách – podhoubí toto kolo spí.';
+  if (S.combat || S.pending || S.evq || S.npc) return 'Nejdřív dokonči rozehranou akci.';
+  if (to && to === p.loc) return 'Tady už stojíš.';
+  if (to && !isPodLoc(BY_ID[to])) return '🕸️ Podhoubím se dostaneš jen do lesa.';
+  if (to && fzVillageBlock(to)) return '🧊 Guldarin zuří: toto kolo nelze cestovat do vesnic.';
+  if (to && wheelRoadBlock(p, to)) return '🎡 Zasněžené cesty: nezaplatil jsi 3 🪙 – toto kolo do vesnic nesmíš.';
+  if (to && taxWhy(p, to)) return taxWhy(p, to);
+  if (!podReady(p)) return `🕸️ Podhoubí odpočívá – znovu v kole ${p.podR + POD_CD}.`;
+  if (S.dayStay || S.hitched || S.bedTurn) return 'V tomto tahu už se nehýbe.';
+  if (shipOf(p)) return 'Na palubě lodi se podhoubím prorůst nedá – počkej do přístavu.';
+  return null;
+}
+function podTargets(p) { return podSpots().filter(l => !podWhy(p, l.id)); }
+function podGo(id) {
+  if (finaleBlock()) return false;
+  const p = cur();
+  if (S.combat) { toast('Nejdřív dokonči souboj.'); openCombat(); return false; }
+  if (S.pending) { toast('Nejdřív dokonči hod kostkou.'); openPanel(S.pending.loc); return false; }
+  if (S.evq || S.npc) { toast('Nejdřív dokonči rozehranou akci.'); return false; }
+  if (!BY_ID[id]) return false;
+  const why = podWhy(p, id); if (why) { toast(why); return false; }
+  const m = $('pod-modal'); if (m) m.remove();
+  const from = BY_ID[p.loc];
+  if (window.Juice) { Juice._move = Juice._move || {}; Juice._move[pidx(p)] = { from: from.id, to: id, kind: 'fly' }; }
+  p.podR = S.round; p.loc = id; lastResult = null;
+  S.canUse = usesLeft() > 0; S.lock = S.canUse ? null : 'cap';
+  const joke = ['Houbík se zavrtal do země a vykoukl mezi kapradím.', 'Pod zemí to zašustilo a z mechu vyrostl klobouk muchomůrky.', 'Kořeny si Houbíka předaly jako štafetu.'][rnd(3)];
+  addLog(`🕸️ ${p.name} prorostl podhoubím: ${from.name} → ${BY_ID[id].name} (${joke} Pochody i akce mu zůstávají; další Podhoubí v kole ${S.round + POD_CD}.)`);
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
+  keeperBonus();
+  const qd = completeQuests(p);
+  renderAll(); save(); openPanel(p.loc);
+  lastResult = `<div class="ev-free">🕸️ Podhoubí: ${from.name} → <b>${BY_ID[id].name}</b> (zdarma). <i>${joke}</i> ${S.canUse ? 'Tady smíš využít akci lokace a pořád máš své pochody.' : 'Akci lokace tu už nevyužiješ, pochody ti ale zůstávají.'}</div>` + (vx ? `<div class="ev-free">${vx}</div>` : '') + (qd || '');
+  renderPanel(); toast(`🕸️ Houbík vyrostl v lese ${BY_ID[id].name}!`); if (qd) toast('✅ Úkol splněn!');
+  maybeEvq();
+  return true;
+}
+function openPodModal() {
+  const p = cur(); const old = $('pod-modal'); if (old) old.remove();
+  const why = podWhy(p);
+  if (why) { toast(why); return; }
+  const spots = podTargets(p);
+  if (!spots.length) { toast('🕸️ Žádný les, kam by se dalo prorůst.'); return; }
+  const m = el('div', 'mount-modal'); m.id = 'pod-modal';
+  m.innerHTML = `<div class="mount-sheet"><div class="mount-h">🕸️ Podhoubí – vyber les</div>
+    <div class="fin-sub">1× za 3 kola Houbík proroste zemí a vyroste v libovolném lese na mapě. Nestojí pochod ani akci lokace. Les vybereš i kliknutím na jeho lokaci na mapě.</div>
+    <div class="v70-target-list" id="pod-list"></div>
+    <div class="mount-act"><button class="btn btn-dark" id="pod-cancel">Zavřít</button></div></div>`;
+  document.body.appendChild(m);
+  spots.forEach(l => {
+    const b = el('button', 'v70-target-row'); b.dataset.loc = l.id;
+    const bs = bossAt(l.id);
+    b.innerHTML = `<div><b>🌲 ${l.name}</b><br><small>${bs ? '👹 ' + bs.name : (l.desc || 'Les')}</small></div>`;
+    b.onclick = () => podGo(l.id);
+    $('pod-list').appendChild(b);
+  });
+  $('pod-cancel').onclick = () => m.remove();
+}
+function podRenderButton(p) {
+  let pb = $('btn-pod');
+  const show = isPod(p) && !p.ai;
+  if (show && !pb) { pb = el('button', 'btn btn-v70 btn-sm'); pb.id = 'btn-pod'; pb.onclick = () => openPodModal(); $('btn-stay').before(pb); }
+  if (!pb) return;
+  pb.classList.toggle('hidden', !show);
+  if (!show) return;
+  const why = podWhy(p), n = podLeft(p);
+  pb.textContent = n ? `🕸️ Podhoubí (k. ${p.podR + POD_CD})` : '🕸️ Podhoubí';
+  pb.disabled = !!why || !myTurnNet();
+  pb.title = why || 'Podhoubí: 1× za 3 kola prorosteš zemí do libovolného lesa. Nestojí pochod ani akci lokace.';
+}
+function podPanelButton(loc, p, isHere) { // jako Anchelus: tlačítko v panelu cílové lokace
+  if (isHere || !isPod(p) || S.combat || !myTurnNet() || p.ai || !isPodLoc(loc)) return null;
+  const pw = podWhy(p, loc.id), n = podLeft(p);
+  const b = el('button', 'btn btn-fly' + (pw ? ' off' : ''), n ? `🕸️ Podhoubí za ${n} ${n === 1 ? 'kolo' : 'kola'}` : '🕸️ Prorůst podhoubím sem · zdarma');
+  b.id = 'btn-pod-panel'; b.disabled = !!pw; b.title = pw || 'Podhoubí: do libovolného lesa, bez pochodu i bez akce lokace.';
+  b.onclick = () => podGo(loc.id);
+  return b;
+}
+function aiPodhoubi(p) { // AI: proroste do lesa, který ho výrazně přiblíží k cíli (boss, úkol, bytost)
+  if (!isPod(p) || podWhy(p)) return false;
+  const goal = aiGoal(p); if (!goal || goal === p.loc) return false;
+  const D = aiDist(p, goal), here = D[p.loc] == null ? 99 : D[p.loc];
+  let best = null, bd = here;
+  podTargets(p).forEach(l => { const d = l.id === goal ? 0 : (D[l.id] == null ? 99 : D[l.id]); if (d < bd) { bd = d; best = l.id; } });
+  if (!best || here - bd < 2) return false;
+  aiLog(`${p.name} prorostl podhoubím do lesa ${BY_ID[best].name} (blíž k cíli ${BY_ID[goal].name}).`);
+  podGo(best);
   return true;
 }
 
@@ -1752,7 +1853,7 @@ function migrateGear(p) {
 // ---------- BOJ (v9): bossové na mapě, souboj se 3 kartami, PvP s 1 kartou ----------
 const CB = window.GS_COMBAT || { cards: {}, bosses: [] };
 // ---------- v67: 7 MAGICKÝCH BYTOSTÍ PRO MÁGY (Klasika + Zmrzlej kraj, NIKDY Oblačné město) ----------
-const CREATURE_MAGES = new Set(['zara', 'igiorio', 'josepho', 'varkhon', 'vodicka']); // v73 + Velebníček Vodička
+const CREATURE_MAGES = new Set(['zara', 'igiorio', 'josepho', 'varkhon', 'vodicka', 'houbik']); // v73 + Velebníček Vodička; v83 + Houbík (Kája pt1391u)
 const CREATURE_MAX_MAP = 2, CREATURE_START_ROUND = 2;
 const MAGICAL_CREATURES = [
   { id: 'mandrill', bossId: 'mc_mandrill', name: 'Mandrill', img: 'assets/creatures/mandrill.webp', short: 'Bojuje za mága proti bossům (síla = INT, mág neztrácí ❤️; umírá jen při prohře, ne při remíze)', desc: 'Bojuje za mága proti silným bossům silou rovnou mágově Inteligenci (mág v boji neztrácí životy). Pokud prohraje, Mandrill zemře a zmizí (při remíze neumírá).' },
@@ -1769,7 +1870,7 @@ const CREATURE_BOSSES = MAGICAL_CREATURES.map(c => ({
   tier: 2, focus: ['magic', 'combat'], evil: false, psychic: false, loc: null,
   sh: 10, hp: 18, deff: [2, 3, 2], atk: [5, 6, 6],
   rows: { magic: { deff: [2, 3, 2], atk: [5, 6, 6] }, combat: { deff: [2, 3, 2], atk: [5, 6, 6] } },
-  specials: [{ n: 'Kouzlo poslušnosti', t: 'Oprávněný mág (Zara, Igiorio, Josepho, Varkhon, Velebníček Vodička; Anchelus Papa při INT > Boj; Olgrich při INT > Charisma a bez žoldáka – buď žoldák, nebo bytost) ji po vítězství sváže a získá její schopnost (max 1 bytost). Ostatní ji mohou zabít jako bosse 2. stupně.' }],
+  specials: [{ n: 'Kouzlo poslušnosti', t: 'Oprávněný mág (Zara, Igiorio, Josepho, Varkhon, Velebníček Vodička, Houbík; Anchelus Papa při INT > Boj; Olgrich při INT > Charisma a bez žoldáka – buď žoldák, nebo bytost) ji po vítězství sváže a získá její schopnost (max 1 bytost). Ostatní ji mohou zabít jako bosse 2. stupně.' }],
   chaOnly: false, reward: { gp: 2, g: 3, xp: 3, item: 'mid' }, token: c.img, figurine: c.img, image: c.img
 }));
 const creatureOf = p => (p && p.creature && !isCloud()) ? (CREATURE_BY_ID[p.creature] || null) : null;
@@ -3234,6 +3335,7 @@ function renderTop() {
       }
     }
     habRenderButtons(p); // v82 nové schopnosti 6 hrdinů
+    podRenderButton(p); // v83 Houbík Podhoubí
   }
 }
 
@@ -5407,6 +5509,7 @@ function renderPanel() {
     const b = el('button', 'btn btn-fly' + (fw ? ' off' : ''), label); b.id = 'btn-fly'; b.disabled = !!fw;
     b.title = fw || 'Teleport připraven: kamkoli na mapě, bez pochodu i bez akce lokace.';
     b.onclick = () => flyTo(loc.id); act.appendChild(b); }
+  { const pb83 = podPanelButton(loc, p, isHere); if (pb83) act.appendChild(pb83); } // v83 Houbík Podhoubí
   if (!isHere && !isCloud() && p.creature === 'magicky_kocour' && !S.combat) { const cw = catWhy(p, loc.id);
     const b = el('button', 'btn btn-cat' + (cw ? ' off' : ''), catReady(p) ? '🐈‍⬛ Teleport sem (Magický kocour · zdarma)' : '🐈‍⬛ Kocour už toto kolo teleportoval');
     b.id = 'btn-cat-tp'; b.disabled = !!cw; b.title = cw || 'Magický kocour tě 1× každé kolo zdarma teleportuje kamkoliv na mapě.';
@@ -5685,6 +5788,7 @@ function aiMarch(p) {
   const goal = aiGoal(p); if (!goal) return false;
   if (goal === p.loc && fzMilGoal(p) && milLocs().includes(p.loc)) return false; // v39: diplomat drží pozici u domobrany
   const D = aiDist(p, goal), here = D[p.loc] == null ? 99 : D[p.loc];
+  if (isPod(p) && aiPodhoubi(p)) return true; // v83 Houbík Podhoubí
   if (isFlyer(p) && here >= 2 && goal !== p.loc && flyReady(p) && !flyWhy(p, goal)) { aiLog(`${p.name} se zdarma teleportuje k cíli (${BY_ID[goal].name}, ${here} ${here===1?"pochod":"pochody"}).`); flyTo(goal); return true; }
   if (!isCloud() && p.creature === 'magicky_kocour' && here >= 2 && goal !== p.loc && catReady(p) && !catWhy(p, goal)) { aiLog(p.name + ' se teleportuje Magickým kocourem do ' + BY_ID[goal].name); catTeleportTo(goal); return true; } // v34 Anchelus: zdarma, když je cíl 2+ pochody daleko
   if (isDrainer(p) && drainReady(p) && p.hp <= 6 && !shipOf(p)) { // v27 Varkhon: zraněný jde k oběti, aby mohl vysávat
@@ -5893,7 +5997,6 @@ function aiStep() {
   if (S.steps < MAXST() && kingCan(p) && !S.canUse && S.steps > 0) { stay(); aiLog(`${p.name} zůstává v Telgarionu – král potřebuje pomoct.`); return 'king-stay'; }
   if (S.steps < MAXST() && courtFor(p) && hasKrcma(p.loc) && !S.canUse && S.steps > 0) { stay(); aiLog(`${p.name} zůstává v krčmě (Čas na dvoření).`); return 'court'; }
   if (aiFreeKey !== key) { aiFreeKey = key; if (aiFreeActions(p)) return 'free'; }
-  if (S.canUse && p.hero === 'houbik' && aiHeroAbility(p)) return 'hab'; // v82 Houbík: Výtrusný oblak za akci lokace
   if (S.canUse && aiSkipKey !== key) {
     aiSkipKey = key;
     const acts = aiActions(p), best = acts[0];
@@ -8633,4 +8736,6 @@ Object.assign(window.GS, { canGruptaKnife, gruptaKnifeThrow, sellPrice, hasBlack
 Object.assign(window.GS, { LAWSUIT_HEROES, lawsuitOn, lawsuitReady, lawsuitTargets, useLawsuit, openLawsuitModal, lawsuitVisit, combatCycleCard }); // v77
 Object.assign(window.GS, { netNotifyCfg, netNotifySave, netNotifyOn, netMyNotifyTopic, netSyncMyNotify, netPushNotify, netCloudSave, netCloudLoad, netCloudCheck, netCloudResume, netHostResume, netTurnHandoff, netAsyncLocal, netHostLive, openNotifyModal, netNtfyBase }); // v79
 Object.assign(window.GS, { HAB, habWhy, habReady, useHeroAbility: (...a) => useHeroAbility(...a), aiHeroAbility, HAB_DESC }); // v82
+podGo = netWrap('podGo', podGo); // v83 online
+Object.assign(window.GS, { POD_HEROES, POD_CD, isPod, podReady, podWhy, podSpots, podTargets, podGo: (...a) => podGo(...a), openPodModal, aiPodhoubi, canBindCreature, CREATURE_MAGES }); // v83
 })();
