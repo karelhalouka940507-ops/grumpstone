@@ -1922,7 +1922,7 @@ const snakeReady = p => !!p && !isCloud() && p.creature === 'hloupy_had' && p.sn
 function npcSnakeRetry() {
   const p = cur(); if (!S.npc || !S.npc.res || !snakeReady(p) || S.npc.snakeUsed) return;
   const sn = S.npc.snap;
-  if (sn) { p.gold = sn.gold; p.xp = sn.xp; p.level = sn.level; p.gp = sn.gp; p.hp = sn.hp; p.karma = sn.karma; p.blessing = sn.blessing; p.restPending = sn.restPending; p.quests = (sn.quests || []).map(q => Object.assign({}, q)); p.status = (sn.status || []).map(x => Object.assign({}, x)); }
+  if (sn) { p.gold = sn.gold; p.xp = sn.xp; p.level = sn.level; p.gp = sn.gp; p.hp = sn.hp; p.karma = sn.karma; p.blessing = sn.blessing; if (sn.potions !== undefined) p.potions = sn.potions; p.restPending = sn.restPending; p.quests = (sn.quests || []).map(q => Object.assign({}, q)); p.status = (sn.status || []).map(x => Object.assign({}, x)); }
   p.snakeR = S.round; S.npc.snakeUsed = true; S.npc.pick = null; S.npc.res = null; S.npc.offer = null; S.npc.op = null; S.npc.hideAsk = null;
   addLog('🐍 ' + p.name + ' využil Hloupého hada s parohy – druhá šance na NPC úkol (jiná volba nebo nový hod)!', true);
   renderAll(); save(); renderNpcChoices(); renderNpcStage();
@@ -5046,6 +5046,8 @@ function renderWheel() {
 const ASSETS_W = p => p; // build nahradí cesty k obrázkům za data URI
 // ---------- NPC KARTY (fáze na konci tahu, po pochodech a akcích lokací) ----------
 const NPC = window.GS_NPC || [];
+// v84: oprava zobrazení starších karet z v74, které mají název v title a text v quote
+NPC.forEach(c => { if (!c.name && c.quote) { c.name = c.title; c.story = c.story || c.quote; } });
 const NPC_BY_ID = Object.fromEntries(NPC.map(c => [c.id, c]));
 const FEMALE = new Set(HEROES.filter(h => h.sex === 'f' || h.female).map(h => h.id));
 const heroSex = p => { const id = typeof p === 'string' ? p : (p && p.hero); const h = (id && heroById(id)) || (id && HEROES.find(x => x.id === id)) || {}; return (h.sex === 'f' || h.female || FEMALE.has(id)) ? 'f' : 'm'; };
@@ -5092,7 +5094,7 @@ function openNpc() {
   const c = NPC_BY_ID[S.npc.id], p = cur(); if (!c) { S.npc = null; return passTurn(); }
   $('npc-img').src = c.image; $('npc-img').alt = c.name;
   $('npc-name').textContent = c.name;
-  $('npc-title').innerHTML = (c.title || '') + (c.is_boss ? ' <span class="npc-boss">BOSS</span>' : '');
+  $('npc-title').innerHTML = (c.title && c.title !== c.name ? c.title : '') + (c.is_boss ? ' <span class="npc-boss">BOSS</span>' : '');
   $('npc-story').textContent = c.story;
   const bardHere = c.bard_note && ['finn', 'laurencio'].includes(p.hero); // v43: bardi u Dragona a Vorla
   const sp = (c.special ? `<div>${c.cl ? '' : '⚠️ '}${c.special}</div>` : '') + (c.spoiler ? `<div class="npc-spoiler">😈 <b>SPOILER ALERT:</b> ${c.spoiler}</div>` : '') + (bardHere ? `<div class="npc-bard">🎻 ${c.bard_note}</div>` : '');
@@ -5130,14 +5132,26 @@ const npcCur = () => { const c = NPC_BY_ID[S.npc.id]; return { c, p: cur(), o: S
 // Charisma mimo obor (Charisma není hlavní vlastnost hrdiny): Specializace se nepočítá a obtížnost +1 (CHA_OFF).
 const CHA_OFF = 1;
 const chaOff = (p, o) => o.kind === 'charisma' && !isMain(p, 'cha');
-function npcDice(p, o, c) { const sk = npcStatKey(p, o.kind), off = chaOff(p, o); return { sk, off, st: stat(p, sk), bl: p.blessing ? 1 : 0, diff: npcDiff(p, c.is_boss || o.boss) + (off ? CHA_OFF : 0) + (c.diff_mod || 0), sp: off ? 0 : stat(p, 'spec'), fe: hasStatus(p, 'fear') ? 1 : 0 }; }
+// v84: nové NPC karty mají obtížnost určenou pro každou volbu; vlastnosti hrdiny, požehnání a strach ji dál mění.
+const NPC_DIFF_NEED = { 'Snadný': 3, 'Střední': 4, 'Těžký': 5, 'Velmi těžký': 6 };
+function npcDice(p, o, c) { const sk = npcStatKey(p, o.kind), off = chaOff(p, o); const d = { sk, off, st: stat(p, sk), bl: p.blessing ? 1 : 0, diff: npcDiff(p, c.is_boss || o.boss) + (off ? CHA_OFF : 0) + (c.diff_mod || 0), sp: off ? 0 : stat(p, 'spec'), fe: hasStatus(p, 'fear') ? 1 : 0 };
+  if (o.difficulty && NPC_DIFF_NEED[o.difficulty]) {
+    // Vlastnosti hrdiny posouvají základní obtížnost úkolu nejvýše o jeden stupeň.
+    const power = d.st + d.sp - (d.off ? CHA_OFF : 0);
+    const shift = power >= 4 ? -1 : power <= 0 ? 1 : 0;
+    const need = Math.max(3, Math.min(6, NPC_DIFF_NEED[o.difficulty] + shift));
+    d.diff = d.st + d.sp + need;
+  }
+  return d; }
 // v81 (Kája): příběhové úkoly bez číselného prahu – místo „potřebuješ X a víc“ se ukazuje obtížnost slovně a odměna.
 // Pravidla hodu zůstávají stejná (6 vždy úspěch, 1–2 vždy neúspěch, jinak hod + vlastnosti ≥ obtížnost), takže vyvážení se nemění.
 function npcChance(p, o, c) { const d = npcDice(p, o, c), s = d.st + d.sp + d.bl - d.fe; let k = 0; for (let r = 1; r <= 6; r++) if (r === 6 || (r >= MIN_DIE && r + s >= d.diff)) k++; return k; } // počet úspěšných stran kostky z 6
-function npcDiffWord(k) { return k >= 5 ? ['Snadný', '☠'] : k >= 3 ? ['Střední', '☠☠'] : k === 2 ? ['Těžký', '☠☠☠'] : ['Velmi těžký', '☠☠☠☠']; }
+// v84: úspěšné mohou být nejvýše 4 strany kostky (3–6), proto je 4 = Snadný.
+function npcDiffWord(k) { return k >= 4 ? ['Snadný', '☠'] : k >= 3 ? ['Střední', '☠☠'] : k === 2 ? ['Těžký', '☠☠☠'] : ['Velmi těžký', '☠☠☠☠']; }
 function npcRewardOf(c, o) { return o.rew || REW_OK(!!(c.is_boss || o.boss)); }
 function npcDiffLine(p, o, c) {
   const [w, sk] = npcDiffWord(npcChance(p, o, c)), rw = rewardText(npcRewardOf(c, o)), d = npcDice(p, o, c);
+  if (o.difficulty) { if (o.karma) rw.push(String(o.karma > 0 ? '+1' : '−1') + ' ☯️ karma'); if (o.fx && o.fx.blessing) rw.push('🗿 požehnání'); }
   return `<span class="npc-diff npc-diff-${w === 'Snadný' ? 'e' : w === 'Střední' ? 'm' : 'h'}">🎲 Obtížnost: <b>${w}</b> <span class="npc-skulls" aria-hidden="true">${sk}</span></span>${rw.length ? ` · 🎁 Odměna: ${rw.join(', ')}` : ''}${d.off ? ' <span class="npc-off">(mimo obor: těžší, bez Spec.)</span>' : ''}`;
 }
 function npcPick(key) { if (!S.npc || S.npc.pick || S.npc.res) return; S.npc.pick = key;
@@ -5157,7 +5171,7 @@ function renderNpcStage() {
   const o = npcOptions(c, p).find(x => x.key === S.npc.pick);
   if (o.mode === 'dice') {
     const { sk, st, bl, diff, sp, fe, off } = npcDice(p, o, c);
-    stg.innerHTML = `<div class="npc-hint">${npcDiffLine(p, o, c)}<br>Házíš s vlastností ${STAT_NAME[sk]} <b>${st}</b>${sp ? ` + Specializace <b>${sp}</b>` : ''}${bl ? ' + <b>1</b> (požehnání ze svatyně)' : ''}${fe ? ' − <b>1</b> (strach)' : ''}.${off ? '<br><small class="npc-off">💬 Charisma mimo tvůj obor: úkol je těžší a Specializace z předmětů se nepočítá.</small>' : ''}<br><small>O úspěchu rozhodne hod kostkou – čím těžší úkol, tím menší šance. Šestka uspěje vždy, 1 nebo 2 vždy selže. Obtížnost roste s levelem.</small></div>`;
+    stg.innerHTML = `<div class="npc-hint">${npcDiffLine(p, o, c)}<br>Házíš s vlastností ${STAT_NAME[sk]} <b>${st}</b>${sp ? ` + Specializace <b>${sp}</b>` : ''}${bl ? ' + <b>1</b> (požehnání ze svatyně)' : ''}${fe ? ' − <b>1</b> (strach)' : ''}.${off ? '<br><small class="npc-off">💬 Charisma mimo tvůj obor: úkol je těžší a Specializace z předmětů se nepočítá.</small>' : ''}<br><small>O úspěchu rozhodne hod kostkou – čím těžší úkol, tím menší šance. Šestka uspěje vždy, 1 nebo 2 vždy selže. ${o.difficulty ? 'Silná vlastnost hrdiny úkol usnadní, nulová ho ztíží.' : 'Obtížnost roste s levelem.'}</small></div>`;
     stg.appendChild(makeDie({ id: 'npc-roll', wrapId: 'npc-die', label: '👆 Klepni na kostku a hoď!', onRoll: v => npcRoll(v) }));
   } else {
     stg.appendChild(el('div', 'npc-hint', 'Rozhodni se – výsledek uvidíš až po volbě:'));
@@ -5178,13 +5192,13 @@ function npcRollDone(o, st, diff, roll) {
   npcResolve(o, ok ? 'good' : 'bad', ok ? (o.karma || 0) : 0, line + (ok ? o.success : o.fail), true);
 }
 function rewardText(r) {
-  const a = []; if (r.g) a.push(`+${r.g} 🪙`); if (r.gem) a.push(`+${r.gem} 💎`); if (r.xp) a.push(`+${r.xp} zk.`); if (r.gp) a.push(`+${r.gp} Grumpstone ${r.gp === 1 ? 'bod' : 'body'}`); return a;
+  const a = []; if (r.g) a.push(`+${r.g} 🪙`); if (r.gem) a.push(`+${r.gem} 💎`); if (r.xp) a.push(`+${r.xp} zk.`); if (r.potion) a.push('+' + r.potion + ' 🧪 léčivý lektvar'); if (r.gp) a.push(`+${r.gp} Grumpstone ${r.gp === 1 ? 'bod' : 'body'}`); return a;
 }
 function giveReward(p, r) { p.gold += r.g || 0; if (r.gem) p.gems = (p.gems || 0) + r.gem; /* v58 Cech úkolů v Oblačném městě */ p.gp += (isFrozen() && !r.gbOk) ? 0 : (r.gp || 0); // v39: v Zmrzlém kraji GB podle fzBossGb
   checkFinale(p); return addXp(p, r.xp || 0); }
 function npcResolve(o, result, karma, text, dice, hide) {
   const c = NPC_BY_ID[S.npc.id], p = cur(), boss = c.is_boss || o.boss, ch = [];
-  if (!S.npc.snap && hide == null) S.npc.snap = { gold: p.gold, xp: p.xp, level: p.level, gp: p.gp, hp: p.hp, karma: p.karma, blessing: p.blessing, restPending: p.restPending, quests: (p.quests || []).map(q => Object.assign({}, q)), status: (p.status || []).map(x => Object.assign({}, x)) };
+  if (!S.npc.snap && hide == null) S.npc.snap = { gold: p.gold, xp: p.xp, level: p.level, gp: p.gp, hp: p.hp, karma: p.karma, blessing: p.blessing, potions: p.potions || 0, restPending: p.restPending, quests: (p.quests || []).map(q => Object.assign({}, q)), status: (p.status || []).map(x => Object.assign({}, x)) };
   if (result === 'bad' && hide == null && stoneReady(p) && npcFailDmg(c, o, dice) > 0) { // v37 Zyrasha: ztráta ❤️ hrozí – nabídne schování pod kámen (výsledek se dopočítá po odpovědi)
     S.npc.hideAsk = { result, karma, text, dice: !!dice, dmg: npcFailDmg(c, o, dice) }; save(); renderNpcStage(); return; }
   if (dice && p.blessing) { p.blessing = false; ch.push('požehnání využito'); }
@@ -5195,7 +5209,7 @@ function npcResolve(o, result, karma, text, dice, hide) {
     // odměna se vyplatí až podle volby: přijmout úkol, nebo vzít odměnu hned
     const q = makeQuest(p, o.quest.targets, o.quest.goal, c.name, null, true);
     S.npc.offer = { boss, gp: o.quest.gp, target: q.target, dist: q.dist, goal: o.quest.goal, task: o.quest.task, cl: o.quest.cl, path: o.quest.path, kr: o.quest.kr };
-  } else if (result === 'good') { const pk = (!dice && S.npc.op) || {}, r = pk.rew || o.rew || REW_OK(boss); lv = giveReward(p, r); ch.push(...rewardText(r)); // v43: vlastní odměna karty
+  } else if (result === 'good') { const pk = (!dice && S.npc.op) || {}, r = pk.rew || o.rew || REW_OK(boss); lv = giveReward(p, r); ch.push(...rewardText(r).filter(x => !(r.potion && x.includes('🧪')))); if (r.potion) ch.push('🧪 ' + givePotion(p)); // v43: vlastní odměna karty
     const fx = pk.fx || o.fx; if (fx) { if (fx.blessing) { p.blessing = true; ch.push('🗿 požehnání (+1 k příštímu hodu)'); } if (fx.status) { addStatus(p, fx.status[0], fx.status[1]); ch.push(`${STATUS[fx.status[0]].ic} ${STATUS[fx.status[0]].n} (háček)`); } } }
   else if (result === 'neutral') { lv = giveReward(p, { g: 1, xp: 1 }); ch.push('+1 🪙', '+1 zk.'); }
   else {
