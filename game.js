@@ -1,6 +1,32 @@
 /* GRUMPSTONE – prototyp hrací plochy (úvod + mapa + pochod + schopnosti lokací) */
 (function () {
 'use strict';
+// v85: základní pomocné funkce Thani musí být inicializované před obnovením uložené hry
+const THANI_HEROES = new Set(['thani']), RUNE_CD = 2;
+const isThani = p => !!p && THANI_HEROES.has(p.hero);
+const runeOn = () => !!(S && S.rune && S.players[S.rune.by] && isThani(S.players[S.rune.by]) && S.players[S.rune.tgt]);
+const runeTargetOf = p => runeOn() && S.players[S.rune.by] === p ? S.players[S.rune.tgt] : null;
+// hlavní (aktivní) schopnosti hrdinů, které jde kamenem převzít – jen tlačítkové schopnosti, ne pasivní vlastnosti třídy
+const RUNE_ABS = {
+  hab:     { heroes: () => Object.keys(HAB), ic: h => HAB[h].ic, name: h => HAB[h].name, desc: h => HAB_DESC[h] },
+  pod:     { heroes: () => [...POD_HEROES], ic: () => '🕸️', name: () => 'Podhoubí', desc: () => '1× za 3 kola prorosteš do libovolného lesa (zdarma).' },
+  arrow:   { heroes: () => [...ARROW_HEROES], ic: () => '🏹', name: () => 'Otrávené šípy', desc: () => '1× za tah zásah bosse (−5 ❤️) nebo hráče (−2 ❤️) na sousední lokaci.' },
+  wolf:    { heroes: () => [...WOLF_HEROES], ic: () => '🐺', name: () => 'Věrný vlk', desc: () => 'Každé 2. kolo vlk bojuje sám proti bossovi.' },
+  lawsuit: { heroes: () => [...LAWSUIT_HEROES], ic: () => '⚖️', name: () => 'Žaloba', desc: () => '1× za kolo zažaluje hráče se zápornou karmou na stejné lokaci.' },
+  fly:     { heroes: () => [...FLY_HEROES], ic: () => '🪽', name: () => 'Teleport', desc: () => 'Každé 2. kolo teleport kamkoli na mapě zdarma.' },
+  drain:   { heroes: () => [...DRAIN_HEROES], ic: () => '💀', name: () => 'Vysátí duše', desc: () => '1× za 2 kola vysaje 4 ❤️ z hráče na stejné či sousední lokaci (stojí 1 akci lokace).' },
+};
+const RUNE_CD_FIELD = { hab: 'habR', pod: 'podR', wolf: 'wolfAt', lawsuit: 'lawsuitRound', fly: 'flyR', drain: 'drainR' };
+function runeAbilitiesOf(heroId) { return Object.keys(RUNE_ABS).filter(k => RUNE_ABS[k].heroes().includes(heroId)); }
+function runeBorrowed(p) { const t = runeTargetOf(p); return t ? runeAbilitiesOf(t.hero).map(k => ({ k, hero: t.hero, ic: RUNE_ABS[k].ic(t.hero), name: RUNE_ABS[k].name(t.hero) })) : []; }
+let RUNE_AS = null; // během vypůjčené schopnosti: { p, kind }
+const runeAs = (p, kind) => !!(RUNE_AS && RUNE_AS.p === p && RUNE_AS.kind === kind);
+const thaniLockAt = id => !!(S && S.thaniLock && S.thaniLock[id] != null && S.round <= S.thaniLock[id].until);
+const runeBadge = p => { if (!S || !S.rune || !S.players[S.rune.tgt]) return '';
+  if (S.players[S.rune.tgt] === p) return ` · <span class="pc-rune" title="Thani na něj umístila runový kámen a může používat jeho hlavní schopnost">💎 Runový kámen Thani</span>`;
+  if (S.players[S.rune.by] === p && isThani(p)) { const t = S.players[S.rune.tgt]; return ` · <span class="pc-rune" title="Runový kámen je umístěn na tomto hráči">💎 Kámen → ${t.name}</span>`; }
+  return ''; };
+
 
 // ---------- ASSETY (při sestavení jednosouborové verze se nahradí base64) ----------
 const ASSETS = {
@@ -42,6 +68,7 @@ const ASSETS = {
   hero_zyrasha: 'assets/heroes/zyrasha.jpg',
   hero_grupta: 'assets/heroes/grupta.jpg',
   hero_erazmino: 'assets/heroes/erazmino.webp',
+  hero_thani: 'assets/heroes/thani.jpg', art_thani: 'assets/heroes/thani_art.jpg', thani_stone: 'assets/heroes/thani_stone.png',
   hargan_wolf: 'assets/heroes/hargan_wolf.webp',
   orska_hrozba: 'assets/menu/orska_hrozba.webp'
 };
@@ -284,6 +311,9 @@ const HEROES = [
   { id: 'erazmino', sex: 'm', name: 'Erazmino Pergamenin', cls: 'Diplomat (právník a filozof)', ic: '⚖️', al: 'LG', alName: 'Zákonně dobrý', desc: 'Diplomat (právník a filozof). Právník, filozof a ochránce neprávem odsouzených. Speciální schopnost – Žaloba: 1× za kolo může zažalovat hráče na stejné lokaci se zápornou karmou (kladný/neutrální platí 1 kolo 3 🪙 při vstupu do města či vesnice, záporný 2 🪙 při vstupu do města).',
     motto: '„Kniha může člověka naučit tisícům věcí. Ale teprve naslouchání vám prozradí, kým skutečně je.“',
     lore: ["Nikdo přesně neví, kde se Erazmino Pergamenin narodil. Neexistuje žádný záznam o jeho rodičích, rodině ani o místě, odkud pochází. Jeho první známou zastávkou byl sirotčinec kdesi na okraji království. Místo, které se stalo domovem mnoha opuštěných dětí, ale jen málokteré z nich v něm dokázalo skutečně vyrůst.","Erazmino patřil k těm šťastnějším. Zatímco ostatní děti snily o lepším jídle, teplé posteli nebo útěku, on objevil něco mnohem cennějšího – knihy.","Už jako malý chlapec dával přednost starým svazkům před příděly jídla navíc. Dokázal vyměnit kus chleba za několik stránek zapomenutého rukopisu a raději hladověl, než aby přišel o možnost přečíst si další kapitolu. Když ostatní děti spaly, Erazmino se tajně vkrádal do okolních knihoven. Často se vracel až nad ránem, s prachem ve vlasech, bolavýma očima a hlavou plnou myšlenek.","Nikdo ho neučil. Neměl učitele, mistra ani bohatého mecenáše. Všechno, co se naučil, získal vlastní pílí, zvědavostí a neobyčejnou pamětí.","Postupně ovládl patnáct jazyků, prostudoval filozofická díla největších myslitelů, vědecké spisy, historické kroniky, lékařské pojednání, básně i tisíce románů. Žádné téma pro něj nebylo příliš složité a žádná otázka příliš podivná. Tvrdil, že člověk, který přestane klást otázky, začíná pomalu umírat ještě zaživa.","Jenže jeho skutečný talent neležel v knihách.","Erazmino měl zvláštní schopnost pozorovat lidi. Všímal si nepatrných pohybů očí, chvění hlasu, nervózních gest i dlouhých odmlk. Dokázal poznat, kdy člověk lže, kdy se bojí, kdy něco skrývá a především kdy sám sobě namlouvá něco, čemu už dávno nevěří.","Časem se naučil vidět za slova. Rozpoznával bolest za hněvem, zoufalství za pýchou a někdy dokonce i dobro tam, kde ho ostatní už dávno přestali hledat.","Nakonec se rozhodl zasvětit svůj život právu.","Ne proto, že by toužil po bohatství, titulech nebo společenském postavení. Právě naopak. Věřil, že spravedlnost nemá být výsadou těch, kteří si mohou dovolit zaplatit za nejlepší obhájce.","Proto pravidelně navštěvuje věznice, kde tráví dlouhé hodiny nasloucháním příběhům odsouzených i obviněných. Nechodí tam s předem připravenými řečmi ani seznamem klientů. Sedává naproti vězňům, poslouchá jejich životní příběhy a pozoruje je.","Některým nabídne pomoc. Jiné odmítne.","Erazmino totiž nehledá pouze nevinné. Ví, že člověk může udělat strašlivé věci, a přesto nemusí být celý jeho život jen příběhem zla. Dokáže obhajovat i provinilce, pokud věří, že si zaslouží spravedlivý proces a možnost napravit své činy. Naopak odmítá ty, kteří se za své zločiny ani trochu nestydí a chtějí jeho schopností pouze uniknout následkům.","Jeho pověst se postupně rozšířila po celém království. Někteří soudci ho obdivují, jiní ho nemohou vystát. Zločinci se ho obávají a obyčejní lidé v něm vidí poslední naději.","Erazmino Pergamenin však zůstává skromným podivínem s věčně rozečtenou knihou, vytříbeným slovníkem a zvláštním úsměvem, který se objevuje pokaždé, když někdo pronese něco, co považuje za naprostou hloupost.","Jeho největší životní zásada zní:","„Kniha může člověka naučit tisícům věcí. Ale teprve naslouchání vám prozradí, kým skutečně je.“"] },
+  { id: 'thani', sex: 'f', female: true, name: 'Thani – Paní zapomenutých run', cls: 'Kouzelník (runová čarodějka)', ic: '💎', al: 'NE', alName: 'Neutrálně zlá', desc: 'Kouzelník (runová čarodějka). Elfí čarodějka, která se odvrátila od světla a probouzí prastaré runové kameny. Útočí Inteligencí. Speciální schopnost – 💎 Magický kámen: 1× za 2 kola vtiskne runový kámen protihráči na stejné lokaci a může pak používat jeho hlavní schopnost jako svou (s vlastním odpočítáváním); nestojí akci lokace. Kámen zůstává na cíli, dokud ho Thani nepřemístí jinam.',
+    motto: '„Pro Thani neexistuje zakázaná magie. Existují pouze kouzla, na která ostatní nemají odvahu.“',
+    lore: '<b>Thani – Paní zapomenutých run</b>|Thani se narodila mezi vznešenými elfy, v království, kde byla magie považována za dar, který má sloužit životu a chránit svět. Už od mládí však cítila, že ji obyčejná magie omezuje. Zatímco ostatní studovali světlo, přírodu a léčivá zaklínadla, Thani hledala odpovědi v zakázaných svitcích a zapomenutých textech.|Její posedlost ji nakonec přivedla k černé magii. Nejdříve ji studovala ze zvědavosti, později z fascinace a nakonec se do ní zamilovala.|Objevila však něco, co před ní ostatní čarodějové přehlíželi. Černá magie nemusí být čerpána pouze z vlastního života, obětin nebo smluv s démony. Její skutečná síla se ukrývá ve starodávných runových kamenech, které vznikly dávno před elfími královstvími.|Thani se naučila tyto kameny probouzet, vysávat z nich jejich dávnou energii a přetvářet ji ve vlastní kouzla. Každý kámen v sobě ukrýval jinou moc. Některé jí dovolovaly ovládat mysl, jiné přivolávat ničivou energii nebo narušovat samotnou podstatu života.|Její výzkum však brzy překročil všechny hranice. Začala shromažďovat runové kameny, krást je z dávných chrámů a ničit místa, která je po staletí střežila. Když se ji elfí rada pokusila zastavit, Thani odmítla předstoupit před soud. Místo toho použila vlastní runovou magii proti těm, kteří ji kdysi učili.|Od té doby ji její vlastní národ považuje za zrádkyni a její jméno se vyslovuje jen šeptem.|Thani se však nepovažuje za zlou. Věří, že ostatní jsou příliš slabí, než aby pochopili skutečný potenciál magie. Nechce sloužit temnotě. Chce, aby temnota sloužila jí.|A tak putuje světem, hledá další runové kameny a postupně skládá dohromady prastarou moc, která by jí podle legend měla umožnit přepsat samotné zákony magie.|Pro Thani totiž neexistuje zakázaná magie. Existují pouze kouzla, na která ostatní nemají odvahu.'.split('|') },
 ];
 HEROES.forEach(h => { const a = AL[h.al]; h.alCz = h.alName || a[0]; h.alEn = a[1]; h.side = a[2]; h.img = 'hero_' + h.id; });
 const heroById = id => HEROES.find(x => x.id === id);
@@ -357,7 +387,7 @@ const clampHp = p => { p.hp = Math.max(0, Math.min(MAX_HP, p.hp)); };
 // ---------- TŘÍDY A TRÉNINK ----------
 // Prozatímní statistiky hrdinů [Boj, Obrana, Inteligence, Charisma] – k doladění.
 const ROLE = { conrad: 'tank', kragthar: 'tank', goro: 'tank', mordraga: 'tank', thorne: 'assassin', silvia: 'assassin', hargan: 'hunter',
-  elara: 'diplomat', piddlewick: 'diplomat', everett: 'diplomat', josepho: 'mage', igiorio: 'mage', zara: 'mage', houbik: 'mage', vodicka: 'mage', olgrich: 'vampire', chadimpetro: 'fighter', finn: 'hybrid', rhina: 'hunter', snekryt: 'tank', anchelus: 'demigod', rubio: 'tank', varkhon: 'mage', laurencio: 'diplomat', zyrasha: 'assassin', grupta: 'assassin', erazmino: 'diplomat' };
+  elara: 'diplomat', piddlewick: 'diplomat', everett: 'diplomat', josepho: 'mage', igiorio: 'mage', zara: 'mage', houbik: 'mage', vodicka: 'mage', olgrich: 'vampire', chadimpetro: 'fighter', finn: 'hybrid', rhina: 'hunter', snekryt: 'tank', anchelus: 'demigod', rubio: 'tank', varkhon: 'mage', laurencio: 'diplomat', zyrasha: 'assassin', grupta: 'assassin', erazmino: 'diplomat', thani: 'mage' };
 const ROLE_NAME = { tank: 'Tank', assassin: 'Assassin', hunter: 'Lovec', diplomat: 'Diplomat', mage: 'Kouzelník', vampire: 'Upír', fighter: 'Bojovník', hybrid: 'Hybrid', demigod: 'Polobůh' };
 const TRAIN_ALLOW = { tank: ['obr'], assassin: ['boj'], hunter: ['boj'], diplomat: ['cha'], mage: ['int'], vampire: ['int', 'cha'], fighter: ['boj', 'obr'], hybrid: ['boj', 'int', 'cha'], demigod: ['boj', 'int'] }; // v7: hlavní vlastnost(i) = jediné, co se dá placeně trénovat
 const STAT_NAME = { boj: 'Boj', obr: 'Obrana', int: 'Inteligence', cha: 'Charisma' };
@@ -374,6 +404,7 @@ const HSTAT = {
   zyrasha: [3, 2, 1, 1], // v37 Zyrasha: rychlá bojovnice – Boj 3 (hlavní), Obrana 2 (hbitost), Inteligence 1, Charisma 1 (stejně jako Rhina)
   laurencio: [1, 1, 1, 4], // v34 Laurencio: diplomat bard – Charisma 4 (hlavní, volič Dluhu), ostatní 1
   grupta: [3, 2, 1, 1], // v70 Grupta: goblin assassin – Boj 3 (hlavní), Obrana 2, Inteligence 1, Charisma 1
+  thani: [1, 1, 4, 1], // v85 Thani: mág – Inteligence 4 (hlavní), Boj 1, Obrana 1, Charisma 1
   erazmino: [0, 1, 2, 4] // v77 Erazmino Pergamenin: kladný diplomat (právník a filozof) – Charisma 4 (hlavní), Inteligence 2, Obrana 1, Boj 0
 };
 const STAT_IDX = { boj: 0, obr: 1, int: 2, cha: 3 };
@@ -654,7 +685,7 @@ const WOLF_HEROES = new Set(['hargan']), WOLF_CD = 2;
 const GRUPTA_HEROES = new Set(['grupta']), GRUPTA_HP = 2, GRUPTA_GOLD = 1, GRUPTA_KNIFE_BOSS = 4, GRUPTA_KNIFE_PVP = 2;
 
 function poisonArrowTargets(p) {
-  if (!p || !ARROW_HEROES.has(p.hero) || !S || S.arrowUsed || S.combat || S.pending || S.evq || S.over) return [];
+  if (!p || !(ARROW_HEROES.has(p.hero) || runeAs(p, 'arrow')) || !S || S.arrowUsed || S.combat || S.pending || S.evq || S.over) return [];
   const adj = [...(ADJ[p.loc] || [])];
   const out = [];
   adj.forEach(locId => {
@@ -728,8 +759,8 @@ function openArrowModal() {
 }
 
 const wolfPower = p => Math.max(1, stat(p, 'boj') - fightBoj(p) - 1);
-const wolfReady = p => !!p && WOLF_HEROES.has(p.hero) && !!S && !isCloud() && (p.wolfAt || 1) <= S.round && !S.wolfUsed && !S.combat && !S.pending && !S.evq && !S.over;
-const wolfTargets = p => (!p || !WOLF_HEROES.has(p.hero) || isCloud()) ? [] : activeBosses().filter(b => !b.chaOnly);
+const wolfReady = p => !!p && (WOLF_HEROES.has(p.hero) || runeAs(p, 'wolf')) && !!S && !isCloud() && (p.wolfAt || 1) <= S.round && !S.wolfUsed && !S.combat && !S.pending && !S.evq && !S.over;
+const wolfTargets = p => (!p || !(WOLF_HEROES.has(p.hero) || runeAs(p, 'wolf')) || isCloud()) ? [] : activeBosses().filter(b => !b.chaOnly);
 const wolfBadge = p => {
   if (!p || !WOLF_HEROES.has(p.hero) || isCloud()) return '';
   if (p.wolfLoc && BY_ID[p.wolfLoc]) {
@@ -951,7 +982,7 @@ function aiHeroAbility(p) { // AI používá nové schopnosti (podle prototypu s
 
 // ---------- v83 HOUBÍK: 🕸️ PODHOUBÍ – 1× za 3 kola proroste zemí a vyroste v libovolném lese (nebo bažině), zdarma jako Anchelusův teleport ----------
 const POD_HEROES = new Set(['houbik']), POD_CD = 3;
-const isPod = p => !!p && POD_HEROES.has(p.hero);
+const isPod = p => !!p && (POD_HEROES.has(p.hero) || runeAs(p, 'pod'));
 const podReady = p => isPod(p) && (p.podR == null || S.round >= p.podR + POD_CD);
 const podLeft = p => (!p || podReady(p)) ? 0 : Math.max(0, p.podR + POD_CD - S.round);
 const isPodLoc = l => !!l && (l.type === 'forest' || /bažin|močál/i.test((l.name || '') + ' ' + (l.desc || '')));
@@ -1053,7 +1084,7 @@ function aiPodhoubi(p) { // AI: proroste do lesa, který ho výrazně přiblíž
 // ---------- v77 SPECIÁLNÍ SCHOPNOST: ERAZMINO PERGAMENIN (Žaloba) ----------
 const LAWSUIT_HEROES = new Set(['erazmino']);
 const lawsuitOn = p => !!p && !!p.lawsuit && !!S && S.round <= p.lawsuit.until;
-const lawsuitReady = p => !!p && LAWSUIT_HEROES.has(p.hero) && !!S && (p.lawsuitRound || 0) < S.round && !S.combat && !S.pending && !S.evq && !S.over;
+const lawsuitReady = p => !!p && (LAWSUIT_HEROES.has(p.hero) || runeAs(p, 'lawsuit')) && !!S && (p.lawsuitRound || 0) < S.round && !S.combat && !S.pending && !S.evq && !S.over;
 function lawsuitRuleFor(q) {
   const side = heroById(q.hero).side;
   if (side === 'evil') return { fee: 2, scope: 'city', scopeTxt: 'města' };
@@ -1853,7 +1884,7 @@ function migrateGear(p) {
 // ---------- BOJ (v9): bossové na mapě, souboj se 3 kartami, PvP s 1 kartou ----------
 const CB = window.GS_COMBAT || { cards: {}, bosses: [] };
 // ---------- v67: 7 MAGICKÝCH BYTOSTÍ PRO MÁGY (Klasika + Zmrzlej kraj, NIKDY Oblačné město) ----------
-const CREATURE_MAGES = new Set(['zara', 'igiorio', 'josepho', 'varkhon', 'vodicka', 'houbik']); // v73 + Velebníček Vodička; v83 + Houbík (Kája pt1391u)
+const CREATURE_MAGES = new Set(['zara', 'igiorio', 'josepho', 'varkhon', 'vodicka', 'houbik', 'thani']); // v85 + Thani // v73 + Velebníček Vodička; v83 + Houbík (Kája pt1391u)
 const CREATURE_MAX_MAP = 2, CREATURE_START_ROUND = 2;
 const MAGICAL_CREATURES = [
   { id: 'mandrill', bossId: 'mc_mandrill', name: 'Mandrill', img: 'assets/creatures/mandrill.webp', short: 'Bojuje za mága proti bossům (síla = INT, mág neztrácí ❤️; umírá jen při prohře, ne při remíze)', desc: 'Bojuje za mága proti silným bossům silou rovnou mágově Inteligenci (mág v boji neztrácí životy). Pokud prohraje, Mandrill zemře a zmizí (při remíze neumírá).' },
@@ -2237,6 +2268,7 @@ function combatRoll(v) {
   const cd = F.cards[F.r], rrOk = !!(cd && (cd.fx || []).some(f => f.t === 'reroll')); // v37 Zyrasha – Pod kamenem: po kole nabídne opakování hodu hrdiny
   const snap = rrOk ? { F: structuredClone(F), v, br, ad, xd, boss0: F.boss.sh + F.boss.hp, hp0: F.hero.hp, card: cd.name } : null;
   GSCombat.round(F, v, br, ad, xd);
+  if (isThani(cur()) && cd) { const tl = thaniAfterCard(cur(), cd, BOSS_BY_ID[C.boss], 'boss'); if (tl.length) { F.log.push(...tl); C.thaniLines = (C.thaniLines || []).concat(tl); } } // v85 Thani
   if (snap) C.rr = snap;
   else if (F.done) finishBossFight();
   save(); renderCombat();
@@ -2409,6 +2441,7 @@ function pvpRoll(v) {
   A.hp = Math.max(0, Math.min(MAX_HP, A.hp - r.dmgToA + (r.healA || 0))); B.hp = Math.max(0, Math.min(MAX_HP, B.hp - r.dmgToB + (r.healB || 0)));
   [[A, C.ca], [B, C.cb]].forEach(([p, c]) => { if (c.once) { p.usedCards = p.usedCards || []; if (!p.usedCards.includes(c.id)) p.usedCards.push(c.id); } });
   C.lines = r.lines; C.done = true;
+  [[A, C.ca, B], [B, C.cb, A]].forEach(([x, c, o]) => { if (isThani(x)) { const tl = thaniAfterCard(x, c, o, 'pvp'); if (tl.length) C.lines = C.lines.concat(tl); } }); // v85 Thani
   const sm = [];
   if (r.winner) { const w = r.winner === 'a' ? A : B, l = r.winner === 'a' ? B : A, g = Math.min(1, l.gold); l.gold -= g; w.gold += g; const xw = isCloud() ? CL59.XP_FIGHT : 1, lv = addXp(w, xw);
     sm.push(`🏆 Vítěz: <b>${w.name}</b> (+${xw} zk.${g ? ', vezme 1 🪙' : ''}).${lv}`); addLog(`⚔️ Souboj ${A.name} × ${B.name}: vyhrál ${w.name}.`); }
@@ -2907,7 +2940,7 @@ function moveKindRaw(p, to) {
 }
 // v34 Anchelus Papa: 🪽 Teleport – kamkoli na mapě zdarma (bez pochodu i bez akce lokace), jen každé druhé kolo (použije v kole N, pauza N+1, znovu N+2).
 const FLY_HEROES = new Set(['anchelus']), FLY_CD = 2;
-const isFlyer = p => !!p && FLY_HEROES.has(p.hero);
+const isFlyer = p => !!p && (FLY_HEROES.has(p.hero) || runeAs(p, 'fly'));
 const flyReady = p => !!p && isFlyer(p) && (!p.flyR || S.round >= p.flyR + FLY_CD);
 const flyLeft = p => (!p || flyReady(p)) ? 0 : Math.max(0, (p.flyR || 0) + FLY_CD - S.round);
 function flyLabel(p) { const n = flyLeft(p); return n ? `Teleport za ${n} ${n === 1 ? 'kolo' : 'kola'}` : 'Teleport připraven'; }
@@ -2946,7 +2979,7 @@ function flyTo(id) {
 }
 // v27 Varkhon Dušejed: Vysátí duše – 1× za 2 kola vysaje 4 ❤️ (v31: oslabeno z 8; jen hráči, nikdy bossové) z hrdiny na stejné/sousední lokaci, sám se vyléčí o tolik (stojí 1 akci lokace)
 const DRAIN_HEROES = new Set(['varkhon']), DRAIN_HP = 4, DRAIN_CD = 2;
-const isDrainer = p => !!p && DRAIN_HEROES.has(p.hero);
+const isDrainer = p => !!p && (DRAIN_HEROES.has(p.hero) || runeAs(p, 'drain'));
 const drainNear = (p, q) => q.loc === p.loc || [...(ADJ[p.loc] || [])].includes(q.loc);
 const drainReady = p => !p.drainR || S.round >= p.drainR + DRAIN_CD;
 function drainWhy(p, q) {
@@ -3336,6 +3369,7 @@ function renderTop() {
     }
     habRenderButtons(p); // v82 nové schopnosti 6 hrdinů
     podRenderButton(p); // v83 Houbík Podhoubí
+    runeRenderButtons(p); // v85 Thani
   }
 }
 
@@ -3370,6 +3404,7 @@ function renderBoardState() {
     const d = el('div', `boss-ghost t${b.tier}`, `↻${st.back}`); d.dataset.ghost = b.id;
     d.style.left = ((pl.x - 30) / MAP_W * 100) + '%'; d.style.top = ((pl.y + 26) / MAP_H * 100) + '%';
     d.title = `💀 ${b.name} byl poražen – vrátí se v kole ${st.back}`; d.onclick = e => { e.stopPropagation(); openPanel(pl.id); }; pw.appendChild(d); });
+  thaniMapMarks(pw); // v85 Thani: zamrzlé / zneškodněné lokace
   if (isFrozen()) fzMapMarks(pw); // v38 Guldarin + zamrzlé lokace
   else if (isCloud()) clTerrMarks(pw); // v54 území, strážní věže a obránci (cech rytířů zrušen)
   (evS().tads || []).forEach(id => { if (!tadAt(id)) return; const pl = BY_ID[id]; const d = el('div', 'tad-tok'); d.dataset.tad = id; d.style.backgroundImage = `url(${ASSETS.pulec})`;
@@ -3408,6 +3443,7 @@ function fillPawn(d, i) {
   if (shipOf(p)) { const sb = el('i', 'pawn-ship'); sb.style.backgroundImage = `url(${SHIPS[shipOf(p)].tok})`; d.appendChild(sb); }
   if (mountOf(p)) { const mb = el('i', 'pawn-mount'); mb.style.backgroundImage = `url(${MOUNTS[mountOf(p)].tok})`; d.appendChild(mb); }
   if (isShell(p) && fatigueLeft(p) <= 1) { const fb = el('i', 'pawn-fat'); fb.textContent = '😴'; fb.title = 'Únava příští kolo – do krčmy!'; d.appendChild(fb); }
+  runePawnMark(d, i); // v85 Thani
   if (stealReady(p)) { const sb = el('i', 'pawn-steal'); sb.textContent = '🤏💰'; sb.title = 'Krádež na Tržišti připravena'; d.appendChild(sb); d.title += ' · 🤏💰 krádež připravena'; }
 }
 function renderHeroPawns() { // v33: žetony zůstanou v #pawns (testy i animace), jen se nepřepisují
@@ -3493,7 +3529,7 @@ function renderPlayers() {
       <div class="hstats" title="Statistiky jsou prozatímní. Hlavní vlastnost (zvýrazněná): ${TRAIN_ALLOW[roleOf(p)].map(x => STAT_NAME[x]).join(', ')} – placený trénink 1× za level. Vedlejší rostou samy +1 každé 2 levely.">${['boj', 'obr', 'int', 'cha'].map(k => `<span class="pc-sbar${isMain(p, k) ? ' tr' : ''}"><img class="pc-bar-ic" src="${CARD_IMG[CARD_STAT_IMG[k]]}" alt=""><em class="pc-bar-lbl">${isMain(p, k) ? '★ ' : ''}${STAT_NAME[k]}</em><b>${stat(p, k)}</b></span>`).join('')}${stat(p, 'spec') ? `<span class="pc-sbar tr pc-spec"><em class="pc-bar-lbl">✦ Specializace</em><b>${stat(p, 'spec')}</b></span>` : ''}</div>
       <div class="hpbar" title="Životy ${p.hp}/${MAX_HP}"><i style="width:${p.hp / MAX_HP * 100}%"></i></div>
       <div class="pc-gb-row"><span class="pc-gp${p.gp >= WIN_GP ? ' win' : ''}" title="Grumpstone body – cíl ${WIN_GP}">GB <b>${p.gp}</b>/${WIN_GP}</span>${p.finale ? ' <span class="pc-finale">🏁 Finální výzva</span>' : ''}</div>
-      <div class="loc">📍 ${BY_ID[p.loc].name}${hasMount(p) ? ` · 🐾 ${mountName(p)}` : ''}${shipOf(p) ? ` · ⛵ ${SHIPS[shipOf(p)].n}` : ''}${stealBadge(p)}${stoneBadge(p)}${mercBadge(p)}${creatureBadge(p)}${mordBadge(p)}${fatigueBadge(p)}${wolfBadge(p)}${eventBadge(p)}${isMole(p) ? ` · <span class="pc-coal" title="Pytle uhlí – prodej jen na Tržišti, ${COAL_PRICE}Z za pytel; nový pytel každé 2. kolo">🪨 <b>${p.coal || 0}</b>${p.coalHalf ? '½' : ''}</span>` : ''}</div>
+      <div class="loc">📍 ${BY_ID[p.loc].name}${hasMount(p) ? ` · 🐾 ${mountName(p)}` : ''}${shipOf(p) ? ` · ⛵ ${SHIPS[shipOf(p)].n}` : ''}${stealBadge(p)}${runeBadge(p)}${stoneBadge(p)}${mercBadge(p)}${creatureBadge(p)}${mordBadge(p)}${fatigueBadge(p)}${wolfBadge(p)}${eventBadge(p)}${isMole(p) ? ` · <span class="pc-coal" title="Pytle uhlí – prodej jen na Tržišti, ${COAL_PRICE}Z za pytel; nový pytel každé 2. kolo">🪨 <b>${p.coal || 0}</b>${p.coalHalf ? '½' : ''}</span>` : ''}</div>
       ${tr ? `<div class="inv">Trénink: ${tr}</div>` : ''}
       ${p.intel.length ? `<div class="inv">🔎 ${p.intel.slice(-2).join('; ')}</div>` : ''}
       ${statusHTML(p)}${inventoryHTML(p, i === S.cur && !S.npc && !S.pending && !S.combat)}
@@ -3749,11 +3785,13 @@ function stay() {
 // Při hrozbě 10 přijde karta INVAZE a skupinová bitva všech hráčů; počítadlo se pak vynuluje. Efekty „toto kolo“ platí v NÁSLEDUJÍCÍM kole (S.orcFx).
 // Stav: S.orcT (hrozba), S.orcDeck, S.orcWins (cyklus odměn), S.orcBattled (kdo bojoval v kartě Bitva), S.orcFx (efekt na další kolo), S.orc (běžící fáze), S.orcRound (kolo s hotovou ruletou).
 const ORC_MAX = 10;
-let ORC_ANIM = 2600, orcAnimN = null, orcAnimT = null, orcKey = null, FORCE_ORC = null, FORCE_HEAD = null, FORCE_INV = null;
+let ORC_ANIM = 3800, orcAnimN = null, orcAnimT = null, orcKey = null, FORCE_ORC = null, FORCE_HEAD = null, FORCE_INV = null;
 const ORC_HEADS = [
   { v: 0, n: 'Ork s dudlíkem', x: 50, y: 17 }, { v: 0.5, n: 'Ork s vyplazeným jazykem', x: 75.7, y: 32 }, { v: 1, n: 'Ork s normálním výrazem', x: 75.7, y: 62.5 },
   { v: 1.5, n: 'Ork s nožem v puse', x: 50, y: 77.5 }, { v: 2, n: 'Řvoucí ork', x: 24.3, y: 62.5 }, { v: 3, n: 'Ork s ohnivýma očima', x: 24.3, y: 32 }];
-const ORC_IMG = { ruleta: 'assets/orcs/ruleta.jpg', invaze: 'assets/orcs/invaze_boj.jpg' };
+const ORC_IMG = { ruleta: 'assets/orcs/ruleta.jpg', invaze: 'assets/orcs/invaze_boj.jpg',
+  base: 'assets/orcs/ruleta_base.webp', ring: 'assets/orcs/ruleta_ring.webp', center: 'assets/orcs/ruleta_center.webp' }; // v85: ruleta se točí celá (prstenec hlav), střed a rohy stojí
+let orcRot = 0; // aktuální natočení prstence (jen klient, výsledek je v O.spin.rot)
 const ORC_CARDS = [
   { id: 'pakt_temnoty', n: 'Pakt Temnoty', img: 'assets/orcs/pakt_temnoty.jpg' },
   { id: 'dluh_korune', n: 'Dluh koruně', img: 'assets/orcs/dluh_korune.jpg' },
@@ -3837,7 +3875,10 @@ function orcSpin() {
   const O = S.orc; if (!O || O.stage !== 'spin' || O.spin) return;
   const idx = FORCE_HEAD != null ? FORCE_HEAD : rnd(6); FORCE_HEAD = null; const h = ORC_HEADS[idx];
   const from = orcT(); S.orcT = from + h.v;
-  O.spin = { idx, v: h.v, n: (S.orcSpins = (S.orcSpins || 0) + 1), from };
+  const n = (S.orcSpins = (S.orcSpins || 0) + 1);
+  const prev = S.orcPrevRot || 0, delta = (((prev + idx * 60) % 360) + 360) % 360, rot = prev - 360 * (4 + (n % 2)) - delta; // v85: hlava idx skončí nahoře pod ukazatelem (bez další náhody – stejný výsledek jako dřív)
+  S.orcPrevRot = rot;
+  O.spin = { idx, v: h.v, n, from, rot };
   addLog(`🎡 Orčí ruleta: ${h.n} → +${fmtT(h.v)} (hrozba ${fmtT(from)} → ${fmtT(S.orcT)}/${ORC_MAX}).`, true);
   if (S.orcT >= ORC_MAX) { O.stage = 'inv'; O.card = null; invSetup(); return; } // v30: při 10 jen karta invaze, žádná běžná orčí karta
   O.card = orcDraw(); O.stage = 'card'; addLog(`👹 Orčí karta: ${ORC_BY_ID[O.card].n}.`, true);
@@ -4176,16 +4217,18 @@ function renderOrc() {
   let o = $('orc'); const O = S && S.orc;
   if (!O) { if (o) o.remove(); orcKey = null; return; }
   if (!o) { o = el('div', 'orc-ov'); o.id = 'orc'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Orčí ruleta'); document.body.appendChild(o); }
-  if (!O.gul && O.spin && orcAnimN !== O.spin.n && !orcAnimT) orcAnimate(O.spin);
-  const anim = orcAnimating(), key = JSON.stringify([O, anim, orcT(), NET.mySeat]); if (key === orcKey) return; orcKey = key;
+  const anim = orcAnimating(); if (anim && orcAnimT && o.querySelector('.orc-ring')) return; // v85: běží točení – nepřekreslovat
+  const key = JSON.stringify([O, anim, orcT(), NET.mySeat]); if (key === orcKey) return; orcKey = key;
   const P = S.players, by = P[O.by], h = O.spin ? ORC_HEADS[O.spin.idx] : null, pct = Math.min(100, orcT() / ORC_MAX * 100);
   const wait = n => `<div class="orc-wait">⏳ Čeká se na hráče <b>${n}</b>…</div>`;
   const meter = `<div class="orc-meter-big"><span><img class="orc-shield-ic big" src="${ASSETS.orska_hrozba}" alt="">Orská hrozba</span><div class="orc-bar"><i style="width:${O.stage === 'inv' ? 100 : pct}%"></i></div><b>${O.stage === 'inv' ? 'ÚTOK!' : fmtT(orcT()) + '/' + ORC_MAX}</b></div>`;
-  const wheel = `<div class="orc-wheel${anim ? ' spinning' : ''}"><img src="${ORC_IMG.ruleta}" alt="Orčí ruleta"><div class="orc-hl${h && !anim ? ' on' : ''}" id="orc-hl" style="${h && !anim ? `left:${h.x}%;top:${h.y}%` : ''}"></div>
+  if (O.spin && !anim) orcRot = O.spin.rot || 0; else if (!O.spin && !anim) orcRot = S.orcPrevRot || 0;
+  const rotNow = anim ? orcRot : O.spin ? (O.spin.rot || 0) : (S.orcPrevRot || 0);
+  const wheel = `<div class="orc-wheel orc-wheel85${anim ? ' spinning' : ''}${h && !anim ? ' stopped' : ''}${!O.spin && orcCan('spin') ? ' ready' : ''}"><img class="orc-base" src="${ORC_IMG.base}" alt="Orčí ruleta"><img class="orc-ring" src="${ORC_IMG.ring}" alt="" style="transform:rotate(${rotNow}deg)"><img class="orc-center" src="${ORC_IMG.center}" alt=""><div class="orc-pin"></div><div class="orc-hl${h && !anim ? ' on' : ''}" id="orc-hl"></div>
     <button class="orc-gs" id="orc-spin" ${O.spin || !orcCan('spin') ? 'disabled' : ''} title="Roztočit ruletu">${O.spin ? '' : '<span>ROZTOČ</span>'}</button></div>`;
   let side = '';
-  if (!O.spin) side = `<div class="orc-intro"><b>Konec kola ${O.round}</b><br>${by.name} klepne na prostřední kámen <b>Grumpstone</b> a roztočí orčí hlavy.<br><small>Hodnoty: dudlík 0 · jazyk 0,5 · normální 1 · nůž 1,5 · řev 2 · ohnivé oči 3. Při 10 přijde invaze.</small></div>${orcCan('spin') ? '' : wait(by.name)}`;
-  else if (anim) side = `<div class="orc-intro">🎡 Hlavy se točí…</div>`;
+  if (!O.spin) side = `<div class="orc-intro"><b>Konec kola ${O.round}</b><br>${by.name} klepne na prostřední kámen <b>Grumpstone</b> nebo na tlačítko <b>Roztočit!</b> a celá ruleta se roztočí. Hlava, která se zastaví nahoře pod ukazatelem, určí hrozbu.<br><small>Hodnoty: dudlík 0 · jazyk 0,5 · normální 1 · nůž 1,5 · řev 2 · ohnivé oči 3. Při 10 přijde invaze.</small></div>${orcCan('spin') ? '<button class="btn btn-gold orc-spinbtn" id="orc-spin-btn">🌀 Roztočit!</button>' : wait(by.name)}`;
+  else if (anim) side = `<div class="orc-intro">🎡 Ruleta se točí…</div>`;
   else if (O.stage === 'card') { const c = ORC_BY_ID[O.card], A = O.ask;
     let ask = '';
     if (A && A.k === 'variant') ask = orcCan('choose') ? `<div class="orc-ask">${A.opts.map(([v, t]) => `<button class="btn btn-gold orc-opt" data-v="${v}">${t}</button>`).join('')}</div>` : wait(P[A.who].name);
@@ -4204,6 +4247,8 @@ function renderOrc() {
   const meterX = O.gul ? `<div class="orc-meter-big fz"><span>🧊 Poslední bitva</span><div class="orc-bar"><i style="width:100%"></i></div><b>po ${O.round}. kole</b></div>` : meter;
   o.innerHTML = `<div class="orc-box"><div class="orc-h">${O.gul ? '🧊 ' + GUL.name + ' · finální boj' : O.stage === 'inv' ? '🪓 Orčí invaze · konec kola ' + O.round : '👹 Orčí ruleta · konec kola ' + O.round}</div>${meterX}<div class="orc-cols">${O.stage === 'inv' && !anim ? `<div class="inv-left">${invArmyHTML(O.inv)}</div>` : wheel}<div class="orc-side">${side}</div></div></div>`;
   const sp = $('orc-spin'); if (sp) sp.onclick = () => { if (!orcCan('spin')) return; orcAct('spin'); };
+  if (!O.gul && O.spin && orcAnimN !== O.spin.n && !orcAnimT) orcAnimate(O.spin); // v85: až po vykreslení prstence
+  const sp2 = $('orc-spin-btn'); if (sp2) sp2.onclick = () => { if (!orcCan('spin')) return; orcAct('spin'); };
   const ok = $('orc-ok'); if (ok) ok.onclick = () => orcAct('ok');
   const fb = $('orc-fight'); if (fb) fb.onclick = () => orcAct('fight');
   const nb = $('orc-next'); if (nb) nb.onclick = () => orcAct('next');
@@ -4268,14 +4313,28 @@ function invSideHTML(O, wait) {
     ${F.done ? `<div class="cb-result ${F.result}"><b>${p.name}: ${f.dealt} zranění ${armyN(I)}${p.hp <= 0 ? ' – padl a vypadává z boje' : ''}.</b></div>${orcCan('next') ? '<button class="btn btn-gold" id="orc-next">Pokračovat – další hrdina</button>' : wait(p.name)}`
       : (I.gul ? gulSupHTML(I, f) : '') + (orcCan('roll') ? '<div id="orc-die-slot"></div>' : wait(p.name))}</div>`;
 }
-function orcAnimate(sp) { // světlo obíhá hlavy a zpomaluje, zastaví na výsledku
-  const steps = 12 + sp.idx + 6 * 1, T = ORC_ANIM; let k = 0;
-  const tick = () => { const hl = $('orc-hl');
-    if (hl) { const H = ORC_HEADS[k % 6]; hl.style.left = H.x + '%'; hl.style.top = H.y + '%'; hl.classList.add('on'); }
-    if (k >= steps || !S.orc || !S.orc.spin || S.orc.spin.n !== sp.n) { orcAnimT = null; orcAnimN = sp.n; renderOrc(); return; }
-    k++; const f = k / steps; orcAnimT = setTimeout(tick, Math.max(20, T / steps * (0.35 + 1.3 * f * f))); };
-  if (T <= 0) { orcAnimN = sp.n; return; }
-  orcAnimT = setTimeout(tick, 30);
+function orcAnimate(sp) { // v85: celý prstenec orčích hlav se roztočí, zrychlí, zpomalí a s malým dokmitem zastaví – vylosovaná hlava nahoře pod ukazatelem
+  const ring = document.querySelector('#orc .orc-ring');
+  const T = ORC_ANIM;
+  if (T <= 0 || !ring) { orcAnimN = sp.n; orcRot = sp.rot || 0; return; }
+  const from = orcRot || 0, to = sp.rot != null ? sp.rot : 0;
+  const dist = to - from;
+  try { ring.getAnimations().forEach(x => x.cancel()); } catch (e) {}
+  ring.style.transition = 'none'; ring.style.transform = `rotate(${from}deg)`;
+  const ov = $('orc'); if (ov) ov.classList.add('spinning');
+  let animObj = null;
+  if (ring.animate) {
+    animObj = ring.animate([
+      { transform: `rotate(${from}deg)`, offset: 0, easing: 'cubic-bezier(.5,0,.85,.45)' },
+      { transform: `rotate(${from + dist * 0.2}deg)`, offset: 0.2, easing: 'linear' },
+      { transform: `rotate(${to + 9}deg)`, offset: 0.9, easing: 'cubic-bezier(.25,.6,.35,1)' },
+      { transform: `rotate(${to - 2.5}deg)`, offset: 0.965, easing: 'ease-in-out' },
+      { transform: `rotate(${to}deg)`, offset: 1 }
+    ], { duration: T, fill: 'forwards' });
+  } else { ring.style.transition = `transform ${T}ms cubic-bezier(.12,.62,.16,1)`; }
+  ring.style.transform = `rotate(${to}deg)`;
+  clearTimeout(orcAnimT);
+  orcAnimT = setTimeout(() => { orcAnimT = null; orcAnimN = sp.n; orcRot = to; try { if (animObj) animObj.cancel(); } catch (e) {} ring.style.transform = `rotate(${to}deg)`; orcKey = null; renderOrc(); aiKick(); }, T + 80);
 }
 function orcShowLast() { const L = S.orcLast; if (!L || !L.card) return; let m = $('orc-last'); if (m) m.remove();
   const c = ORC_BY_ID[L.card]; m = el('div', 'orc-ov orc-last'); m.id = 'orc-last';
@@ -5348,6 +5407,7 @@ function abilitiesOf(p) {
   if (l.includes('krcma') && !l.includes('pomluvy') && !(p.type === 'city' && eventFx('city_dark'))) l = [...l, 'pomluvy']; // v31 Pomluvy – všude, kde je krčma (Stíny války: ve městě jen krčma)
   if (CHARM_TYPES.has(p.type)) l = [...l, 'uhranuti']; // v32 Uhranutí – jen přírodní lokace
   if (tadAt(p.id)) l = [...l, 'pulec'];
+  if (thaniLockAt(p.id)) return []; // v85 Thani: Mrazivá Bouře / Prst Prázdnoty
   if (isFrozen()) { if (fzFrozenAt(p.id)) return []; l = l.filter(a => a !== 'kasarna' && !FZ_OFF.has(a) && !fzCityClosed(p, a)); if (!isSettlement(p) && p.type !== 'water') l = [...l, 'ohniste']; if (guildKnight(p.id)) l = [...l, 'gilda']; } // v38 Zmrzlej kraj (v39: zamrzlá města, cech rytířů)
   if (isCloud()) l = clTerrAbs(p, l.filter(a => a !== 'kasarna')); // v54 + v64
   return bossAt(p.id) ? [...l, 'boss'] : l; }
@@ -5452,6 +5512,7 @@ function renderPanel() {
   }
 
   habPanelButton(loc, p, stEl); // v82
+  runePanelInfo(loc, p, stEl); // v85 Thani
   if (loc.type === 'village' && titleCan(p) && myTurnNet() && !p.ai) { const tb = el('button', 'btn btn-gold ev-title', `👑 Koupit šlechtický titul zde (${TITLE_PRICE} 🪙)`); tb.id = 'ev-title'; // v31 Volby – kterákoli vesnice, nestojí akci ani pochod
     tb.disabled = p.gold < TITLE_PRICE; tb.title = p.gold < TITLE_PRICE ? `Zápisné ${TITLE_PRICE} 🪙 – máš jen ${p.gold}` : `Volby: od teď při každém vstupu do vesnice ${loc.name} +${TITLE_INCOME} 🪙 (do konce hry)`;
     tb.onclick = ev => { ev.stopPropagation(); buyTitle(loc.id); }; stEl.appendChild(tb); }
@@ -5934,6 +5995,7 @@ function aiStep() {
   if (S.orc && !S.over) { const r = aiOrc(); return r === 'orc-wait' && !aiTurnNow() ? 'stop' : r; }
   const p = cur(); if (!isAI(p) || S.over) return 'stop';
   if (!S.orc && !S.wheel && habOf(p) && !HAB[p.hero].cost && aiHeroAbility(p)) return 'hab'; // v82
+  if (!S.orc && !S.wheel && isThani(p) && !S.combat && !S.pending && !S.npc && !S.evq && aiThani(p)) return 'rune'; // v85 Thani
   ['mount-modal', 'ship-modal', 'kasarna-modal', 'arrow-modal', 'wolf-modal'].forEach(id => { const m = $(id); if (m) m.remove(); });
   if (S.overflow) { const it = ITEM_BY_ID[S.overflow.id]; overflowSell(); aiLog(`${p.name} neměl místo – prodal „${it.name}“.`); return 'ovf'; }
   if (!$('item-modal').classList.contains('hidden')) $('item-modal').classList.add('hidden');
@@ -7097,7 +7159,7 @@ combatRoll = netWrap('combatRoll', combatRoll); combatChoose = netWrap('combatCh
 closeCombat = netWrap('closeCombat', closeCombat); pvpRoll = netWrap('pvpRoll', pvpRoll); startFinale = netWrap('startFinale', startFinale);
 npcPick = netWrap('npcPick', npcPick); npcRoll = netWrap('npcRoll', npcRoll); npcDecide = netWrap('npcDecide', npcDecide); npcQuest = netWrap('npcQuest', npcQuest); finishNpc = netWrap('finishNpc', finishNpc);
 boardShip = netWrap('boardShip', boardShip); overflowSell = netWrap('overflowSell', overflowSell); itemAct = netWrap('itemAct', itemAct);
-tradePropose = netWrap('tradePropose', tradePropose); giveGift = netWrap('giveGift', giveGift); tradeAnswer = netWrap('tradeAnswer', tradeAnswer); useAbility = netWrap('useAbility', useAbility); evqAct = netWrap('evqAct', evqAct); buyTitle = netWrap('buyTitle', buyTitle); deliverMsg = netWrap('deliverMsg', deliverMsg); flyTo = netWrap('flyTo', flyTo); catTeleportTo = netWrap('catTeleportTo', catTeleportTo); npcSnakeRetry = netWrap('npcSnakeRetry', npcSnakeRetry); bindCreatureChoice = netWrap('bindCreatureChoice', bindCreatureChoice); orcAct = netWrap('orcAct', orcAct); wheelAct = netWrap('wheelAct', wheelAct); drainSoul = netWrap('drainSoul', drainSoul); fleeAnswer = netWrap('fleeAnswer', fleeAnswer); startFinaleBoss = netWrap('startFinaleBoss', startFinaleBoss); setNpcOn = netWrap('setNpcOn', setNpcOn);
+tradePropose = netWrap('tradePropose', tradePropose); giveGift = netWrap('giveGift', giveGift); tradeAnswer = netWrap('tradeAnswer', tradeAnswer); useAbility = netWrap('useAbility', useAbility); evqAct = netWrap('evqAct', evqAct); buyTitle = netWrap('buyTitle', buyTitle); deliverMsg = netWrap('deliverMsg', deliverMsg); flyTo = runeBorrowWrap('fly', flyTo); flyTo = netWrap('flyTo', flyTo); catTeleportTo = netWrap('catTeleportTo', catTeleportTo); npcSnakeRetry = netWrap('npcSnakeRetry', npcSnakeRetry); bindCreatureChoice = netWrap('bindCreatureChoice', bindCreatureChoice); orcAct = netWrap('orcAct', orcAct); wheelAct = netWrap('wheelAct', wheelAct); drainSoul = runeBorrowWrap('drain', drainSoul); drainSoul = netWrap('drainSoul', drainSoul); fleeAnswer = netWrap('fleeAnswer', fleeAnswer); startFinaleBoss = netWrap('startFinaleBoss', startFinaleBoss); setNpcOn = netWrap('setNpcOn', setNpcOn);
 { const real = startPvp; NET_REAL.startPvp = qi => real(cur(), S.players[qi]); startPvp = (p, q) => (isGuest() && !netAsyncLocal()) ? netSendAct('startPvp', [S.players.indexOf(q)]) : real(p, q); }
 { const real = confirmAbility; confirmAbility = function () {
     if (!isGuest() || netAsyncLocal()) return real();
@@ -8735,11 +8797,11 @@ if ($('btn-side-toggle')) {
 
 clStation = netWrap('clStation', clStation); // v54 vysazení oblačníků online
 clExchange = netWrap('clExchange', clExchange); // v58 směnárna bez akce online
-usePoisonArrow = netWrap('usePoisonArrow', usePoisonArrow);
-  useLawsuit = netWrap('useLawsuit', useLawsuit);
-  useHeroAbility = netWrap('useHeroAbility', useHeroAbility); // v82
+usePoisonArrow = runeBorrowWrap('arrow', usePoisonArrow); usePoisonArrow = netWrap('usePoisonArrow', usePoisonArrow);
+  useLawsuit = runeBorrowWrap('lawsuit', useLawsuit); useLawsuit = netWrap('useLawsuit', useLawsuit);
+  useHeroAbility = runeBorrowWrap('hab', useHeroAbility); useHeroAbility = netWrap('useHeroAbility', useHeroAbility); // v82
   combatCycleCard = netWrap('combatCycleCard', combatCycleCard);
-sendHarganWolf = netWrap('sendHarganWolf', sendHarganWolf);
+sendHarganWolf = runeBorrowWrap('wolf', sendHarganWolf); sendHarganWolf = netWrap('sendHarganWolf', sendHarganWolf);
 bind(); initTitle();
 window.GS = { get NET() { return NET; }, fzTune, fzScale, fzBossGb, iceSummon, iceSummonAll, fzBuffEnd, milLocs, guildWhy, knightBonus, mrakVisit, gulSupport, guildKnight, knightsOf, knightDice, knightSt, aiKnightVal, aiFzLocValue, fzMilGoal, fzVillageBlock, evPool, KNIGHT_BY_ID, KNIGHTS, ICE_BOSSES, FZ_EVENTS, get GUL() { return GUL; }, get FZ() { return { FZ_DEF_CAP, FZ_FINAL_ROUND, FZ_SHIELD_ABS, FZ_KNIGHT_HELP, FZ_FIN_MAX, FZ_SCALE, FZ_USES, GUILD_COST, ICE_CUT }; }, netLobbyBroadcast: () => netLobbyBroadcast(), fzSetupWhy, giveReward, REW_OK, addGp: (p, n) => addGp(p, n), ownedBy, pvpBlock, netLobbyData: () => netLobbyData(), save, npcText, isFrozen, fzShipsOn, fzNextShip, gulLoc, gulNear, fzFrozenAt, fzWarm, gulRoundEnd, gulFinalStart, giveGift: (...a) => giveGift(...a), giveWhy, openGive, fzRollSides, fzSideSet, fzSideLock, fzCold, aiGive, fzTeamGb, openFzRules, GUL, GMODES, FZ_FINAL_ROUND, FZ_STEPS, baseSteps, setGType, passTurn: () => passTurn(), advanceTurn: () => advanceTurn(), stay: () => stay(), get Juice() { return window.Juice; }, pawnSpot, renderHeroPawns, MAP_W, MAP_H, renderCombat, openCombat, charmOn, charmTgt, charmMage, ctrlIdx, charmTargets, charmEnd: () => charmEnd(), CHARM_TYPES, buyTitle: v => buyTitle(v), inBed, claimsNow, claimAt, claimHit, titleCan, titleElig, titleOwners, orcAct: (k, a, b) => orcAct(k, a, b), isIntVoter, isChaVoter, isTank, isMageR, isDipl, isChaCardHero, isBojVoter, bratBonus, BOJ_VOTE, heroSex, FEMALE, chaChatterOn, syncChaTalk, INT_VOTE, CHA_VOTE, orcVote: (s, v) => orcVote(s, v), orcMajority, forceOrc: id => { FORCE_ORC = id; }, forceHead: i => { FORCE_HEAD = i; }, forceInv: w => { FORCE_INV = w; }, orcSeatOk, armyStats, orcActor, invNoDmg, isChaHero, setOrcAnim: ms => { ORC_ANIM = ms; }, ORC_CARDS, ORC_HEADS, orcPer, orcFx, orcsOn, renderOrc, orcAnimating, taxWhy, aiNeigh: (p, id) => aiNeigh(p, id), moveKind: (p, t) => moveKind(p, t), huntSpawn: t => huntSpawn(t), forestNight: p => forestNight(p), forestSafe, drainSoul: qi => drainSoul(qi), drainWhy, drainTargets, isDrainer, openNpc: () => openNpc(), drawNpc, NPC_SEQ: { after: 138, id: 143, p: 0.5 }, NPC_SEQS, NPC_LOC_P, npcLocFits, flyTo: id => flyTo(id), flyWhy, isFlyer, flyReady, flyLeft, flyLabel, FLY_CD, fleeAnswer: c => fleeAnswer(c), aiFleeChoice, finaleTargets, finaleWhyNot, finaleBosses, startFinaleBoss: id => startFinaleBoss(id), finGroup, canWear, mainKeyFor, npcOptions, EVENTS, curEvent, drawEvent, openEvent, closeEvent, eventOpen, karmaFits, freeShip, shipPrice, eventFx, px, shopPx, bardOff, chaHigh, luckyFor, isJailed, isGrumpy, mustConfess, tadAt, msgCan, usesCap, abilitiesOf, eventRoundEnd, evqAct: (...a) => evqAct(...a), deliverMsg: () => deliverMsg(), stepsOf, scoreOf, PORTS, forceEvent: id => { FORCE_EVENT = id; }, npcDice, CHA_OFF, MOUNT_USES, usesLeft, NR, netMode, netRelayGuest, netHost, netJoin, netStart, netAddAI, netHandover, netLeave, netRemoveSeat, netIce, netNorm, isGuest, myTurnNet, itemAct, tradePropose, tradeAnswer, combatDrink, setNpcOn, BOSS_RESPAWN, bossRespawnTick, pendingRespawns, bossRespawnAt, finishBossFight, isAI, focusMatch, finishNpc, combatRoll, ROLE, HEROES, aiStep, aiRun, aiKick, aiSetSpeed, aiEstimate, aiActions, aiGoal, aiCfg, AI_DIFFS, get aiStats() { return aiStats; }, get aiDelay() { return aiDelay; }, useAbility, npcPick, npcRoll, npcDecide, npcQuest, overflowSell, setAiCount, setGameMode, get setup() { return setup; }, renderSetup, newGame, startGame, isCheat, CHEAT_WIN, CHEAT_PUNCH, rollPending, seaWhy, isMole, tunnelVia, COAL_PRICE, collectCoal, coalOpts, MOLE_WATER, LADJ, canSwim, SWIM_HEROES, heroById, WIN_GP, checkFinale, openFinale, startFinale, showVictory, declareWinner, chaOnlyWhy, SHIPS, SHIP_PRICE, shipOf, moveKind, boardShip, openShipModal, shipWhy, reachable, OFFSHORE, PORTS, MAINLAND, xpNeed, addXp, MAX_LEVEL, XP_PER_LEVEL, shopStock, shopView, SHOP_SLOTS, PRICE, TIER_LV, BM_PRICE, arenaDiff, npcDiff, MIN_DIE, mountName, isNatural, hasMount, MAX_PLAYERS, forceQuestStat: v => { FORCE_QSTAT = v; }, completeQuests, MOUNTS, stepsOf, openMountModal, closePanel, placeBoss: (id, loc, pi) => { S.bosses = S.bosses || {}; const b = BOSS_BY_ID[id]; S.bosses[id] = { sh: b.sh, hp: b.hp, dead: false, active: true, loc, for: pi == null ? null : pi, since: S.round }; renderAll(); }, bossRoundStart, spawnBossFor, activeBosses, tierForLevel, focusOfHero, unforce: () => { FORCE_ROLLS = []; }, CB, BOSS_BY_ID, bossState, bossAt, startBossFight, startPvp, pvpBlock, cardPool, atkKeyOf, closeCombat, forceCards: a => { FORCE_CARDS = a; }, forceLoot: v => { FORCE_LOOT = v; }, approachOf, heroCtx, combatChoose, EQUIP_MAX, BAG_MAX, PAWN, TRADE_MULT, loadoutProblem, itemType, unequipItem, sellItem, migrateGear, hasRoom, renderOverflow, swapOptions, force: a => FORCE_ROLLS.push(...a), forceSearch: id => { FORCE_SEARCH = id; }, ITEMS, ITEM_BY_ID, giveItem, equipItem, canWear, itemBonus, tradeBlock, openTrade, SEARCH, addStatus, openItem, makeDie, get S() { return S; }, ADJ, BY_ID, ABILITIES, NPC, moveTo, stay, endTurn, passTurn, heroStat, stat, combatKey, trainLock, makeQuest, distances, rollAbilities, renderAll, openPanel }; // pro testy // pro testy
 Object.assign(window.GS, { fzVote, fzTieRoll, fzVoteCheck, fzVoteReset, fzTally, colorImg, setupImg, fzIsleSail, FZ_ISLE_PRICE, WHEEL, WHEEL_ANG, wheelStart, wheelSpin, wheelAct: (...a) => wheelAct(...a), wheelSeatOk, wheelActor, wheelForce, wheelRoundStart, wheelQuestVisit, wheelRoadBlock, wheelNoFire, wheelCold, wheelSkip, wheelCut, wheelStat, mainStatOf, wheelQuestCut, wheelOn, wheelAnimating, renderWheel, forceWheel: k => { FORCE_WHEEL = k; }, setWheelAnim: ms => { WHEEL_ANIM = ms; }, aiWheel, WHEEL_HUNT_CUT, WHEEL_HUNT_GB }); // v40
@@ -8750,6 +8812,228 @@ Object.assign(window.GS, { canGruptaKnife, gruptaKnifeThrow, sellPrice, hasBlack
 Object.assign(window.GS, { LAWSUIT_HEROES, lawsuitOn, lawsuitReady, lawsuitTargets, useLawsuit, openLawsuitModal, lawsuitVisit, combatCycleCard }); // v77
 Object.assign(window.GS, { netNotifyCfg, netNotifySave, netNotifyOn, netMyNotifyTopic, netSyncMyNotify, netPushNotify, netCloudSave, netCloudLoad, netCloudCheck, netCloudResume, netHostResume, netTurnHandoff, netAsyncLocal, netHostLive, openNotifyModal, netNtfyBase }); // v79
 Object.assign(window.GS, { HAB, habWhy, habReady, useHeroAbility: (...a) => useHeroAbility(...a), aiHeroAbility, HAB_DESC }); // v82
-podGo = netWrap('podGo', podGo); // v83 online
+// ---------- v85 THANI – PANÍ ZAPOMENUTÝCH RUN: 💎 MAGICKÝ KÁMEN + efekty jejích bojových karet na mapě ----------
+// Kája (pt1413u): kámen umístí na protihráče na stejné lokaci a může pak využívat jeho hlavní schopnost, pokud nějakou má.
+function runeAsRun(p, kind, fn) { // provede schopnost, jako by Thani byla označený hrdina; odpočítávání se ukládá zvlášť pro Thani
+  const t = runeTargetOf(p); if (!t) return false;
+  const f = RUNE_CD_FIELD[kind]; p.runeCd = p.runeCd || {};
+  const savedHero = p.hero, savedCd = f ? p[f] : undefined, savedArrow = S.arrowUsed;
+  const had = f && Object.prototype.hasOwnProperty.call(p.runeCd, kind);
+  if (f) { if (had) p[f] = p.runeCd[kind]; else delete p[f]; }
+  if (kind === 'arrow') S.arrowUsed = !!p.runeArrow;
+  p.hero = t.hero; RUNE_AS = { p, kind };
+  try { return fn(); }
+  finally {
+    RUNE_AS = null; p.hero = savedHero;
+    if (f) { if (p[f] !== undefined) p.runeCd[kind] = p[f]; if (savedCd === undefined) delete p[f]; else p[f] = savedCd; }
+    if (kind === 'arrow') { p.runeArrow = !!S.arrowUsed; S.arrowUsed = savedArrow; }
+  }
+}
+const runeFoe = (p, q) => q !== p && !(isCloud() && clTeamOf(q) === clTeamOf(p));
+function runeTargets(p) { return isThani(p) ? S.players.filter(q => runeFoe(p, q) && q.loc === p.loc && q.hp > 0) : []; }
+function runePlaceWhy(p) {
+  if (!isThani(p)) return 'Magický kámen má jen Thani.';
+  if (!S || S.over) return 'Hra skončila.';
+  if (p !== cur()) return 'Schopnost můžeš použít jen ve svém tahu.';
+  if (S.finalePending) return '🏁 Ve Finální výzvě se schopnosti nepoužívají.';
+  if (inBed(p)) return '🛏️ Ležíš v peřinách – toto kolo schopnost nepoužiješ.';
+  if (S.combat || S.pending || S.evq || S.npc) return 'Nejdřív dokonči rozehranou akci.';
+  if (p.runeR != null && S.round < p.runeR + RUNE_CD) return `💎 Magický kámen byl umístěn v ${p.runeR}. kole – znovu až v ${p.runeR + RUNE_CD}. kole.`;
+  if (!runeTargets(p).length) return '💎 Na tvé lokaci nestojí žádný protihráč, kterému by šlo kámen vtisknout.';
+  return null;
+}
+function thaniPlaceStone(qi) {
+  if (finaleBlock()) return false;
+  const p = cur(), why = runePlaceWhy(p); if (why) { toast(why); return false; }
+  const q = S.players[qi];
+  if (!q || !runeTargets(p).includes(q)) { toast('💎 Kámen lze vtisknout jen protihráči na stejné lokaci.'); return false; }
+  const m = $('rune-modal'); if (m) m.remove();
+  const prev = runeOn() ? S.players[S.rune.tgt] : null;
+  S.rune = { by: pidx(p), tgt: qi, round: S.round }; p.runeR = S.round;
+  const abs = runeAbilitiesOf(q.hero).map(k => `${RUNE_ABS[k].ic(q.hero)} ${RUNE_ABS[k].name(q.hero)}`);
+  const msg = `💎 ${p.name} vtiskla runový kámen do ${q.name} (${heroById(q.hero).name})${prev && prev !== q ? ` (předtím ho nesl ${prev.name})` : ''}. ${abs.length ? `Kámen nasál jeho moc: ${abs.join(', ')} – Thani ji může používat jako svou.` : 'Kámen nenašel žádnou moc.'} Další umístění až v ${S.round + RUNE_CD}. kole.`;
+  addLog(msg, true); lastResult = `<div class="ev-free rune-res">${msg}</div>`;
+  renderAll(); save();
+  if (panelLoc) { openPanel(panelLoc); lastResult = `<div class="ev-free rune-res">${msg}</div>`; renderPanel(); }
+  toast(abs.length ? `💎 Runový kámen je na ${q.name}: ${abs.join(', ')}` : `💎 Kámen nenašel žádnou moc (${q.name}).`);
+  return true;
+}
+function openRuneModal() {
+  const p = cur(), why = runePlaceWhy(p); if (why) { toast(why); return; }
+  const old = $('rune-modal'); if (old) old.remove();
+  const m = el('div', 'mount-modal'); m.id = 'rune-modal';
+  m.innerHTML = `<div class="mount-sheet"><div class="mount-h"><img class="rune-ic" src="${ASSETS.thani_stone}" alt=""> Magický kámen – vyber protihráče</div>
+    <div class="fin-sub">1× za 2 kola vtiskneš runový kámen protihráči na stejné lokaci. Dokud ho nese, můžeš používat jeho hlavní schopnost jako svou (s vlastním odpočítáváním). Nestojí akci lokace. Kámen zůstává, dokud ho nepřemístíš jinam.</div>
+    <div class="v70-target-list" id="rune-list"></div>
+    <div class="mount-act"><button class="btn btn-dark" id="rune-cancel">Zavřít</button></div></div>`;
+  document.body.appendChild(m);
+  runeTargets(p).forEach(q => {
+    const qi = S.players.indexOf(q), h = heroById(q.hero), abs = runeAbilitiesOf(q.hero).map(k => `${RUNE_ABS[k].ic(q.hero)} ${RUNE_ABS[k].name(q.hero)}`);
+    const b = el('button', 'v70-target-row'); b.dataset.tid = String(qi);
+    b.innerHTML = `<img src="${ASSETS[h.img]}" alt=""><div><b>${q.name}</b> (${h.name})<br><small>${abs.length ? '💎 Převezmeš: ' + abs.join(', ') : '💎 Kámen nenašel žádnou moc'}</small></div>`;
+    b.onclick = () => thaniPlaceStone(qi);
+    $('rune-list').appendChild(b);
+  });
+  $('rune-cancel').onclick = () => m.remove();
+}
+function runeBorrowedWhy(p, kind) { // důvod, proč vypůjčená schopnost nejde (jako u původního hrdiny)
+  const t = runeTargetOf(p); if (!t || !runeAbilitiesOf(t.hero).includes(kind)) return 'Tuhle moc kámen nenese.';
+  if (p !== cur()) return 'Schopnost můžeš použít jen ve svém tahu.';
+  return runeAsRun(p, kind, () => {
+    switch (kind) {
+      case 'hab': return habWhy(p);
+      case 'pod': return podWhy(p);
+      case 'arrow': return S.arrowUsed ? '🏹 Otrávený šíp už byl v tomto tahu použit.' : (S.combat || S.pending || S.evq) ? 'Nejdřív dokonči rozehranou akci.' : !poisonArrowTargets(p).length ? '🏹 Na sousedních lokacích není žádný boss ani protihráč.' : null;
+      case 'wolf': return !wolfReady(p) ? `🐺 Věrný vlk odpočívá – znovu připraven v kole ${p.wolfAt || (S.round + WOLF_CD)}.` : !wolfTargets(p).length ? '🐺 Na mapě teď není žádný vhodný boss.' : null;
+      case 'lawsuit': return (p.lawsuitRound || 0) >= S.round ? '⚖️ Žalobu už jsi v tomto kole použila.' : !lawsuitTargets(p).length ? '⚖️ Na tvé lokaci není žádný hráč se zápornou karmou.' : null;
+      case 'fly': return flyWhy(p);
+      case 'drain': { if (isFrozen()) return 'Ve Zmrzlém kraji spoluhráčům duše nevysáváš – jste jeden tým.';
+        if (!drainReady(p)) return `Vysátí duše použito v ${p.drainR}. kole – znovu až v ${p.drainR + DRAIN_CD}. kole.`;
+        if (!S.canUse || S.pending || S.combat) return 'Vysátí stojí jedno vyhodnocení akce lokace – tady už ho nemáš.';
+        if (!drainTargets(p).some(q => !drainWhy(p, q))) return '💀 Poblíž (tvá a sousední lokace) není nikdo, koho by šlo vysát.';
+        return null; }
+    }
+    return null; });
+}
+function openRuneFlyModal() {
+  const p = cur(), why = runeBorrowedWhy(p, 'fly'); if (why) { toast(why); return; }
+  const old = $('rune-fly-modal'); if (old) old.remove();
+  const m = el('div', 'mount-modal'); m.id = 'rune-fly-modal';
+  m.innerHTML = `<div class="mount-sheet"><div class="mount-h">🪽 Vypůjčený teleport – vyber lokaci</div><div class="fin-sub">Kamkoli na mapě zdarma (bez pochodu i akce lokace), každé druhé kolo. Lokaci vybereš i kliknutím na mapě.</div><div class="v70-target-list" id="rune-fly-list"></div><div class="mount-act"><button class="btn btn-dark" id="rune-fly-cancel">Zavřít</button></div></div>`;
+  document.body.appendChild(m);
+  PLACES.filter(l => l.id !== p.loc).forEach(l => { const b = el('button', 'v70-target-row'); b.dataset.loc = l.id; b.innerHTML = `<div><b>📍 ${l.name}</b></div>`; b.onclick = () => { m.remove(); flyTo(l.id); }; $('rune-fly-list').appendChild(b); });
+  $('rune-fly-cancel').onclick = () => m.remove();
+}
+function openRuneDrainModal() {
+  const p = cur(), why = runeBorrowedWhy(p, 'drain'); if (why) { toast(why); return; }
+  const old = $('rune-drain-modal'); if (old) old.remove();
+  const m = el('div', 'mount-modal'); m.id = 'rune-drain-modal';
+  m.innerHTML = `<div class="mount-sheet"><div class="mount-h">💀 Vypůjčené vysátí duše – vyber cíl</div><div class="fin-sub">Vysaješ až 4 ❤️ z hráče na stejné nebo sousední lokaci a vyléčíš se o tolik. Stojí 1 akci lokace.</div><div class="v70-target-list" id="rune-drain-list"></div><div class="mount-act"><button class="btn btn-dark" id="rune-drain-cancel">Zavřít</button></div></div>`;
+  document.body.appendChild(m);
+  runeAsRun(p, 'drain', () => drainTargets(p)).forEach(q => { const qi = S.players.indexOf(q), w = runeAsRun(p, 'drain', () => drainWhy(p, q));
+    const b = el('button', 'v70-target-row'); b.disabled = !!w; b.innerHTML = `<div><b>${q.name}</b> (${heroById(q.hero).name})<br><small>📍 ${BY_ID[q.loc].name} · ❤️ ${q.hp}/${MAX_HP}${w ? ' · ' + w : ''}</small></div>`;
+    b.onclick = () => { m.remove(); drainSoul(qi); }; $('rune-drain-list').appendChild(b); });
+  $('rune-drain-cancel').onclick = () => m.remove();
+}
+function runeUseBorrowed(kind) {
+  const p = cur();
+  if (kind === 'fly') return openRuneFlyModal();
+  if (kind === 'drain') return openRuneDrainModal();
+  const why = runeBorrowedWhy(p, kind); if (why) { toast(why); return false; }
+  if (kind === 'hab') return runeAsRun(p, 'hab', () => useHeroAbility());
+  if (kind === 'pod') return runeAsRun(p, 'pod', () => openPodModal());
+  if (kind === 'arrow') return runeAsRun(p, 'arrow', () => openArrowModal());
+  if (kind === 'wolf') return runeAsRun(p, 'wolf', () => openWolfModal());
+  if (kind === 'lawsuit') return runeAsRun(p, 'lawsuit', () => openLawsuitModal());
+}
+function runeRenderButtons(p) { // HUD: kámen + vypůjčené schopnosti
+  const mine = isThani(p) && !p.ai && myTurnNet();
+  let rb = $('btn-rune');
+  if (mine && !rb) { rb = el('button', 'btn btn-v70 btn-sm btn-rune'); rb.id = 'btn-rune'; rb.onclick = () => openRuneModal(); $('btn-stay').before(rb); }
+  if (rb) {
+    rb.classList.toggle('hidden', !mine);
+    if (mine) { const why = runePlaceWhy(p), t = runeTargetOf(p);
+      rb.innerHTML = `<img class="rune-ic" src="${ASSETS.thani_stone}" alt=""> Magický kámen${p.runeR != null && S.round < p.runeR + RUNE_CD ? ` (k. ${p.runeR + RUNE_CD})` : ''}${t ? ` <small>→ ${t.name}</small>` : ''}`;
+      rb.disabled = !!why; rb.title = why || 'Vtiskni runový kámen protihráči na stejné lokaci a převezmi jeho hlavní schopnost. 1× za 2 kola, nestojí akci lokace.'; }
+  }
+  const box = $('rune-borrowed');
+  const list = mine ? runeBorrowed(p) : [];
+  const t = runeTargetOf(p);
+  let bb = box;
+  if (mine && !bb) { bb = el('span', 'rune-borrowed'); bb.id = 'rune-borrowed'; $('btn-stay').before(bb); }
+  if (!bb) return;
+  bb.classList.toggle('hidden', !mine || !t);
+  if (!mine || !t) { bb.innerHTML = ''; return; }
+  if (!list.length) { bb.innerHTML = `<span class="rune-none" title="Označený hrdina nemá hlavní schopnost, kterou by šlo převzít.">💎 ${t.name}: Kámen nenašel žádnou moc</span>`; return; }
+  bb.innerHTML = '';
+  list.forEach(a => { const why = runeBorrowedWhy(p, a.k);
+    const b = el('button', 'btn btn-v70 btn-sm rune-b', `💎${a.ic} ${a.name}`); b.dataset.kind = a.k; b.disabled = !!why || !myTurnNet();
+    b.title = (why ? why + ' ' : '') + `Vypůjčeno od ${t.name} (${heroById(t.hero).name}): ${RUNE_ABS[a.k].desc(t.hero)}`;
+    b.onclick = () => runeUseBorrowed(a.k); bb.appendChild(b); });
+}
+function runePanelInfo(loc, p, stEl) {
+  if (!isThani(p) || loc.id !== p.loc || !myTurnNet() || p.ai) return;
+  const t = runeTargetOf(p);
+  const d = el('div', 'rune-panel'); d.id = 'rune-panel';
+  const abs = t ? runeBorrowed(p) : [];
+  d.innerHTML = `<img class="rune-ic" src="${ASSETS.thani_stone}" alt=""> ` + (t ? `<b>Runový kámen:</b> ${t.name} (${heroById(t.hero).name}) – ${abs.length ? 'převzatá moc: ' + abs.map(a => a.ic + ' ' + a.name).join(', ') : 'Kámen nenašel žádnou moc'}` : '<b>Runový kámen</b> zatím není na nikom umístěn.');
+  stEl.appendChild(d);
+  const why = runePlaceWhy(p);
+  const b = el('button', 'btn btn-v70 btn-sm' + (why ? ' off' : ''), '💎 Magický kámen – umístit' + (p.runeR != null && S.round < p.runeR + RUNE_CD ? ` (znovu v kole ${p.runeR + RUNE_CD})` : ''));
+  b.id = 'btn-rune-panel'; b.disabled = !!why; b.title = why || 'Protihráč na stejné lokaci; 1× za 2 kola; nestojí akci lokace.';
+  b.onclick = ev => { ev.stopPropagation(); openRuneModal(); };
+  stEl.appendChild(b);
+}
+function runePawnMark(d, i) { if (!S || !S.rune || S.rune.tgt !== i || !S.players[S.rune.by] || !isThani(S.players[S.rune.by])) return;
+  const sb = el('i', 'pawn-rune'); sb.style.backgroundImage = `url(${ASSETS.thani_stone})`; sb.title = '💎 Runový kámen Thani'; d.appendChild(sb); d.title += ' · 💎 runový kámen Thani'; }
+// ---- AI ----
+const RUNE_VALUE = { hab: 3, drain: 3, arrow: 2.5, wolf: 2.5, pod: 1.5, fly: 1.5, lawsuit: 1 };
+function aiThani(p) {
+  if (!isThani(p) || p !== cur()) return false;
+  // 1) umísti kámen, pokud je na lokaci někdo s lepší mocí než současný cíl
+  if (!runePlaceWhy(p)) {
+    const val = q => runeAbilitiesOf(q.hero).reduce((a, k) => a + (RUNE_VALUE[k] || 1), 0);
+    const t = runeTargetOf(p);
+    const best = runeTargets(p).filter(q => q !== t).sort((a, b) => val(b) - val(a))[0];
+    if (best && (!t || val(best) > val(t)) && (val(best) > 0 || !t)) { thaniPlaceStone(S.players.indexOf(best)); aiLog(`${p.name} vtiskla runový kámen do ${best.name}.`); return true; }
+  }
+  // 2) použij vypůjčenou moc, když je užitečná
+  for (const a of runeBorrowed(p)) {
+    if (runeBorrowedWhy(p, a.k)) continue;
+    let used = false;
+    if (a.k === 'hab') { if (a.hero === 'igiorio' && p.hp <= 3 && !runeAsRun(p, 'hab', () => habBosses(p)).length) continue; used = runeAsRun(p, 'hab', () => useHeroAbility()); }
+    else if (a.k === 'arrow') { const tg = runeAsRun(p, 'arrow', () => poisonArrowTargets(p)); const t = tg.find(x => x.kind === 'boss') || tg[0]; if (t) used = runeAsRun(p, 'arrow', () => usePoisonArrow(t.kind, t.id)); }
+    else if (a.k === 'wolf') { const t = runeAsRun(p, 'wolf', () => wolfTargets(p))[0]; if (t) used = runeAsRun(p, 'wolf', () => sendHarganWolf(t.id)); }
+    else if (a.k === 'lawsuit') { const t = runeAsRun(p, 'lawsuit', () => lawsuitTargets(p))[0]; if (t) used = runeAsRun(p, 'lawsuit', () => useLawsuit(t.id)); }
+    else if (a.k === 'drain') { const t = runeAsRun(p, 'drain', () => drainTargets(p).filter(q => !drainWhy(p, q)).sort((x, y) => y.hp - x.hp))[0]; if (t && p.hp <= MAX_HP - 2) { runeAsRun(p, 'drain', () => drainSoul(S.players.indexOf(t))); used = true; } }
+    else if (a.k === 'pod') { used = runeAsRun(p, 'pod', () => aiPodhoubi(p)); }
+    else if (a.k === 'fly') { const goal = aiGoal(p); if (goal && goal !== p.loc) { const D = aiDist(p, goal), here = D[p.loc] == null ? 99 : D[p.loc];
+        const to = PLACES.filter(l => l.id !== p.loc && !runeAsRun(p, 'fly', () => flyWhy(p, l.id))).map(l => l.id === goal ? 0 : (D[l.id] == null ? 99 : D[l.id])).sort((x, y) => x - y)[0];
+        if (here - (to == null ? 99 : to) >= 3) { const dest = PLACES.filter(l => l.id !== p.loc && !runeAsRun(p, 'fly', () => flyWhy(p, l.id))).sort((x, y) => (x.id === goal ? 0 : D[x.id] ?? 99) - (y.id === goal ? 0 : D[y.id] ?? 99))[0]; if (dest) { runeAsRun(p, 'fly', () => flyTo(dest.id)); used = true; } } } }
+    if (used) { aiLog(`${p.name} použila vypůjčenou schopnost ${a.name}.`); return true; }
+  }
+  return false;
+}
+// ---- efekty Thaniiných bojových karet na mapě ----
+function thaniLock(id, kind, by) { if (!id || !BY_ID[id]) return; S.thaniLock = S.thaniLock || {}; S.thaniLock[id] = { until: S.round + 1, kind, by }; }
+function thaniPushDest(q, from) { // 1 pole zpět = na sousední lokaci dál od místa, odkud nepřítel přišel / od Thani
+  const D = distances(from);
+  const cand = [...(ADJ[q.loc] || [])].filter(id => BY_ID[id] && id !== from);
+  cand.sort((a, b) => ((D[b] ?? 0) - (D[a] ?? 0)) || (a < b ? -1 : 1));
+  return cand[0] || null;
+}
+function thaniAfterCard(p, c, opp, oppKind) { // opp = protihráč (pvp) nebo boss; volá se po vyhodnocení kola boje
+  if (!p || !c || !isThani(p) || !(c.fx || []).length) return [];
+  const out = [], has = t => c.fx.find(f => f.t === t);
+  const finalBoss = oppKind === 'boss' && !!(S.combat && S.combat.finale);
+  let loc = oppKind === 'pvp' ? opp.loc : (opp ? bossLoc(opp) : p.loc);
+  if (finalBoss || !loc || !BY_ID[loc]) loc = p.loc; // finální boss nemusí stát na mapě
+  if (has('freeze_loc')) { thaniLock(loc, 'freeze', pidx(p)); const m = `❄️ Mrazivá Bouře: lokace ${BY_ID[loc].name} zamrzla – do konce kola ${S.round + 1} tam nejdou používat akce lokace.`; addLog(m, true); out.push(m); }
+  if (has('void_loc')) { thaniLock(loc, 'void', pidx(p)); const m = `🌀 Prst Prázdnoty: lokace ${BY_ID[loc].name} je zneškodněna – do konce kola ${S.round + 1} tam nejdou používat akce lokace.`; addLog(m, true); out.push(m); }
+  if (has('rune_storm')) {
+    const adj = [...(ADJ[p.loc] || [])], hit = [];
+    S.players.forEach(q => { if (!runeFoe(p, q) || !adj.includes(q.loc) || q.hp <= 1) return; const b = q.hp; q.hp = Math.max(1, q.hp - 1); hit.push(`${q.name} −${b - q.hp} ❤️`); });
+    activeBosses().forEach(b => { if (b.isCreature || !adj.includes(bossLoc(b))) return; const r = habHitBoss(b, 1); if (r.d) hit.push(`boss ${b.name} −${r.d} ❤️`); });
+    const m = `💠 Bouře Run: ${hit.length ? hit.join(', ') : 'na sousedních lokacích nikdo nebyl zasažen'}.`; addLog(m, true); out.push(m);
+  }
+  if (has('push_back') && opp && !finalBoss) {
+    if (oppKind === 'pvp') {
+      if (opp.hp > 0) { const to = thaniPushDest(opp, p.loc); if (to) { const from = opp.loc; opp.loc = to; const m = `🌀 Telekinetická Vlna: ${opp.name} odletěl o 1 pole zpět: ${BY_ID[from].name} → ${BY_ID[to].name}.`; addLog(m, true); out.push(m); } }
+    } else { const st = bossState(opp.id); if (st && !st.dead && st.hp > 0) { const to = thaniPushDest({ loc: bossLoc(opp) }, p.loc); if (to) { const from = bossLoc(opp); st.loc = to; const m = `🌀 Telekinetická Vlna: boss ${opp.name} byl odmrštěn o 1 pole zpět: ${BY_ID[from].name} → ${BY_ID[to].name}.`; addLog(m, true); out.push(m); } } }
+  }
+  return out;
+}
+function thaniMapMarks(pw) {
+  if (!S || !S.thaniLock) return;
+  Object.keys(S.thaniLock).forEach(id => { const L = S.thaniLock[id]; if (S.round > L.until) { delete S.thaniLock[id]; return; } const q = BY_ID[id]; if (!q) return;
+    const d = el('div', 'thani-lock ' + L.kind, L.kind === 'freeze' ? '❄️' : '🌀'); d.dataset.tlock = id;
+    d.style.left = ((q.x - 34) / MAP_W * 100) + '%'; d.style.top = ((q.y + 30) / MAP_H * 100) + '%';
+    d.title = `${L.kind === 'freeze' ? '❄️ Mrazivá Bouře' : '🌀 Prst Prázdnoty'} (Thani): lokace ${q.name} – žádné akce lokace do konce kola ${L.until}`; pw.appendChild(d); });
+}
+
+// v85 Thani: vypůjčené schopnosti – akce se provede jako označený hrdina, odpočítávání zvlášť pro Thani
+function runeBorrowWrap(kind, fn) { return function (...a) { const p = cur(); if (isThani(p) && runeTargetOf(p) && runeAbilitiesOf(runeTargetOf(p).hero).includes(kind)) return runeAsRun(p, kind, () => fn.apply(this, a)); return fn.apply(this, a); }; }
+thaniPlaceStone = netWrap('thaniPlaceStone', thaniPlaceStone); // v85 online
+podGo = runeBorrowWrap('pod', podGo); podGo = netWrap('podGo', podGo); // v83 online
 Object.assign(window.GS, { POD_HEROES, POD_CD, isPod, podReady, podWhy, podSpots, podTargets, podGo: (...a) => podGo(...a), openPodModal, aiPodhoubi, canBindCreature, CREATURE_MAGES }); // v83
 })();

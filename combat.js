@@ -245,6 +245,7 @@
     // v16 Chadimpetro: Hlubinný zával, Krtčí podkopání, Záblesk bludičky, Světlo v temnotách
     const su = fx1(c, 'sunder'); if (su) { C.bDef -= su.v; L.push(`🪨 ${c.name}: obrana bosse v tomto kole −${su.v}.`); }
     if (fx1(c, 'undermine')) { C.undermine = true; L.push(`🕳️ ${c.name}: podkopáno – boss se v tomto kole nemůže bránit (obrana 0; štíty dál chytají zásah).`); }
+    const asr = fx1(c, 'astral'); if (asr) { C.bAtk -= asr.v; L.push(`🛡️ ${c.name}: příští útok na tebe má −${asr.v} k Boji.`); } // v85 Thani
     const an = fx1(c, 'atk_next'); if (an) { m.bossAtkNext = (m.bossAtkNext || 0) - an.v; L.push(`✨ ${c.name}: útok bosse v příštím kole −${an.v}.`); }
     const gd = fx1(c, 'guard'); if (gd) { def += gd.v; L.push(`🏮 ${c.name}: +${gd.v} obrana do konce kola.`); }
     if (fx1(c, 'nospec_now')) { m.offNow = true; L.push('🚫 Zvláštnosti bosse jsou v tomto kole zrušeny.'); }
@@ -407,6 +408,7 @@
       has(c, 'lowhp').forEach(f => { if (x.hp < f.below) att += f.v; });
       const wk = fx1(yc, 'weaken'); if (wk) att -= wk.v; // toxický oblak soupeře
       const ym = fx1(yc, 'immune'); if (ym) att -= ym.v; // v15 Imunita poškození soupeře: útok −3
+      const yas = fx1(yc, 'astral'); if (yas) att -= yas.v; // v85 Thani: Astrální ochrana – útok na ni −2
       const ysw = fx1(yc, 'sweet'); if (ysw && (!ysw.town || y.town)) att -= ysw.v + (ysw.vs || 0); // v17 Medový jazyk: v souboji útočí soupeř vždy na Everetta → −4
       const ypu = fx1(yc, 'puppy'); if (ypu && (!ypu.town || y.town)) att -= ypu.v; // v17 Štěněcí nevinnost (hrdinové emoce mají)
       const ac = fx1(c, 'acid'), su = fx1(c, 'sunder'), gy = fx1(yc, 'guard');

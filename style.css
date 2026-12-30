@@ -1426,3 +1426,28 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
 .npc-diff-m b{color:#b26a00}
 .npc-diff-h b{color:#b3261e}
 .npc-skulls{font-size:.85em}
+/* v85: orčí ruleta se točí celá */
+.orc-wheel85 img{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;display:block;user-select:none;-webkit-user-drag:none}
+.orc-wheel85 .orc-ring{transform-origin:50% 50%;will-change:transform}
+.orc-wheel85 .orc-center{pointer-events:none}
+.orc-wheel85 .orc-pin{position:absolute;left:50%;top:-4px;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:26px solid #ffd34d;filter:drop-shadow(0 0 7px rgba(255,210,80,.95)) drop-shadow(0 2px 2px #000);z-index:5}
+.orc-wheel85 .orc-hl{left:50%;top:17%;width:25%;z-index:4;border-radius:50%}
+.orc-wheel85.spinning .orc-ring{filter:blur(.3px)}
+.orc-wheel85.stopped .orc-pin{animation:orcPinHit .5s ease-out}
+@keyframes orcPinHit{0%{transform:translateX(-50%) rotate(0)}30%{transform:translateX(-50%) rotate(-14deg)}65%{transform:translateX(-50%) rotate(9deg)}100%{transform:translateX(-50%) rotate(0)}}
+.orc-wheel85.ready{cursor:pointer}
+.orc-spinbtn{font-size:17px;padding:10px 18px;align-self:flex-start;animation:orcGlow 1.4s ease-in-out infinite}
+
+/* v85 Thani – runový kámen */
+.rune-ic{width:20px;height:20px;vertical-align:-5px;border-radius:50%;object-fit:cover}
+.btn-rune{border-color:#9b6bff!important}
+.rune-borrowed{display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center}
+.rune-borrowed.hidden{display:none}
+.rune-b{border-color:#b58cff!important;box-shadow:0 0 8px rgba(150,100,255,.45)}
+.rune-none{font-size:12px;color:#d8c4ff;font-style:italic;padding:2px 6px}
+.pawn-rune{position:absolute;right:-12px;bottom:-8px;width:22px;height:22px;border-radius:50%;background:#1a0f2e center/cover no-repeat;border:2px solid #b58cff;box-shadow:0 0 8px 2px rgba(160,110,255,.85);animation:runePulse 1.8s ease-in-out infinite}
+@keyframes runePulse{50%{box-shadow:0 0 14px 5px rgba(180,130,255,.95)}}
+.pc-rune{font-size:.85em;color:#c9a8ff;font-weight:700;text-shadow:0 0 4px #4a1f8a}
+.rune-panel{margin-top:6px;font-size:13px;color:#e2d2ff}
+.thani-lock{position:absolute;width:30px;height:30px;margin:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;z-index:6;background:rgba(20,30,60,.8);border:2px solid #9fd8ff;box-shadow:0 0 10px 3px rgba(140,210,255,.7);pointer-events:none}
+.thani-lock.void{border-color:#c49bff;background:rgba(30,10,50,.82);box-shadow:0 0 10px 3px rgba(170,110,255,.75)}
