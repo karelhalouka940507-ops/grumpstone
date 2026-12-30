@@ -9036,4 +9036,272 @@ function runeBorrowWrap(kind, fn) { return function (...a) { const p = cur(); if
 thaniPlaceStone = netWrap('thaniPlaceStone', thaniPlaceStone); // v85 online
 podGo = runeBorrowWrap('pod', podGo); podGo = netWrap('podGo', podGo); // v83 online
 Object.assign(window.GS, { POD_HEROES, POD_CD, isPod, podReady, podWhy, podSpots, podTargets, podGo: (...a) => podGo(...a), openPodModal, aiPodhoubi, canBindCreature, CREATURE_MAGES }); // v83
+
+// ================= v86: ENCYKLOPEDIE HRDINŮ („Hrdinové“) =================
+(function () {
+  const GAL = {
+    hargan: [['hargan_1', 'Hargan připíjí pivem v krčmě'], ['hargan_2', 'Hargan s vlkem Krvavý Dráp ukazuje palec nahoru']],
+    thorne: [['thorne_1', 'Thorne s kuší mezi lektvary']],
+    chadimpetro: [['chadimpetro_1', 'Chadimpetro se vyhrabává ze země']],
+    erazmino: [['erazmino_1', 'Erazmino obhajuje spoutaného trolla u soudu']],
+    rhina: [['rhina_1', 'Rhina šplhá po skalní stěně'], ['rhina_2', 'Rhina prchá před orky jeskyní'], ['rhina_3', 'Rhina s ulovenými křepelkami mezi vesnickými dětmi']],
+    piddlewick: [['piddlewick_1', 'Piddlewick kreslí na doškové střeše']],
+    houbik: [['houbik_1', 'Houbík mezi vesničany u krčmy U Veselé husy']],
+    goro: [['goro_1', 'Goro čte plakát Hledaný trestanec'], ['goro_2', 'Goro se sekerou proti harpyjím']],
+    everett: [['everett_1', 'Everett – Černá růže smlouvá s minotaury'], ['everett_2', 'Everett – Černá růže na lodi při západu slunce']],
+    laurencio: [['laurencio_1', 'Laurencio hraje na loutnu na stole v krčmě Zlatý sud']],
+    zara: [['zara_1', 'Zara provádí rituál se zářícím idolem'], ['zara_2', 'Zara se zářícím idolem proti písečným duchům']],
+    igiorio: [['igiorio_1', 'Igiorio se brání kamennému golemovi']],
+    vodicka: [['vodicka_1', 'Velebníček Vodička jako Velký žabí kouzelník před dětmi']],
+    elara: [['elara_1', 'Elara a výběrčí daní s daňovým záznamem']],
+    zyrasha: [['zyrasha_1', 'Zyrasha s obřím vejcem na střeše prchá před mantikorou']],
+    silvia: [['silvia_1', 'Silvia přebírá měšec od starosty']],
+    mordraga: [['mordraga_1', 'Mordraga vede dva svázané muže kolem krčmy U Zlatého kohouta'], ['mordraga_2', 'Mordraga honí dva vyděšené muže vesnicí']],
+    snekryt: [['snekryt_1', 'Šnekryt v aréně mezi dvěma kamennými golemy']],
+    kragthar: [['kragthar_1', 'Krag\'thar v kovárně U Draka']],
+    rubio: [['rubio_1', 'Rubio a štít Bastard u krčmy U Zlatého džbánku']],
+    olgrich: [['olgrich_1', 'Olgrich s deštníkem a měšcem mezi gobliny v Oblačném městě'], ['olgrich_2', 'Olgrich s pohárem u zářící křišťálové lebky'], ['olgrich_3', 'Olgrich drží modře planoucí lebku v kobce'], ['olgrich_4', 'Olgrich – list postavy']],
+    anchelus: [['anchelus_1', 'Anchelus s páskou přes oči sedí nad městem']],
+    varkhon: [['varkhon_1', 'Varkhon obklíčený rytíři v obilném poli'], ['varkhon_2', 'Varkhon Dušejed vysává fialové duše z vesničanů']]
+  };
+  const TIPS = {
+    conrad: 'Drž se bossů a soubojů – vysoká Obrana a obranné karty z něj dělají zeď. Ve městech jednej čestně, karma se mu hodí.',
+    finn: 'Hybrid: trénovat může Boj, Inteligenci i Charismu. Kombinuj výdělek barda s bojem po boku medvěda Bruina.',
+    josepho: 'Mág – trénuj Inteligenci. Probuzení stromovce (1× za 3 kola) léčí a ubližuje bossovi poblíž. Jako mág můžeš svazovat magické bytosti.',
+    zara: 'Mág – trénuj Inteligenci. Rituál plodnosti (1× za 3 kola) doplní životy i zlaťáky. Můžeš svazovat magické bytosti.',
+    elara: 'Diplomatka – trénuj Charismu. Svůdný pohled funguje ve městě nebo vesnici; v divočině jsi zranitelná, drž se osad.',
+    piddlewick: 'Diplomat – trénuj Charismu. Kompromitující skicou vydírej hrdiny na své nebo sousední lokaci a ber jim zlaťáky.',
+    thorne: 'Assassin – trénuj Boj. Otrávené šípy vystřel na sousední lokaci ještě před přesunem, ať oslabíš bosse nebo soupeře.',
+    silvia: 'Assassin – trénuj Boj. Rychlá šavle se spustí při hodu 6, takže útočné karty se vyplatí.',
+    hargan: 'Lovec – trénuj Boj. Každé 2. kolo pošli vlka na bosse, sám zatím vyřiď akci lokace.',
+    kragthar: 'Tank – trénuj Obranu. Jediný hrdina, který se může obrátit k neutralitě.',
+    goro: 'Tank – trénuj Obranu. Tvrdý albínský ork, který vydrží hodně ran.',
+    mordraga: 'Tank – trénuj Obranu. Máš 3 pochody, ale každé 3. kolo jsi unavená a máš jen 2 – plánuj cestu dopředu.',
+    houbik: 'Mág – trénuj Inteligenci. Výtrusný oblak (1× za 2 kola) zdarma zasáhne okolí, Podhoubí (1× za 3 kola) tě přenese do libovolného lesa. Můžeš svazovat magické bytosti.',
+    olgrich: 'Upír – trénuj Inteligenci i Charismu. Upíří sání tě léčí v boji. Ve dne počítej s tím, že cesta stojí život, nebo zůstaň a využij 2 akce lokace.',
+    vodicka: 'Kněz – trénuj Inteligenci, kterou i útočíš. Plaváním zdarma překonáš vodu. Můžeš svazovat magické bytosti.',
+    chadimpetro: 'Bojovník – trénuj Boj i Obranu. Podzemními chodbami se dostaneš až o 2 lokace za pochod a uhlí se hodí k obchodu. Mount, lodě ani voda pro tebe nejsou, do arény a herny tě nepustí.',
+    everett: 'Diplomat – trénuj Charismu. Drž se měst a vesnic, v divočině jsi slabý. V herně máš +1 k hodu.',
+    rhina: 'Lovkyně – trénuj Boj. Na Tržišti si jednou za 3 kola zdarma ukradni předmět.',
+    snekryt: 'Tank – trénuj Obranu, kterou útočíš i se bráníš. Ulita tě chrání před ztrátou životů, ale každé 4. kolo se najez v krčmě, jinak přijdeš o 5 ❤️.',
+    rubio: 'Tank – trénuj Obranu, kterou útočíš i se bráníš. Díky štítu můžeš nosit předměty pro tanky i kouzelníky.',
+    anchelus: 'Polobůh – trénuj Boj i Inteligenci. Teleport každé druhé kolo tě dostane kamkoli a před útokem hráče můžeš uletět.',
+    varkhon: 'Kouzelník – trénuj Inteligenci, kterou útočíš. Vysátím duše (1× za 2 kola) bereš životy jiným hráčům a léčíš se.',
+    igiorio: 'Mág – trénuj Inteligenci. Zapomenuté kouzlo je risk: na 1–4 vyjde, na 5–6 se zvrtne. Můžeš svazovat magické bytosti.',
+    laurencio: 'Diplomat – trénuj Charismu. Vydělávej písněmi v krčmě, využívej slevy v obchodech a zlaťáky za bojové útoky. Na lodi schopnosti neplatí.',
+    zyrasha: 'Asasín – trénuj Boj. Schovat se pod kámen (1× za 2 kola) tě ochrání před ztrátou životů při neúspěchu v NPC úkolu.',
+    grupta: 'Assassin – trénuj Boj. Přepadením trestej soupeře na stejné lokaci a před bojem hoď nožem. Na černém trhu ale prodáváš dráž.',
+    erazmino: 'Diplomat – trénuj Charismu. Žalobou (1× za kolo) trestej hráče se zápornou karmou na stejné lokaci.',
+    thani: 'Kouzelník – trénuj Inteligenci, kterou útočíš. Magickým kamenem (1× za 2 kola) si půjč hlavní schopnost protihráče na stejné lokaci. Můžeš svazovat magické bytosti.'
+  };
+  const FX = {
+    win_dmg: f => `při zásahu +${f.v} zranění${f.min > 1 ? ` (při rozdílu aspoň ${f.min})` : ''}`,
+    lowhp: f => `+${f.v} k útoku, když máš méně než ${f.below} ❤️`,
+    buff: f => `útok +${f.att || 0}, obrana +${f.def || 0}`,
+    win_half: () => 'při zásahu soupeř ztratí polovinu zbylých životů',
+    win_noatk: f => `při zásahu soupeř v příštím kole neútočí${f.min > 1 ? ` (při rozdílu aspoň ${f.min})` : ''}`,
+    shame: f => `zesměšnění: soupeř −${f.v} za každou už zahranou kartu`,
+    buffer: f => `nárazník ${f.v} – pohltí zranění`,
+    boss_atk: f => `útok soupeře −${f.v}`,
+    boss_dmg: f => `soupeř −${f.v} ❤️ navíc`,
+    win_nospec: f => `při zásahu zruší speciální efekt soupeře${f.min > 1 ? ` (při rozdílu aspoň ${f.min})` : ''}`,
+    dodge: () => 'uhne jednomu útoku soupeře',
+    win_defzero: () => 'při zásahu obrana soupeře v tomto kole = 0',
+    nospec_now: () => 'zruší speciální efekt soupeřovy karty',
+    win_dot: f => `při zásahu soupeř krvácí${f.n ? ' (' + f.n + ')' : ''}: −${f.v} ❤️ za kolo`,
+    vsboss: f => `proti bossovi +${f.v}`,
+    queen: f => `všichni nepřátelé −${f.v} v tomto kole`,
+    extra_card: () => 'líznutí další karty',
+    cap: f => `omezí zranění na ${f.v}`,
+    vs_evil: f => `proti zlým +${f.v}`,
+    lessdmg: f => `utrpíš o ${f.v} méně zranění`,
+    pierce: () => 'zásah jde přes štíty rovnou do životů',
+    rest: f => `po boji: útok +${f.att || 0}, obrana +${f.def || 0}`,
+    win_heal: f => `při zásahu si vyléčíš ${f.v} ❤️`,
+    win_def: f => `při zásahu obrana +${f.v}`,
+    opener: f => `v 1. kole boje útok +${f.v}`,
+    drain: f => `vysávání: ${f.n} kola soupeř ztrácí ${f.v} ❤️ a ty je získáš`,
+    weaken: f => `útok soupeře v tomto kole −${f.v}`,
+    grow: f => `útok +1 za každou už zahranou kartu (nejvýš +${f.v})`,
+    root: () => 'podhoubí drží bosse: v tomto ani příštím kole neuteče',
+    acid: f => `obrana bosse −${f.v} do konce boje`,
+    block1: () => 'první zranění v tomto kole se zastaví',
+    immune: f => `odolnost vůči zranění (${f.v})`,
+    nospec_next: () => 'speciální efekt soupeře v příštím kole nefunguje',
+    selfskip: () => 'v tomto kole neútočíš',
+    heal: f => `vyléčíš si ${f.v} ❤️`,
+    more_dmg: f => `pokud máš v ruce další kartu, +${f.v} zranění`,
+    sunder: f => `obrana bosse v tomto kole −${f.v}`,
+    undermine: () => 'boss se v tomto kole nemůže bránit (obrana 0)',
+    atk_next: f => `v příštím kole útok +${f.v}`,
+    guard: f => `+${f.v} obrana do konce kola`,
+    rage: f => `při ${f.below} a méně životech dvojnásobné zranění`,
+    sweet: f => `útok soupeře −${f.v} do konce kola, proti Everettovi ještě −${f.vs || 0}`,
+    thorn: f => `pokud má soupeř obranu aspoň ${f.min}, jeho obrana −${f.v}`,
+    puppy: f => `útok soupeře −${f.v} (jen ve městě nebo vesnici)`,
+    betray: () => 'rána do zad – útok nejde blokovat (obrana soupeře 0)',
+    kiss: f => `soupeř ztratí ${f.v}; pokud přežije, obrana −${f.dv} do konce kola`,
+    hit_defdown: f => `při zásahu obrana soupeře −${f.v}`,
+    halfdmg: () => 'utrpíš jen poloviční zranění',
+    wrath: f => `při ${f.below} a méně životech +${f.v} zranění`,
+    grit: f => `když soupeř zaútočí, v příštím kole máš +${f.v} k Síle`,
+    patience: f => `když tě soupeř zraní, jeho příští útok má −${f.v}`,
+    defup: f => `do konce kola +${f.v} k Obraně`,
+    fortress: () => 'schováš se do ulity – útok soupeře v tomto kole nezpůsobí žádné poškození',
+    shellrest: () => 'pokud kolo nevyhraješ, zůstaneš v krunýři a neztratíš životy',
+    gain_gold: f => `každý útok +${f.v} 🪙`,
+    atk_plus: f => `+${f.v} k Boji`,
+    reroll: () => 'proti bossovi můžeš jednou zopakovat poslední hod',
+    hit_halfdmg: f => `při zásahu poloviční zranění soupeři${f.min ? ` (při rozdílu aspoň ${f.min})` : ''}`,
+    hit_halfdmg_next: f => `v příštím kole poloviční zranění${f.min ? ` (při rozdílu aspoň ${f.min})` : ''}`,
+    cycle_card: () => 'před hodem si můžeš líznout 1 kartu a jednu odhodit',
+    enemy_reroll: f => `soupeř musí znovu hodit, pokud hodil ${f.min} nebo víc`,
+    halve_higher_atk: () => 'pokud má soupeř vyšší Boj, sníží se mu na polovinu',
+    hand_atk: f => `s aspoň ${f.min} kartami na ruce +${f.v} k Boji`,
+    destroy_low_def: f => `zničí kartu soupeře s Obranou nižší než ${f.maxDef}`,
+    freeze_loc: () => 'zamrazí cílovou lokaci na 1 kolo',
+    astral: f => `příští útok na tebe má −${f.v} k Boji`,
+    push_back: () => 'odmrští nepřítele o 1 pole zpět',
+    rune_storm: f => `všichni nepřátelé na sousedních lokacích −${f.v} ❤️`,
+    void_loc: () => 'zneškodní vybranou lokaci na 1 kolo'
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function fxText(c) {
+    if (c.txt) return c.txt;
+    const parts = (c.fx || []).map(f => { const fn = FX[f.t]; let t = fn ? fn(f) : ''; if (t && f.town) t += ' (jen ve městě nebo vesnici)'; return t; }).filter(Boolean);
+    return parts.join('; ');
+  }
+  function galleryOf(h) {
+    const g = [];
+    if (ASSETS[h.img]) g.push({ src: ASSETS[h.img], thumb: ASSETS[h.img], cap: h.name + ' – portrét' });
+    if (ASSETS['art_' + h.id]) g.push({ src: ASSETS['art_' + h.id], thumb: ASSETS['art_' + h.id], cap: h.name + ' – obrázek' });
+    if (ASSETS['fig_' + h.id]) g.push({ src: ASSETS['fig_' + h.id], thumb: ASSETS['fig_' + h.id], cap: h.name + ' – figurka' });
+    const GAL_FILES = {}; ['assets/heroes/gallery/anchelus_1.webp', 'assets/heroes/gallery/anchelus_1_t.webp', 'assets/heroes/gallery/chadimpetro_1.webp', 'assets/heroes/gallery/chadimpetro_1_t.webp', 'assets/heroes/gallery/elara_1.webp', 'assets/heroes/gallery/elara_1_t.webp', 'assets/heroes/gallery/erazmino_1.webp', 'assets/heroes/gallery/erazmino_1_t.webp', 'assets/heroes/gallery/everett_1.webp', 'assets/heroes/gallery/everett_1_t.webp', 'assets/heroes/gallery/everett_2.webp', 'assets/heroes/gallery/everett_2_t.webp', 'assets/heroes/gallery/goro_1.webp', 'assets/heroes/gallery/goro_1_t.webp', 'assets/heroes/gallery/goro_2.webp', 'assets/heroes/gallery/goro_2_t.webp', 'assets/heroes/gallery/hargan_1.webp', 'assets/heroes/gallery/hargan_1_t.webp', 'assets/heroes/gallery/hargan_2.webp', 'assets/heroes/gallery/hargan_2_t.webp', 'assets/heroes/gallery/houbik_1.webp', 'assets/heroes/gallery/houbik_1_t.webp', 'assets/heroes/gallery/igiorio_1.webp', 'assets/heroes/gallery/igiorio_1_t.webp', 'assets/heroes/gallery/kragthar_1.webp', 'assets/heroes/gallery/kragthar_1_t.webp', 'assets/heroes/gallery/laurencio_1.webp', 'assets/heroes/gallery/laurencio_1_t.webp', 'assets/heroes/gallery/mordraga_1.webp', 'assets/heroes/gallery/mordraga_1_t.webp', 'assets/heroes/gallery/mordraga_2.webp', 'assets/heroes/gallery/mordraga_2_t.webp', 'assets/heroes/gallery/olgrich_1.webp', 'assets/heroes/gallery/olgrich_1_t.webp', 'assets/heroes/gallery/olgrich_2.webp', 'assets/heroes/gallery/olgrich_2_t.webp', 'assets/heroes/gallery/olgrich_3.webp', 'assets/heroes/gallery/olgrich_3_t.webp', 'assets/heroes/gallery/olgrich_4.webp', 'assets/heroes/gallery/olgrich_4_t.webp', 'assets/heroes/gallery/piddlewick_1.webp', 'assets/heroes/gallery/piddlewick_1_t.webp', 'assets/heroes/gallery/rhina_1.webp', 'assets/heroes/gallery/rhina_1_t.webp', 'assets/heroes/gallery/rhina_2.webp', 'assets/heroes/gallery/rhina_2_t.webp', 'assets/heroes/gallery/rhina_3.webp', 'assets/heroes/gallery/rhina_3_t.webp', 'assets/heroes/gallery/rubio_1.webp', 'assets/heroes/gallery/rubio_1_t.webp', 'assets/heroes/gallery/silvia_1.webp', 'assets/heroes/gallery/silvia_1_t.webp', 'assets/heroes/gallery/snekryt_1.webp', 'assets/heroes/gallery/snekryt_1_t.webp', 'assets/heroes/gallery/thorne_1.webp', 'assets/heroes/gallery/thorne_1_t.webp', 'assets/heroes/gallery/varkhon_1.webp', 'assets/heroes/gallery/varkhon_1_t.webp', 'assets/heroes/gallery/varkhon_2.webp', 'assets/heroes/gallery/varkhon_2_t.webp', 'assets/heroes/gallery/vodicka_1.webp', 'assets/heroes/gallery/vodicka_1_t.webp', 'assets/heroes/gallery/zara_1.webp', 'assets/heroes/gallery/zara_1_t.webp', 'assets/heroes/gallery/zara_2.webp', 'assets/heroes/gallery/zara_2_t.webp', 'assets/heroes/gallery/zyrasha_1.webp', 'assets/heroes/gallery/zyrasha_1_t.webp'].forEach(p => { GAL_FILES[p.slice(p.lastIndexOf('/') + 1, -5)] = p; });
+    (GAL[h.id] || []).forEach(([n, cap]) => { g.push({ src: GAL_FILES[n], thumb: GAL_FILES[n + '_t'], cap }); });
+    return g;
+  }
+  const sortedHeroes = () => HEROES.slice().sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+  let modal = null, lb = null, lbList = [], lbIdx = 0, curHero = null;
+
+  function ensureModal() {
+    if (modal) return modal;
+    modal = el('div', 'hx-modal hidden'); modal.id = 'heroes-ency';
+    modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-label', 'Hrdinové');
+    modal.innerHTML = '<div class="hx-box parchment"><div class="hx-head"><button type="button" class="btn btn-dark btn-sm hx-back hidden" id="hx-back">← Zpět na seznam</button><h2 class="hx-title" id="hx-title">🛡️ Hrdinové</h2><button type="button" class="btn btn-dark btn-round hx-close" id="hx-close" title="Zavřít">✕</button></div><div class="hx-body" id="hx-body"></div></div>';
+    document.body.appendChild(modal);
+    modal.addEventListener('click', e => { if (e.target === modal) closeEnc(); });
+    modal.querySelector('#hx-close').onclick = closeEnc;
+    modal.querySelector('#hx-back').onclick = showGrid;
+    return modal;
+  }
+  function showGrid() {
+    ensureModal(); curHero = null;
+    modal.querySelector('#hx-back').classList.add('hidden');
+    modal.querySelector('#hx-title').textContent = '🛡️ Hrdinové';
+    const body = modal.querySelector('#hx-body');
+    const hs = sortedHeroes();
+    body.innerHTML = '<p class="hx-intro">Všichni hrdinové podle abecedy. Klepni na hrdinu a prohlédni si jeho obrázky, příběh a jak se za něj hraje.</p><div class="hx-grid" id="hx-grid"></div>';
+    const grid = body.querySelector('#hx-grid');
+    hs.forEach(h => {
+      const b = el('button', 'hx-hero'); b.type = 'button'; b.dataset.hero = h.id; b.dataset.name = h.name;
+      b.innerHTML = `<span class="hx-hero-img"><img src="${ASSETS[h.img] || ''}" alt="${esc(h.name)}" loading="lazy"></span><b>${esc(h.name)}</b><small class="hx-side ${h.side}">${SIDE_LABEL[h.side]}</small>`;
+      b.onclick = () => showHero(h.id);
+      grid.appendChild(b);
+    });
+    body.scrollTop = 0;
+  }
+  function showHero(id) {
+    const h = heroById(id); if (!h) return;
+    ensureModal(); curHero = id;
+    modal.querySelector('#hx-back').classList.remove('hidden');
+    modal.querySelector('#hx-title').textContent = h.ic + ' ' + h.name;
+    const st = HSTAT[h.id] || [0, 0, 0, 0];
+    const role = ROLE[h.id];
+    const main = (TRAIN_ALLOW[role] || []).map(x => STAT_NAME[x]).join(' a ');
+    const gal = galleryOf(h);
+    const cards = ((window.GS_COMBAT && GS_COMBAT.cards && GS_COMBAT.cards[h.id]) || []);
+    const binder = CREATURE_MAGES.has(h.id) ? 'Ano – po vítězství nad magickou bytostí ji může svázat kouzlem poslušnosti a získat její schopnost (nejvýš 1 bytost).'
+      : h.id === 'olgrich' ? 'Podmíněně – jen když má Inteligenci vyšší než Charismu a nemá žoldáka (buď žoldák, nebo bytost).'
+      : h.id === 'anchelus' ? 'Podmíněně – jen když má Inteligenci vyšší než Boj.' : '';
+    const lore = h.lore && h.lore.length ? loreHTML(h.lore) : '<p>Příběh tohoto hrdiny zatím není zapsaný.</p>';
+    const body = modal.querySelector('#hx-body');
+    body.innerHTML = `
+      <div class="hx-detail" data-hero="${h.id}">
+        <div class="hx-top">
+          <img class="hx-portrait" src="${ASSETS[h.img] || ''}" alt="${esc(h.name)}">
+          <div class="hx-facts">
+            <div class="hx-fact"><span>Třída</span><b class="hx-cls">${esc(h.cls)}</b></div>
+            <div class="hx-fact"><span>Přesvědčení</span><b class="hx-align">${esc(h.alCz)} <small>(${esc(h.alEn)})</small></b></div>
+            <div class="hx-fact"><span>Strana</span><b class="hx-side ${h.side}">${SIDE_LABEL[h.side]}${h.note ? ' · ' + esc(h.note) : ''}</b></div>
+            <div class="hx-fact"><span>Role ve hře</span><b>${esc(ROLE_NAME[role] || role)}</b></div>
+          </div>
+        </div>
+        ${h.motto ? `<p class="hx-motto"><i>${h.motto}</i></p>` : ''}
+        <h3 class="hx-h">🖼️ Galerie</h3>
+        <div class="hx-gal" id="hx-gal">${gal.map((g, i) => `<button type="button" class="hx-thumb" data-i="${i}" title="${esc(g.cap)}"><img src="${g.thumb}" alt="${esc(g.cap)}" loading="lazy"><span>${esc(g.cap)}</span></button>`).join('')}</div>
+        <h3 class="hx-h">🎮 Jak se za postavu hraje</h3>
+        <div class="hx-play">
+          <div class="hx-stats">${['boj', 'obr', 'int', 'cha'].map((k, i) => `<span class="hx-stat"><i>${STAT_IC[k]}</i> ${STAT_NAME[k]} <b>${st[i]}</b></span>`).join('')}<span class="hx-stat"><i>❤️</i> Životy <b>${MAX_HP}</b></span></div>
+          <p>Hlavní vlastnost: <b>${esc(main)}</b> (placený trénink 1× za level).</p>
+          <p class="hx-desc">${h.desc}</p>
+          ${binder ? `<p>✨ <b>Svazování bytostí:</b> ${binder}</p>` : ''}
+          ${TIPS[h.id] ? `<p class="hx-tip">💡 <b>Tip:</b> ${TIPS[h.id]}</p>` : ''}
+          <h4 class="hx-h4">🃏 Bojové karty (${cards.length})</h4>
+          <ul class="hx-cards">${cards.map(c => `<li><b>${esc(c.name)}</b> <small>(útok +${c.att} / obrana +${c.deff}${c.once ? ', 1× za hru' : ''})</small>${fxText(c) ? ' – ' + esc(fxText(c)) : ''}</li>`).join('')}</ul>
+        </div>
+        <h3 class="hx-h">📜 Příběh (backstory)</h3>
+        <div class="lore-body hx-lore">${lore}</div>
+        <div class="hx-nav"><button type="button" class="btn btn-dark" id="hx-prev">‹ Předchozí</button><button type="button" class="btn btn-gold" id="hx-list">Seznam hrdinů</button><button type="button" class="btn btn-dark" id="hx-next">Další ›</button></div>
+      </div>`;
+    // remove placeholder fact
+    const bad = [...body.querySelectorAll('.hx-fact')].find(x => x.textContent.trim() === 'Přesměrování'); if (bad) bad.remove();
+    const list = sortedHeroes(); const idx = list.findIndex(x => x.id === id);
+    body.querySelector('#hx-prev').onclick = () => showHero(list[(idx - 1 + list.length) % list.length].id);
+    body.querySelector('#hx-next').onclick = () => showHero(list[(idx + 1) % list.length].id);
+    body.querySelector('#hx-list').onclick = showGrid;
+    body.querySelectorAll('.hx-thumb').forEach(t => { t.onclick = () => openLb(gal, +t.dataset.i); });
+    body.scrollTop = 0;
+  }
+  function openLb(list, i) {
+    lbList = list; lbIdx = i;
+    if (!lb) {
+      lb = el('div', 'hx-lb hidden'); lb.id = 'hx-lightbox';
+      lb.innerHTML = '<button type="button" class="hx-lb-btn hx-lb-prev" id="hx-lb-prev" title="Předchozí">‹</button><figure><img id="hx-lb-img" alt=""><figcaption id="hx-lb-cap"></figcaption></figure><button type="button" class="hx-lb-btn hx-lb-next" id="hx-lb-next" title="Další">›</button><button type="button" class="hx-lb-btn hx-lb-close" id="hx-lb-close" title="Zavřít">✕</button>';
+      document.body.appendChild(lb);
+      lb.querySelector('#hx-lb-prev').onclick = e => { e.stopPropagation(); stepLb(-1); };
+      lb.querySelector('#hx-lb-next').onclick = e => { e.stopPropagation(); stepLb(1); };
+      lb.querySelector('#hx-lb-close').onclick = e => { e.stopPropagation(); closeLb(); };
+      lb.addEventListener('click', e => { if (e.target === lb || e.target.tagName === 'FIGURE') closeLb(); });
+      let tx = null;
+      lb.addEventListener('touchstart', e => { tx = e.changedTouches[0].clientX; }, { passive: true });
+      lb.addEventListener('touchend', e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 40) stepLb(dx < 0 ? 1 : -1); }, { passive: true });
+    }
+    renderLb(); lb.classList.remove('hidden');
+  }
+  function renderLb() { const g = lbList[lbIdx]; lb.querySelector('#hx-lb-img').src = g.src; lb.querySelector('#hx-lb-cap').textContent = `${g.cap} (${lbIdx + 1}/${lbList.length})`; lb.querySelector('#hx-lb-prev').style.visibility = lb.querySelector('#hx-lb-next').style.visibility = lbList.length > 1 ? '' : 'hidden'; }
+  function stepLb(d) { lbIdx = (lbIdx + d + lbList.length) % lbList.length; renderLb(); }
+  function closeLb() { if (lb) lb.classList.add('hidden'); }
+  function openEnc() { ensureModal(); showGrid(); modal.classList.remove('hidden'); document.body.classList.add('hx-open'); }
+  function closeEnc() { closeLb(); if (modal) modal.classList.add('hidden'); document.body.classList.remove('hx-open'); }
+  document.addEventListener('keydown', e => {
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (lb && !lb.classList.contains('hidden')) {
+      if (e.key === 'Escape') { closeLb(); e.stopPropagation(); }
+      else if (e.key === 'ArrowLeft') stepLb(-1);
+      else if (e.key === 'ArrowRight') stepLb(1);
+      return;
+    }
+    if (e.key === 'Escape') closeEnc();
+  }, true);
+  function addButton() {
+    const ps = $('player-setup'); if (!ps || $('btn-heroes-ency')) return;
+    const row = el('div', 'hx-entry'); row.id = 'heroes-ency-entry';
+    row.innerHTML = '<button type="button" class="hx-entry-btn" id="btn-heroes-ency" title="Hrdinové – galerie, příběhy a jak se za ně hraje"><img src="assets/menu/heroes_icon.webp" alt="Hodní, zlí a dacani"><span><b>Hrdinové</b><small>Galerie, příběhy a jak se za ně hraje</small></span></button>';
+    ps.parentNode.insertBefore(row, ps.nextSibling);
+    row.querySelector('button').onclick = openEnc;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButton); else addButton();
+  window.GS_HERODEX = { open: openEnc, close: closeEnc, galleryOf, sortedHeroes };
+})();
+
 })();
