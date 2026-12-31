@@ -1514,3 +1514,8 @@ body.cloud-mode #paths line { stroke: rgba(255, 248, 225, .85); stroke-dasharray
  .hx-title{font-size:18px}
  .hx-lb-btn{width:44px;height:44px;font-size:32px}
 }
+/* v87 Půlroh */
+.btn-pulroh.bull-on { box-shadow: 0 0 0 2px #4aa3ff inset; }
+.pc-ev.pul-badge.bull { background: #2d3d55; color: #dbe9ff; }
+.pul-mode-act { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.pul-mode-act .pul-mode { min-width: 150px; font-size: 1.05em; line-height: 1.3; }

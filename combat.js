@@ -222,6 +222,7 @@
     has(c, 'lowhp').forEach(f => { if (h.hp < f.below && !m.lowhp[c.id]) { m.lowhp[c.id] = 1; m.att += f.v; att += f.v; L.push(`🩸 Pod ${f.below} životy: +${f.v} útok do konce boje.`); } });
     const vb = fx1(c, 'vsboss'); if (vb) { att += vb.v; extraNote.push(`proti bossovi +${vb.v}`); }
     const apl = fx1(c, 'atk_plus'); if (apl) { att += apl.v; extraNote.push(`${c.name} +${apl.v} k Boji`); } // v37 Zyrasha: Ocasový protiútok
+    const bch = fx1(c, 'bull_charge'); if (bch && h.pulBull) { att += bch.v; extraNote.push(`${c.name} +${bch.v} (býk)`); } // v87 Půlroh: Rohový nápor ve formě býka
     const ha = fx1(c, 'hand_atk'); if (ha) { const hn = typeof F.handCount === 'number' ? F.handCount : (F.cards.length - F.r); if (hn >= (ha.min || 3)) { att += (ha.v || 2); extraNote.push(`${c.name} +${ha.v || 2} (${hn} karty v ruce)`); L.push(`⚖️ ${c.name}: máš na ruce ${hn} karty (≥${ha.min || 3}) → +${ha.v || 2} k Boji.`); } } // v77 Erazmino: Rozsudek Rozumu
     const buf = has(c, 'buffer').reduce((a, f) => a + f.v, 0); if (buf) { m.buffer += buf; L.push(`🛡️ Pohltíš prvních ${buf} zranění v tomto boji.`); }
     const gg = fx1(c, 'gain_gold'); if (gg && gg.v) { F.delta.gold += gg.v; L.push(`🪙 ${c.name}: +${gg.v} zlaťák.`); }
@@ -406,6 +407,7 @@
       const c = x.card, yc = y.card;
       let att = x.atk + c.att + (fx1(c, 'atk_plus') ? fx1(c, 'atk_plus').v : 0) + (fx1(c, 'buff') ? fx1(c, 'buff').att : 0) + (fx1(c, 'rest') ? fx1(c, 'rest').att : 0) + (fx1(c, 'opener') ? fx1(c, 'opener').v : 0);
       has(c, 'lowhp').forEach(f => { if (x.hp < f.below) att += f.v; });
+      const bcx = fx1(c, 'bull_charge'); if (bcx && x.pulBull) att += bcx.v; // v87 Půlroh: Rohový nápor ve formě býka
       const wk = fx1(yc, 'weaken'); if (wk) att -= wk.v; // toxický oblak soupeře
       const ym = fx1(yc, 'immune'); if (ym) att -= ym.v; // v15 Imunita poškození soupeře: útok −3
       const yas = fx1(yc, 'astral'); if (yas) att -= yas.v; // v85 Thani: Astrální ochrana – útok na ni −2
