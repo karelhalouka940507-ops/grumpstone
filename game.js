@@ -324,7 +324,7 @@ const HEROES = [
   { id: 'thani', sex: 'f', female: true, name: 'Thani – Paní zapomenutých run', cls: 'Kouzelník (runová čarodějka)', ic: '💎', al: 'NE', alName: 'Neutrálně zlá', desc: 'Kouzelník (runová čarodějka). Elfí čarodějka, která se odvrátila od světla a probouzí prastaré runové kameny. Útočí Inteligencí. Speciální schopnost – 💎 Magický kámen: 1× za 2 kola vtiskne runový kámen protihráči na stejné lokaci a může pak používat jeho hlavní schopnost jako svou (s vlastním odpočítáváním); nestojí akci lokace. Kámen zůstává na cíli, dokud ho Thani nepřemístí jinam.',
     motto: '„Pro Thani neexistuje zakázaná magie. Existují pouze kouzla, na která ostatní nemají odvahu.“',
     lore: '<b>Thani – Paní zapomenutých run</b>|Thani se narodila mezi vznešenými elfy, v království, kde byla magie považována za dar, který má sloužit životu a chránit svět. Už od mládí však cítila, že ji obyčejná magie omezuje. Zatímco ostatní studovali světlo, přírodu a léčivá zaklínadla, Thani hledala odpovědi v zakázaných svitcích a zapomenutých textech.|Její posedlost ji nakonec přivedla k černé magii. Nejdříve ji studovala ze zvědavosti, později z fascinace a nakonec se do ní zamilovala.|Objevila však něco, co před ní ostatní čarodějové přehlíželi. Černá magie nemusí být čerpána pouze z vlastního života, obětin nebo smluv s démony. Její skutečná síla se ukrývá ve starodávných runových kamenech, které vznikly dávno před elfími královstvími.|Thani se naučila tyto kameny probouzet, vysávat z nich jejich dávnou energii a přetvářet ji ve vlastní kouzla. Každý kámen v sobě ukrýval jinou moc. Některé jí dovolovaly ovládat mysl, jiné přivolávat ničivou energii nebo narušovat samotnou podstatu života.|Její výzkum však brzy překročil všechny hranice. Začala shromažďovat runové kameny, krást je z dávných chrámů a ničit místa, která je po staletí střežila. Když se ji elfí rada pokusila zastavit, Thani odmítla předstoupit před soud. Místo toho použila vlastní runovou magii proti těm, kteří ji kdysi učili.|Od té doby ji její vlastní národ považuje za zrádkyni a její jméno se vyslovuje jen šeptem.|Thani se však nepovažuje za zlou. Věří, že ostatní jsou příliš slabí, než aby pochopili skutečný potenciál magie. Nechce sloužit temnotě. Chce, aby temnota sloužila jí.|A tak putuje světem, hledá další runové kameny a postupně skládá dohromady prastarou moc, která by jí podle legend měla umožnit přepsat samotné zákony magie.|Pro Thani totiž neexistuje zakázaná magie. Existují pouze kouzla, na která ostatní nemají odvahu.'.split('|') },
-  { id: 'pulroh', sex: 'm', name: 'Půlroh', cls: 'Tank/kouzelník (skalní pratvor)', ic: '🐂', al: 'TN', alName: 'Pravý neutrál', desc: 'Tank/kouzelník. Skalní pratvor, ochránce hor. Může trénovat Obranu i Inteligenci; před každým soubojem si vybere, zda bojuje jako tank (útočí Obranou), nebo jako kouzelník (útočí Inteligencí) – hodnoty se nesčítají. 🐂 Proměna v býka (zdarma): Obrana +1 a +1 pochod; zpět do své podoby se změní až na jiné lokaci. Ve městě v podobě býka hází kostkou s nevýhodou (2 hody, platí horší): 5–6 nic, 1–4 −5 ❤️ (nejméně 1). Mounta si nekoupí; od levelu 3 a se 2 GB má v podobě býka rychlejší formu: 4 pochody, akce lokací pořád nejvýš 2.',
+  { id: 'pulroh', sex: 'm', name: 'Půlroh', cls: 'Tank/kouzelník (skalní pratvor)', ic: '🐂', al: 'TN', alName: 'Pravý neutrál', desc: 'Tank/kouzelník. Skalní pratvor, ochránce hor. Může trénovat Obranu i Inteligenci; před každým soubojem si vybere, zda bojuje jako tank (útočí Obranou), nebo jako kouzelník (útočí Inteligencí) – hodnoty se nesčítají. 🐂 Proměna v býka (zdarma): Obrana +1, 2 pochody; zpět do své podoby se změní až na jiné lokaci. Ve městě v podobě býka hází kostkou s nevýhodou (2 hody, platí horší): 5–6 nic, 1–4 −5 ❤️ (nejméně 1). Mounta si nekoupí; od levelu 3 a se 2 GB má v podobě býka rychlejší formu: 3 pochody, akce lokací pořád nejvýš 2.',
     motto: '„Protože bohové mají příliš mnoho porad. Já mám hory.“',
     lore: 'Skalní pratvor není ochráncem lidí ani jejich nepřítelem. Je ochráncem hor, divokých zvířat a prastarých přírodních sil.|Někdy pomůže hrdinům, jindy se stane jejich největší překážkou. Dokonce se může postavit na stranu banditů, pokud zjistí, že se snaží zabránit těžbě v posvátné hoře.|Jeho neutralita není nerozhodnost. Je to přesvědčení, že příroda nepotřebuje lidské dobro ani lidské zlo.|Rád žere minerální kameny a je schopný vypít sud piva ,to mu zachutnala ,když se naučil řeč a vycházet nějak s inteligentními humanoidy.|Malá zajímavost|Nechává si říkat polobůh, ale když se ho někdo zeptá, proč není plnohodnotným bohem, odpovídá:|„Protože bohové mají příliš mnoho porad. Já mám hory.“'.split('|') },
 ];
@@ -2695,18 +2695,13 @@ const HERO_FRAME_SLOTS = [
   { l: 17.5, t: 62.83, w: 28.2, h: 12.05 }, { l: 53.2, t: 62.83, w: 28.2, h: 12.05 },
   { l: 17.5, t: 78.55, w: 28.2, h: 12.05 }, { l: 53.2, t: 78.55, w: 28.2, h: 12.05 }
 ];
-// v87: když má strana víc než 10 hrdinů, rozloží se do mřížky 3 × 4 přes celý rám (okna rámu jsou jen dekorace)
+// v88: po 10 hrdinech na stranu rámu
 function heroFrameSlot(side, idx) {
-  const n = HEROES.filter(h => h.side === side).length;
-  if (n <= HERO_FRAME_SLOTS.length) return HERO_FRAME_SLOTS[idx];
-  const cols = 3, rows = Math.ceil(n / cols), L = 15.5, R = 84.5, T = 15.5, B = 91.5, gx = 2.2, gy = 1.6;
-  const w = (R - L - gx * (cols - 1)) / cols, h = (B - T - gy * (rows - 1)) / rows;
-  const r = Math.floor(idx / cols), c = idx % cols, inRow = Math.min(cols, n - r * cols);
-  const off = (cols - inRow) * (w + gx) / 2;
-  return { l: L + off + c * (w + gx), t: T + r * (h + gy), w, h };
+  return HERO_FRAME_SLOTS[idx % HERO_FRAME_SLOTS.length];
 }
 let setupAlign = 'good', setupAlignManual = false;
-function setSetupAlign(side) { if (!['good', 'neutral', 'evil'].includes(side)) return; setupAlign = side; setupAlignManual = true; renderSetup(); }
+let heroPages = { good: 0, neutral: 0, evil: 0 };
+function setSetupAlign(side) { if (!['good', 'neutral', 'evil'].includes(side)) return; setupAlign = side; setupAlignManual = true; heroPages[side] = 0; renderSetup(); }
 function renderSetup() {
   { const gt = $('game-type'); if (gt) { gt.innerHTML = ''; Object.entries(GMODES).forEach(([k, m]) => { const b = el('button', 'gtile' + ((setup.gmode || 'classic') === k ? ' on' : ''), `<img src="${m.img}" alt=""><span><b>${m.n}</b><small>${m.d}</small></span>`); b.dataset.gmode = k; b.disabled = isGuest(); b.onclick = () => setGType(k); gt.appendChild(b); }); }
     const mr = $('mode-rules-btns'); if (mr && !mr.childElementCount) {
@@ -2774,7 +2769,7 @@ function renderSetup() {
     const h = heroById(pl.hero), col = COLORS.find(c => c.id === pl.color).c;
     const noLbl = (pl.ai && fzSideLock() === 'none') ? 'hrdina po hlasování' : 'Nevybráno';
     const t = el('button', 'ptab' + (i === setupTab ? ' on' : '') + (pl.ai ? ' ai' : '') + (h ? '' : ' nohero'), `<img src="${setupImg(pl)}" alt="" style="border-color:${col}"><span><b>${pl.ai ? '🤖 ' : ''}${pl.name || 'Hráč ' + (i + 1)}</b><small>${h ? h.name : noLbl}</small></span>`);
-    t.dataset.tab = i; t.onclick = () => { if (!netCanEditSeat(i)) { toast(`${pl.name} si hrdinu vybírá sám na svém zařízení.`); return; } setupTab = i; setupAlignManual = false; renderSetup(); }; tabs.appendChild(t);
+    t.dataset.tab = i; t.onclick = () => { if (!netCanEditSeat(i)) { toast(`${pl.name} si hrdinu vybírá sám na svém zařízení.`); return; } setupTab = i; setupAlignManual = false; heroPages = { good: 0, neutral: 0, evil: 0 }; renderSetup(); }; tabs.appendChild(t);
   });
   box.appendChild(tabs);
   const pl = setup.players[setupTab], i = setupTab;
@@ -2823,11 +2818,16 @@ function renderSetup() {
   const frameWrap = el('div', 'hero-frame-wrap');
   const frameBg = el('img', 'hero-frame-bg'); frameBg.src = MENU_IMG.frame; frameBg.alt = 'Grumpstone – výběr hrdinů';
   frameWrap.appendChild(frameBg);
+  const heroPagers = [];
   SIDE_ORDER.forEach(side => {
     const hs = el('div', 'heroes hero-frame-grid' + (setupAlign === side ? ' active' : ' hidden'));
     hs.dataset.side = side;
-    HEROES.filter(h => h.side === side).forEach((h, idx) => {
-      const slot = heroFrameSlot(side, idx); if (!slot) return; // v87: 11 neutrálních hrdinů → hustší mřížka
+    const sideHeroes = HEROES.filter(h => h.side === side);
+    const perPage = HERO_FRAME_SLOTS.length, pages = Math.max(1, Math.ceil(sideHeroes.length / perPage));
+    const page = Math.max(0, Math.min(heroPages[side] || 0, pages - 1));
+    heroPages[side] = page; hs.dataset.page = String(page + 1);
+    sideHeroes.slice(page * perPage, (page + 1) * perPage).forEach((h, idx) => {
+      const slot = heroFrameSlot(side, idx); if (!slot) return;
       const owner = setup.players.findIndex((o, j) => j !== i && o.hero === h.id);
       const off = !!lkNow && h.side !== lkNow;
       const ownHtml = owner >= 0 ? ('<em>' + (setup.players[owner].name || ('Hráč ' + (owner + 1))) + '</em>') : '';
@@ -2842,9 +2842,65 @@ function renderSetup() {
       b.onclick = () => { pl.hero = h.id; if (setup.gmode === 'cloud') pl.team = null; setupAlign = h.side; setupAlignManual = true; renderSetup(); netSeatChanged(i); if (setup.gmode === 'cloud' && !pl.ai && h.side === 'neutral') clTeamAsk(i); };
       hs.appendChild(b);
     });
+    if (pages > 1) { // v88: volná místa pro další hrdiny, zachovají plný rám
+      const shown = Math.min(perPage, sideHeroes.length - page * perPage);
+      for (let idx = shown; idx < perPage; idx++) {
+        const slot = heroFrameSlot(side, idx);
+        const empty = el('div', 'hero-empty-slot', '<span>Prázdné místo</span>');
+        empty.style.left = slot.l + '%'; empty.style.top = slot.t + '%'; empty.style.width = slot.w + '%'; empty.style.height = slot.h + '%';
+        empty.setAttribute('aria-label', 'Prázdné místo pro budoucího hrdinu');
+        hs.appendChild(empty);
+      }
+    }
     frameWrap.appendChild(hs);
+    if (pages > 1) {
+      const pager = el('div', 'hero-pager' + (setupAlign === side ? '' : ' hidden'));
+      pager.dataset.side = side; pager.setAttribute('role', 'group');
+      pager.setAttribute('aria-label', alignLabels[side] + ' – strany výběru hrdinů');
+      for (let n = 0; n < pages; n++) {
+        const pb = el('button', 'btn btn-sm ' + (n === page ? 'btn-gold on' : 'btn-dark'), 'Strana ' + (n + 1));
+        pb.type = 'button'; pb.dataset.heroPage = String(n + 1);
+        pb.setAttribute('aria-pressed', n === page ? 'true' : 'false');
+        pb.onclick = () => {
+          heroPages[side] = n; setupAlign = side; setupAlignManual = true; renderSetup();
+          const next = document.querySelector('.hero-pager[data-side="' + side + '"] [data-hero-page="' + (n + 1) + '"]');
+          if (next) next.focus({ preventScroll: true });
+          const fw = document.querySelector('.hero-frame-wrap');
+          if (fw && fw.getBoundingClientRect().top < 0) fw.scrollIntoView({ behavior: 'instant', block: 'start' });
+        };
+        pager.appendChild(pb);
+      }
+      heroPagers.push(pager);
+    }
   });
   d.appendChild(frameWrap);
+  heroPagers.forEach(pg => d.appendChild(pg));
+  if (HEROES.filter(h => h.side === setupAlign).length > HERO_FRAME_SLOTS.length) {
+    // v88: při najetí na hrdinu nemění výška popisu polohu stránkovaného rámu
+    const sizeDetail = () => {
+      if (!detail.isConnected) return;
+      const saved = [...detail.childNodes];
+      detail.style.minHeight = '';
+      let max = 0;
+      [null, ...HEROES.filter(h => h.side === setupAlign)].forEach(h => {
+        showDetail(h); max = Math.max(max, detail.getBoundingClientRect().height);
+      });
+      detail.replaceChildren(...saved);
+      if (max > 0) detail.style.minHeight = Math.ceil(max) + 2 + 'px';
+      detail.dataset.width = String(Math.round(detail.getBoundingClientRect().width));
+    };
+    queueMicrotask(() => {
+      sizeDetail();
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => {
+          if (!detail.isConnected) { ro.disconnect(); return; }
+          const w = String(Math.round(detail.getBoundingClientRect().width));
+          if (w !== '0' && w !== detail.dataset.width) sizeDetail();
+        });
+        ro.observe(detail);
+      }
+    });
+  }
   showDetail(heroById(pl.hero));
   if (setup.gmode === 'cloud') d.appendChild(clTeamSetupBox(pl, i)); // v57 týmy
   box.appendChild(d);
@@ -9069,11 +9125,10 @@ function thaniMapMarks(pw) {
 function runeBorrowWrap(kind, fn) { return function (...a) { const p = cur(); if (isThani(p) && runeTargetOf(p) && runeAbilitiesOf(runeTargetOf(p).hero).includes(kind)) return runeAsRun(p, kind, () => fn.apply(this, a)); return fn.apply(this, a); }; }
 thaniPlaceStone = netWrap('thaniPlaceStone', thaniPlaceStone); // v85 online
 // ================= v87 Půlroh – skalní pratvor, tank/kouzelník, mění se v býka =================
-function pulBullSteps(p) { // býk: +1 pochod (jako mount); rychlejší forma: 4 pochody (v Klasice), jinde základ +2
+function pulBullSteps(p) { // v88 býk: bez bonusu (2 pochody); rychlejší forma: +1 pochod (3 v Klasice, jinde základ +1)
   if (!pulBull(p)) return 0;
   if (S && S.noMount && S.players && p === cur()) return 0; // zdržení ruší krok navíc stejně jako u mounta
-  const base = baseSteps();
-  return pulFast(p) ? Math.max(4, base + 2) - base : 1;
+  return pulFast(p) ? 1 : 0;
 }
 function pulCityRoll(p) { // město + býk: d6, 5–6 nic, 1–4 −5 ❤️ (nejméně 1)
   if (!pulBull(p) || !pulCity(p.loc) || p.bullCity === p.loc) return null;
@@ -9099,7 +9154,7 @@ function pulToggle() {
   const p = cur(); const why = pulWhy(p); if (why) { toast(why); return false; }
   let m;
   if (!p.bull) { p.bull = true; p.bullFrom = p.loc; p.bullCity = null;
-    m = `🐂 ${p.name} (Půlroh) se proměnil v býka v lokaci ${BY_ID[p.loc].name}: Obrana +1, +1 pochod${pulFast(p) ? ' – rychlejší forma: ' + Math.max(4, baseSteps() + 2) + ' pochody' : ''}. Zpět se změní až na další lokaci.`;
+    m = `🐂 ${p.name} (Půlroh) se proměnil v býka v lokaci ${BY_ID[p.loc].name}: Obrana +1, ${stepsOf(p)} pochody${pulFast(p) ? ' – rychlejší forma' : ''}. Zpět se změní až na další lokaci.`;
   } else { p.bull = false; p.bullFrom = null; p.bullCity = null; m = `🧔 ${p.name} (Půlroh) se v lokaci ${BY_ID[p.loc].name} změnil zpět do své podoby.`; }
   addLog(m, true);
   const cr = pulCityRoll(p);
@@ -9117,14 +9172,14 @@ function pulRenderButton(p) {
   if (!mine) return;
   const why = pulWhy(p);
   b.innerHTML = p.bull ? '🧔 Lidská podoba' : '🐂 Proměna v býka';
-  b.disabled = !!why; b.title = why || (p.bull ? 'Změnit se zpět do své podoby (až na jiné lokaci, než kde ses proměnil)' : 'Proměna v býka: Obrana +1, +1 pochod. Ve městech tě ale chytají jako býka.');
+  b.disabled = !!why; b.title = why || (p.bull ? 'Změnit se zpět do své podoby (až na jiné lokaci, než kde ses proměnil)' : `Proměna v býka: Obrana +1, ${baseSteps()} pochody, od levelu 3 a se 2 GB ${baseSteps() + 1} pochody. Ve městech tě ale chytají jako býka.`);
   b.classList.toggle('bull-on', !!p.bull);
 }
 function pulBadge(p) {
   if (!isPulroh(p)) return '';
   if (!p.bull) return ' · <span class="pc-ev pul-badge" title="Půlroh je ve své podobě. Může se proměnit v býka.">🧔 Svá podoba</span>';
   const st = stepsOf(p);
-  return ` · <span class="pc-ev pul-badge bull" title="Býk: Obrana +1, pochod navíc${pulFast(p) ? ', rychlejší forma (level 3 + 2 GB)' : ''}. Ve městě hází na chycení.">🐂 Býk${pulFast(p) ? ' ⚡' : ''} (Obrana +1, ${st} pochody)</span>`;
+  return ` · <span class="pc-ev pul-badge bull" title="Býk: Obrana +1, ${st} pochody${pulFast(p) ? ', rychlejší forma (level 3 + 2 GB)' : ''}. Ve městě hází na chycení.">🐂 Býk${pulFast(p) ? ' ⚡' : ''} (Obrana +1, ${st} pochody)</span>`;
 }
 // ---- volba způsobu boje: tank (Obrana) nebo kouzelník (Inteligence) ----
 function pulBestMode(p, b) {
@@ -9268,7 +9323,7 @@ Object.assign(window.GS, { POD_HEROES, POD_CD, isPod, podReady, podWhy, podSpots
     grupta: 'Assassin – trénuj Boj. Přepadením trestej soupeře na stejné lokaci a před bojem hoď nožem. Na černém trhu ale prodáváš dráž.',
     erazmino: 'Diplomat – trénuj Charismu. Žalobou (1× za kolo) trestej hráče se zápornou karmou na stejné lokaci.',
     thani: 'Kouzelník – trénuj Inteligenci, kterou útočíš. Magickým kamenem (1× za 2 kola) si půjč hlavní schopnost protihráče na stejné lokaci. Můžeš svazovat magické bytosti.',
-    pulroh: 'Tank/kouzelník – trénuj Obranu i Inteligenci. Před každým soubojem si vyber, zda bojuješ jako tank (útok Obranou), nebo jako kouzelník (útok Inteligencí); hodnoty se nesčítají. Proměna v býka (zdarma): Obrana +1 a +1 pochod, zpět se změníš až na jiné lokaci. Ve městě jako býk házíš s nevýhodou: 5–6 nic, 1–4 −5 ❤️. Mounta si nekoupíš; od levelu 3 a se 2 GB má býk 4 pochody (akce lokací pořád nejvýš 2). Můžeš svazovat magické bytosti.'
+    pulroh: 'Tank/kouzelník – trénuj Obranu i Inteligenci. Před každým soubojem si vyber, zda bojuješ jako tank (útok Obranou), nebo jako kouzelník (útok Inteligencí); hodnoty se nesčítají. Proměna v býka (zdarma): Obrana +1, 2 pochody, zpět se změníš až na jiné lokaci. Ve městě jako býk házíš s nevýhodou: 5–6 nic, 1–4 −5 ❤️. Mounta si nekoupíš; od levelu 3 a se 2 GB má býk 3 pochody (akce lokací pořád nejvýš 2). Můžeš svazovat magické bytosti.'
   };
   const FX = {
     win_dmg: f => `při zásahu +${f.v} zranění${f.min > 1 ? ` (při rozdílu aspoň ${f.min})` : ''}`,
