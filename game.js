@@ -5,8 +5,7 @@
 const PULROH = 'pulroh';
 const isPulroh = p => !!p && p.hero === PULROH;
 const pulBull = p => isPulroh(p) && !!p.bull;
-const pulFast = p => pulBull(p) && (p.level || 1) >= 3 && (p.gp || 0) >= 2; // rychlejší býk: level 3 + 2 GB (stejné podmínky jako koupě mounta)
-const pulCity = loc => !!(loc && BY_ID[loc] && BY_ID[loc].type === 'city');
+const pulUnlocked = p => !!p && (p.level || 1) >= 3; // v89: proměna v býka od levelu 3
 const pulImg = p => pulBull(p) ? ASSETS.hero_pulroh_bull_tok : ASSETS[heroById(p.hero).img];
 const pulTankAtk = p => stat(p, 'obr');
 const pulMageAtk = p => stat(p, 'int');
@@ -97,7 +96,7 @@ const mountOf = p => p ? (MOUNTS[p.mount] ? p.mount : p.horse ? 'horse' : null) 
 const NATURAL_MOUNT = { finn: 'Bruine (medvěd)', mordraga: 'kentaurí kopyta' };
 const isNatural = p => !!(p && NATURAL_MOUNT[p.hero]);
 const hasMount = p => !!mountOf(p) || isNatural(p);
-const mountName = p => mountOf(p) ? MOUNTS[mountOf(p)].n : isNatural(p) ? NATURAL_MOUNT[p.hero] : '';
+const mountName = p => mountOf(p) ? MOUNTS[mountOf(p)].n : isNatural(p) ? NATURAL_MOUNT[p.hero] : pulBull(p) ? 'býk' : '';
 // v11: lodě. Moře mimo pevninu jen lodí (1 🪙 za kolo, platí celé kolo) nebo nouzově stopem (bez peněz, 1 mořská lokace, zdržení).
 const SHIPS = {
   elfingar: { n: 'Elfingar', img: 'assets/ships/elfingar.webp', tok: 'assets/ships/elfingar_t.webp', sides: ['good', 'neutral'], x: 1120, y: 560, d: 'Elfí plachetnice. Vozí dobré a neutrální hrdiny.' },
@@ -324,7 +323,7 @@ const HEROES = [
   { id: 'thani', sex: 'f', female: true, name: 'Thani – Paní zapomenutých run', cls: 'Kouzelník (runová čarodějka)', ic: '💎', al: 'NE', alName: 'Neutrálně zlá', desc: 'Kouzelník (runová čarodějka). Elfí čarodějka, která se odvrátila od světla a probouzí prastaré runové kameny. Útočí Inteligencí. Speciální schopnost – 💎 Magický kámen: 1× za 2 kola vtiskne runový kámen protihráči na stejné lokaci a může pak používat jeho hlavní schopnost jako svou (s vlastním odpočítáváním); nestojí akci lokace. Kámen zůstává na cíli, dokud ho Thani nepřemístí jinam.',
     motto: '„Pro Thani neexistuje zakázaná magie. Existují pouze kouzla, na která ostatní nemají odvahu.“',
     lore: '<b>Thani – Paní zapomenutých run</b>|Thani se narodila mezi vznešenými elfy, v království, kde byla magie považována za dar, který má sloužit životu a chránit svět. Už od mládí však cítila, že ji obyčejná magie omezuje. Zatímco ostatní studovali světlo, přírodu a léčivá zaklínadla, Thani hledala odpovědi v zakázaných svitcích a zapomenutých textech.|Její posedlost ji nakonec přivedla k černé magii. Nejdříve ji studovala ze zvědavosti, později z fascinace a nakonec se do ní zamilovala.|Objevila však něco, co před ní ostatní čarodějové přehlíželi. Černá magie nemusí být čerpána pouze z vlastního života, obětin nebo smluv s démony. Její skutečná síla se ukrývá ve starodávných runových kamenech, které vznikly dávno před elfími královstvími.|Thani se naučila tyto kameny probouzet, vysávat z nich jejich dávnou energii a přetvářet ji ve vlastní kouzla. Každý kámen v sobě ukrýval jinou moc. Některé jí dovolovaly ovládat mysl, jiné přivolávat ničivou energii nebo narušovat samotnou podstatu života.|Její výzkum však brzy překročil všechny hranice. Začala shromažďovat runové kameny, krást je z dávných chrámů a ničit místa, která je po staletí střežila. Když se ji elfí rada pokusila zastavit, Thani odmítla předstoupit před soud. Místo toho použila vlastní runovou magii proti těm, kteří ji kdysi učili.|Od té doby ji její vlastní národ považuje za zrádkyni a její jméno se vyslovuje jen šeptem.|Thani se však nepovažuje za zlou. Věří, že ostatní jsou příliš slabí, než aby pochopili skutečný potenciál magie. Nechce sloužit temnotě. Chce, aby temnota sloužila jí.|A tak putuje světem, hledá další runové kameny a postupně skládá dohromady prastarou moc, která by jí podle legend měla umožnit přepsat samotné zákony magie.|Pro Thani totiž neexistuje zakázaná magie. Existují pouze kouzla, na která ostatní nemají odvahu.'.split('|') },
-  { id: 'pulroh', sex: 'm', name: 'Půlroh', cls: 'Tank/kouzelník (skalní pratvor)', ic: '🐂', al: 'TN', alName: 'Pravý neutrál', desc: 'Tank/kouzelník. Skalní pratvor, ochránce hor. Může trénovat Obranu i Inteligenci; před každým soubojem si vybere, zda bojuje jako tank (útočí Obranou), nebo jako kouzelník (útočí Inteligencí) – hodnoty se nesčítají. 🐂 Proměna v býka (zdarma): Obrana +1, 2 pochody; zpět do své podoby se změní až na jiné lokaci. Ve městě v podobě býka hází kostkou s nevýhodou (2 hody, platí horší): 5–6 nic, 1–4 −5 ❤️ (nejméně 1). Mounta si nekoupí; od levelu 3 a se 2 GB má v podobě býka rychlejší formu: 3 pochody, akce lokací pořád nejvýš 2.',
+  { id: 'pulroh', sex: 'm', name: 'Půlroh', cls: 'Tank/kouzelník (skalní pratvor)', ic: '🐂', al: 'TN', alName: 'Pravý neutrál', desc: 'Tank/kouzelník. Skalní pratvor, ochránce hor. Začíná s Obranou 2. Může trénovat Obranu i Inteligenci; před každým soubojem si vybere, zda bojuje jako tank (útočí Obranou), nebo jako kouzelník (útočí Inteligencí) – hodnoty se nesčítají. 🐂 Proměna v býka (zdarma, až od levelu 3): Obrana +1; pohybuje se jako hrdina s klasickým mountem (v Klasice 3 pochody a 2 akce lokací). Zpět do své podoby se změní až na jiné lokaci. Ve městech se jako býk pohybuje bez postihu. Mounta si nekoupí.',
     motto: '„Protože bohové mají příliš mnoho porad. Já mám hory.“',
     lore: 'Skalní pratvor není ochráncem lidí ani jejich nepřítelem. Je ochráncem hor, divokých zvířat a prastarých přírodních sil.|Někdy pomůže hrdinům, jindy se stane jejich největší překážkou. Dokonce se může postavit na stranu banditů, pokud zjistí, že se snaží zabránit těžbě v posvátné hoře.|Jeho neutralita není nerozhodnost. Je to přesvědčení, že příroda nepotřebuje lidské dobro ani lidské zlo.|Rád žere minerální kameny a je schopný vypít sud piva ,to mu zachutnala ,když se naučil řeč a vycházet nějak s inteligentními humanoidy.|Malá zajímavost|Nechává si říkat polobůh, ale když se ho někdo zeptá, proč není plnohodnotným bohem, odpovídá:|„Protože bohové mají příliš mnoho porad. Já mám hory.“'.split('|') },
 ];
@@ -417,7 +416,7 @@ const HSTAT = {
   zyrasha: [3, 2, 1, 1], // v37 Zyrasha: rychlá bojovnice – Boj 3 (hlavní), Obrana 2 (hbitost), Inteligence 1, Charisma 1 (stejně jako Rhina)
   laurencio: [1, 1, 1, 4], // v34 Laurencio: diplomat bard – Charisma 4 (hlavní, volič Dluhu), ostatní 1
   grupta: [3, 2, 1, 1], // v70 Grupta: goblin assassin – Boj 3 (hlavní), Obrana 2, Inteligence 1, Charisma 1
-  pulroh: [1, 3, 3, 1], // v87 Půlroh: tank/kouzelník – Obrana 3 (tank) a Inteligence 3 (kouzelník), Boj 1, Charisma 1
+  pulroh: [1, 2, 3, 1], // v89 Půlroh: tank/kouzelník – Obrana 2 (tank) a Inteligence 3 (kouzelník), Boj 1, Charisma 1
   thani: [1, 1, 4, 1], // v85 Thani: mág – Inteligence 4 (hlavní), Boj 1, Obrana 1, Charisma 1
   erazmino: [0, 1, 2, 4] // v77 Erazmino Pergamenin: kladný diplomat (právník a filozof) – Charisma 4 (hlavní), Inteligence 2, Obrana 1, Boj 0
 };
@@ -1033,8 +1032,7 @@ function podGo(id) {
   S.canUse = usesLeft() > 0; S.lock = S.canUse ? null : 'cap';
   const joke = ['Houbík se zavrtal do země a vykoukl mezi kapradím.', 'Pod zemí to zašustilo a z mechu vyrostl klobouk muchomůrky.', 'Kořeny si Houbíka předaly jako štafetu.'][rnd(3)];
   addLog(`🕸️ ${p.name} prorostl podhoubím: ${from.name} → ${BY_ID[id].name} (${joke} Pochody i akce mu zůstávají; další Podhoubí v kole ${S.round + POD_CD}.)`);
-  pulLeaveCheck(p); const pulCr = pulCityRoll(p); // v87 Půlroh
-  const vx = [pulCr, visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
   keeperBonus();
   const qd = completeQuests(p);
   renderAll(); save(); openPanel(p.loc);
@@ -1999,8 +1997,7 @@ function catTeleportTo(id) {
   p.catR = S.round; p.loc = id; lastResult = null;
   S.canUse = usesLeft() > 0; S.lock = S.canUse ? null : 'cap';
   addLog('🐈‍⬛ Magický kocour teleportoval mága ' + p.name + ': ' + from.name + ' → ' + BY_ID[id].name + ' (zdarma, bez pochodu).', true);
-  pulLeaveCheck(p); const pulCr = pulCityRoll(p); // v87 Půlroh
-  const vx = [pulCr, visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
   keeperBonus(); const qd = completeQuests(p); renderAll(); save(); openPanel(p.loc);
   lastResult = '<div class="ev-free">🐈‍⬛ <b>Magický kocour – teleport:</b> ' + from.name + ' → <b>' + BY_ID[id].name + '</b> (zdarma, bez pochodu).</div>' + (vx ? '<div class="ev-free">' + vx + '</div>' : '') + (qd || '');
   renderPanel(); if (qd) toast('✅ Úkol splněn!'); maybeEvq();
@@ -2941,7 +2938,7 @@ function startGame() {
   mapMode = null; ensureMap(); // v52: mapa + NPC balíček režimu (klasika / Oblačné město)
   if (!S.gid) S.gid = Date.now().toString(36) + rnd(1000); // v26: id hry – kartu osudu ukáže každý klient jednou za kolo
   sanitizeItems();
-  S.players.forEach(p => { migrateGear(p); p.mount = mountOf(p); p.horse = !!p.mount; if (p.potions > POTION_MAX) p.potions = POTION_MAX; if (!p.bag) p.bag = []; if (!p.status) p.status = []; delete p.items; });
+  S.players.forEach(p => { if (isPulroh(p) && p.bull && !pulUnlocked(p)) { p.bull = false; p.bullFrom = null; } migrateGear(p); p.mount = mountOf(p); p.horse = !!p.mount; if (p.potions > POTION_MAX) p.potions = POTION_MAX; if (!p.bag) p.bag = []; if (!p.status) p.status = []; delete p.items; });
   S.bosses = S.bosses || {}; S.players.forEach(p => { if (!p.usedCards) p.usedCards = []; if (p.xp == null) p.xp = 0; if (!p.quests) p.quests = []; p.train = Object.assign({ boj: 0, obr: 0, int: 0, cha: 0 }, p.train); if (isZyr(p) && !(p.egg && (p.egg.s === 'carry' || (p.egg.s === 'buried' && BY_ID[p.egg.loc])))) p.egg = { s: 'carry', since: S.round }; }); // v37 Zyrasha: starší / poškozené uložení = vajíčko nosí od teď
   if (Array.isArray(S.npcDeck) && S.npcDeck.length) { const seen = new Set([...S.npcDeck, ...(S.npcDiscard || [])]); NPC.forEach(c => { if (!seen.has(c.id)) S.npcDeck.splice(rnd(S.npcDeck.length + 1), 0, c.id); }); } // v38: nové NPC karty se zamíchají i do rozehraných her
   show('screen-game');
@@ -3055,8 +3052,7 @@ function flyTo(id) {
   p.loc = id; lastResult = null;
   S.canUse = usesLeft() > 0; S.lock = S.canUse ? null : 'cap';
   addLog(`🪽 ${p.name} se zdarma teleportoval: ${from.name} → ${BY_ID[id].name} (pochody i akce mu zůstávají; ${flyLabel(p).toLowerCase()}).`);
-  pulLeaveCheck(p); const pulCr = pulCityRoll(p); // v87 Půlroh
-  const vx = [pulCr, visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
   keeperBonus();
   const qd = completeQuests(p);
   renderAll(); save(); openPanel(p.loc);
@@ -3810,7 +3806,7 @@ function keeperBonus() {
 }
 function mountNote() {
   const left = usesLeft(), step = S.steps, max = MAXST();
-  if (!hasMount(cur()) || luckyFor(cur())) return `<div class="mount-note">🍀 Štěstí přeje poraženým: toto kolo máš <b>${max} pochody</b> a smíš vyhodnotit <b>${usesCap()} akce lokací</b> (zbývá ${left}).</div>`;
+  if (!(hasMount(cur()) || pulBull(cur())) || luckyFor(cur())) return `<div class="mount-note">🍀 Štěstí přeje poraženým: toto kolo máš <b>${max} pochody</b> a smíš vyhodnotit <b>${usesCap()} akce lokací</b> (zbývá ${left}).</div>`;
   if (step > baseSteps()) return `<div class="mount-note">🐾 Krok navíc na mountovi (${mountName(cur())}): akci lokace máš ještě k dispozici – <b>vyhodnoť ji tady</b> (${(S.usedN || 0) + 1}/${MOUNT_USES}).</div>`;
   return `<div class="mount-note">🐾 S mountem smíš za kolo vyhodnotit <b>${MOUNT_USES} akce lokací</b> (zbývá ${left}). ` + (step < max ? `Můžeš ji využít tady, nebo <b>pokračovat dál</b> a vyhodnotit ji až na další lokaci (i na konci ${max}. pochodu).` : '') + '</div>';
 }
@@ -3839,8 +3835,7 @@ function moveTo(id) {
   if (!usesLeft()) { S.canUse = false; S.lock = extra ? 'mount' : 'cap'; }
   addLog(`${p.name} ${kind === 'ship' ? `se plaví na lodi ${SHIPS[shipOf(p)].n}` : kind === 'tunnel' ? `🕳️ se prokopal podzemím pod lokací ${BY_ID[tunnelVia({ hero: p.hero, loc: from.id }, id)].name}` : kind === 'swim' ? `🐸🌊 plave přes vodu${extra ? ` (krok navíc s mountem – ${mountName(p)} plave s ním)` : ''}` : extra ? `jede na mountovi (${mountName(p)})` : 'pochoduje'}: ${from.name} → ${BY_ID[id].name} (pochod ${S.steps}/${MAXST()})${extra ? (S.canUse ? ' – krok navíc s mountem, akci lokace tu ještě může využít (2 za kolo)' : ' – krok navíc s mountem, obě akce lokací už využil') : ''}.`);
   }
-  pulLeaveCheck(p); const pulCr = pulCityRoll(p); // v87 Půlroh
-  const vx = [pulCr, visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), fzCold(p), mrakVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), fzCold(p), mrakVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
   keeperBonus();
   const sb = sunBurn(p);
   const qd = completeQuests(p);
@@ -9125,26 +9120,16 @@ function thaniMapMarks(pw) {
 function runeBorrowWrap(kind, fn) { return function (...a) { const p = cur(); if (isThani(p) && runeTargetOf(p) && runeAbilitiesOf(runeTargetOf(p).hero).includes(kind)) return runeAsRun(p, kind, () => fn.apply(this, a)); return fn.apply(this, a); }; }
 thaniPlaceStone = netWrap('thaniPlaceStone', thaniPlaceStone); // v85 online
 // ================= v87 Půlroh – skalní pratvor, tank/kouzelník, mění se v býka =================
-function pulBullSteps(p) { // v88 býk: bez bonusu (2 pochody); rychlejší forma: +1 pochod (3 v Klasice, jinde základ +1)
-  if (!pulBull(p)) return 0;
+function pulBullSteps(p) { // v89 býk: stejný pohyb jako klasický mount (+1 v Klasice, +2 v Oblačném městě)
+  if (!pulBull(p) || hasMount(p)) return 0;
   if (S && S.noMount && S.players && p === cur()) return 0; // zdržení ruší krok navíc stejně jako u mounta
-  return pulFast(p) ? 1 : 0;
+  return isCloud() ? 2 : 1;
 }
-function pulCityRoll(p) { // město + býk: d6, 5–6 nic, 1–4 −5 ❤️ (nejméně 1)
-  if (!pulBull(p) || !pulCity(p.loc) || p.bullCity === p.loc) return null;
-  p.bullCity = p.loc;
-  let v = nextRoll(); const rolls = [v];
-  { const v2 = nextRoll(); rolls.push(v2); v = Math.min(v, v2); } // nevýhoda: ve městě hází býk na nezdar – 2 hody, platí horší
-  let m;
-  if (v >= 5) m = `🐂🏙️ ${p.name} je ve městě ${BY_ID[p.loc].name} v podobě býka – hod ${rolls.join(' / ')}${rolls.length > 1 ? ' (nevýhoda, platí horší)' : ''}: nikdo si ho nevšiml.`;
-  else { const b = p.hp; p.hp = Math.max(1, p.hp - 5); m = `🐂🏙️ ${p.name} je ve městě ${BY_ID[p.loc].name} v podobě býka – hod ${rolls.join(' / ')}${rolls.length > 1 ? ' (nevýhoda, platí horší)' : ''}: měšťané ho chytají jako býka! −${b - p.hp} ❤️ (${b} → ${p.hp}).`; }
-  addLog(m, true); return m;
-}
-function pulLeaveCheck(p) { if (isPulroh(p) && p.bullCity && p.bullCity !== p.loc) p.bullCity = null; }
 function pulWhy(p) { // důvod, proč se teď nemůže proměnit, nebo null
   if (!isPulroh(p)) return 'Jen Půlroh se mění v býka.';
   if (!S || S.over) return 'Hra skončila.';
   if (p !== cur()) return 'Proměnit se můžeš jen ve svém tahu.';
+  if (!p.bull && !pulUnlocked(p)) return 'V býka se můžeš proměnit až od levelu 3.';
   if (S.combat) return 'Nejdřív dokonči souboj.';
   if (S.pending) return 'Nejdřív dokonči hod kostkou.';
   if (p.bull && p.bullFrom === p.loc) return `Zpět do lidské podoby se můžeš změnit až na další lokaci (proměnil ses v býka v lokaci ${BY_ID[p.bullFrom] ? BY_ID[p.bullFrom].name : p.bullFrom}).`;
@@ -9153,13 +9138,12 @@ function pulWhy(p) { // důvod, proč se teď nemůže proměnit, nebo null
 function pulToggle() {
   const p = cur(); const why = pulWhy(p); if (why) { toast(why); return false; }
   let m;
-  if (!p.bull) { p.bull = true; p.bullFrom = p.loc; p.bullCity = null;
-    m = `🐂 ${p.name} (Půlroh) se proměnil v býka v lokaci ${BY_ID[p.loc].name}: Obrana +1, ${stepsOf(p)} pochody${pulFast(p) ? ' – rychlejší forma' : ''}. Zpět se změní až na další lokaci.`;
-  } else { p.bull = false; p.bullFrom = null; p.bullCity = null; m = `🧔 ${p.name} (Půlroh) se v lokaci ${BY_ID[p.loc].name} změnil zpět do své podoby.`; }
+  if (!p.bull) { p.bull = true; p.bullFrom = p.loc;
+    m = `🐂 ${p.name} (Půlroh) se proměnil v býka v lokaci ${BY_ID[p.loc].name}: Obrana +1, ${stepsOf(p)} pochody. Zpět se změní až na další lokaci.`;
+  } else { p.bull = false; p.bullFrom = null; m = `🧔 ${p.name} (Půlroh) se v lokaci ${BY_ID[p.loc].name} změnil zpět do své podoby.`; }
   addLog(m, true);
-  const cr = pulCityRoll(p);
   renderAll(); save(); if (panelLoc) renderPanel();
-  toast(cr ? m + ' ' + cr : m);
+  toast(m);
   return true;
 }
 pulToggle = netWrap('pulToggle', pulToggle); // v87 online
@@ -9171,15 +9155,15 @@ function pulRenderButton(p) {
   b.classList.toggle('hidden', !mine);
   if (!mine) return;
   const why = pulWhy(p);
-  b.innerHTML = p.bull ? '🧔 Lidská podoba' : '🐂 Proměna v býka';
-  b.disabled = !!why; b.title = why || (p.bull ? 'Změnit se zpět do své podoby (až na jiné lokaci, než kde ses proměnil)' : `Proměna v býka: Obrana +1, ${baseSteps()} pochody, od levelu 3 a se 2 GB ${baseSteps() + 1} pochody. Ve městech tě ale chytají jako býka.`);
+  b.innerHTML = p.bull ? '🧔 Lidská podoba' : pulUnlocked(p) ? '🐂 Proměna v býka' : '🐂 Proměna v býka od levelu 3';
+  b.disabled = !!why; b.title = why || (p.bull ? 'Změnit se zpět do své podoby (až na jiné lokaci, než kde ses proměnil)' : `Proměna v býka (od levelu 3): Obrana +1, pohyb jako s klasickým mountem (${baseSteps() + (isCloud() ? 2 : 1)} pochody).`);
   b.classList.toggle('bull-on', !!p.bull);
 }
 function pulBadge(p) {
   if (!isPulroh(p)) return '';
-  if (!p.bull) return ' · <span class="pc-ev pul-badge" title="Půlroh je ve své podobě. Může se proměnit v býka.">🧔 Svá podoba</span>';
+  if (!p.bull) return ' · <span class="pc-ev pul-badge" title="Půlroh je ve své podobě. Proměna v býka je možná od levelu 3.">🧔 Svá podoba</span>';
   const st = stepsOf(p);
-  return ` · <span class="pc-ev pul-badge bull" title="Býk: Obrana +1, ${st} pochody${pulFast(p) ? ', rychlejší forma (level 3 + 2 GB)' : ''}. Ve městě hází na chycení.">🐂 Býk${pulFast(p) ? ' ⚡' : ''} (Obrana +1, ${st} pochody)</span>`;
+  return ` · <span class="pc-ev pul-badge bull" title="Býk: Obrana +1, ${st} pochody, pohyb jako s klasickým mountem.">🐂 Býk (Obrana +1, ${st} pochody)</span>`;
 }
 // ---- volba způsobu boje: tank (Obrana) nebo kouzelník (Inteligence) ----
 function pulBestMode(p, b) {
@@ -9250,14 +9234,13 @@ function pulAfterCard(p, c, opp, oppKind) { // mapové efekty karet Půlroha
   }
   return out;
 }
-function aiPulroh(p) { // AI: býk mimo města, když má kam jít; ve městě radši svou podobu; zpět jen když je slabý nebo ve městě
+function aiPulroh(p) { // AI: od levelu 3 býk kdekoli (i ve městě); zpět jen když je slabý
   if (!isPulroh(p) || S.steps > 0 || pulWhy(p)) return false;
-  const here = BY_ID[p.loc];
   if (!p.bull) {
-    if (pulCity(p.loc)) return false; // ve městě se v býka nemění (chytání)
+    if (!pulUnlocked(p)) return false;
     pulToggle(); aiLog(`${p.name} se proměnil v býka.`); return true;
   }
-  if (pulCity(p.loc) || p.hp <= 4) { pulToggle(); aiLog(`${p.name} se změnil zpět do své podoby.`); return true; }
+  if (p.hp <= 4) { pulToggle(); aiLog(`${p.name} se změnil zpět do své podoby.`); return true; }
   return false;
 }
 
@@ -9323,7 +9306,7 @@ Object.assign(window.GS, { POD_HEROES, POD_CD, isPod, podReady, podWhy, podSpots
     grupta: 'Assassin – trénuj Boj. Přepadením trestej soupeře na stejné lokaci a před bojem hoď nožem. Na černém trhu ale prodáváš dráž.',
     erazmino: 'Diplomat – trénuj Charismu. Žalobou (1× za kolo) trestej hráče se zápornou karmou na stejné lokaci.',
     thani: 'Kouzelník – trénuj Inteligenci, kterou útočíš. Magickým kamenem (1× za 2 kola) si půjč hlavní schopnost protihráče na stejné lokaci. Můžeš svazovat magické bytosti.',
-    pulroh: 'Tank/kouzelník – trénuj Obranu i Inteligenci. Před každým soubojem si vyber, zda bojuješ jako tank (útok Obranou), nebo jako kouzelník (útok Inteligencí); hodnoty se nesčítají. Proměna v býka (zdarma): Obrana +1, 2 pochody, zpět se změníš až na jiné lokaci. Ve městě jako býk házíš s nevýhodou: 5–6 nic, 1–4 −5 ❤️. Mounta si nekoupíš; od levelu 3 a se 2 GB má býk 3 pochody (akce lokací pořád nejvýš 2). Můžeš svazovat magické bytosti.'
+    pulroh: 'Tank/kouzelník – trénuj Obranu i Inteligenci. Před každým soubojem si vyber, zda bojuješ jako tank (útok Obranou), nebo jako kouzelník (útok Inteligencí); hodnoty se nesčítají. Proměna v býka (zdarma, až od levelu 3): Obrana +1; pohybuješ se jako hrdina s klasickým mountem (v Klasice 3 pochody a 2 akce lokací), zpět se změníš až na jiné lokaci. Ve městech se jako býk pohybuješ bez postihu. Mounta si nekoupíš. Můžeš svazovat magické bytosti.'
   };
   const FX = {
     win_dmg: f => `při zásahu +${f.v} zranění${f.min > 1 ? ` (při rozdílu aspoň ${f.min})` : ''}`,
@@ -9531,7 +9514,7 @@ Object.assign(window.GS, { POD_HEROES, POD_CD, isPod, podReady, podWhy, podSpots
     ps.parentNode.insertBefore(row, ps.nextSibling);
     row.querySelector('button').onclick = openEnc;
   }
-  Object.assign(window.GS, { pulToggle: () => pulToggle(), pulWhy, pulCityRoll, isPulroh, pulBull, pulFast, heroFrameSlot }); // v87 pro testy
+  Object.assign(window.GS, { pulToggle: () => pulToggle(), pulWhy, aiPulroh, isPulroh, pulBull, pulUnlocked, heroFrameSlot }); // v87 pro testy
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButton); else addButton();
   window.GS_HERODEX = { open: openEnc, close: closeEnc, galleryOf, sortedHeroes };
 })();
