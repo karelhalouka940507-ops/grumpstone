@@ -183,6 +183,51 @@
     b47: { pre: (F, C) => { if (C.R === 3) { C.bAtk += 2; C.notes.push('Řev davu +2'); } } },
     b48: { post: (F, C, L) => { if (C.ad <= 2) { L.push(`🍄 Jedovaté výpary (osud ${C.ad}):`); addSt(F, 'disease', L); } } },
     b49: { pre: (F, C, L) => { if (C.R === 2) { C.attacks = [{ v: null }, { v: 4, die: 'x', label: 'Štíří ocas' }]; L.push('🦂 Štíří ocas: Škorpiena útočí i žihadlem!'); } } },
+    // v90 Trollí hvězdář Čmuchoslav (Boj + Magie, stupeň III)
+    b50: { pre: (F, C, L) => {
+        if (C.R === 2) { C.attacks = [{ v: null }, { v: 3, die: 'x', label: 'Černé drápy' }]; L.push('🐾 Černé drápy: Čmuchoslav švihá i druhou tlapou!'); }
+        if (C.R === 3) { C.bDef += 1; C.notes.push('Hvězdná brož +1 obrana'); } },
+      post: (F, C, L) => { if (C.R === 1 && C.ad <= 2) { L.push('👀 Žlutý pohled (osud ' + C.ad + '):'); addSt(F, 'fear', L); } } },
+    // v90 bossové stupně II
+    b51: { pre: (F, C, L) => { if (C.R === 2) { const o = F.boss.hp; F.boss.hp = Math.min(F.boss.maxHp || o + 2, o + 2); C.bDef += 1; C.notes.push('Mechová náplast +1 obrana'); L.push('🌿 Mechová náplast: Mechouš si vyléčil ' + (F.boss.hp - o) + ' životy.'); } } },
+    b52: { pre: (F, C, L) => { if (C.R === 3) { C.bAtk += 2; C.notes.push('Fialový palcát +2'); L.push('💎 Fialový palcát: Šutroň roztáčí ametystový palcát!'); } } },
+    b53: { pre: (F, C, L) => { if (C.R === 1) { C.bDef += 1; C.notes.push('Kyrys na lesk +1 obrana'); L.push('🛡️ Kyrys na lesk: Cinkál se kryje vyleštěným kyrysem.'); } } },
+    b54: { pre: (F, C, L) => {
+        if (C.R === 2) { C.attacks = [{ v: null }, { v: 3, die: 'x', label: 'Chapadla přes palubu' }]; L.push('🦑 Chapadla přes palubu: Žbluňk útočí dalším chapadlem!'); }
+        if (C.R === 3 && C.ad <= 2) { C.raw.push([2, 'Devátá vlna']); L.push('🌊 Devátá vlna (osud ' + C.ad + '): vlna tě smetla!'); } } },
+    mc_korinus: { pre: (F, C, L) => { if (C.R === 2) { C.bAtk += 2; C.notes.push('Modrá koule +2 útok'); L.push('🔮 Modrá koule: Kořínus vystřelil modrou kouli!'); } } },
+    b55: { pre: (F, C, L) => {
+        if (C.R === 1 && C.ad <= 2) { C.raw.push([1, 'Šíp mezi kapkami']); L.push('🏹 Šíp mezi kapkami: Pršanka trefila cíl!'); }
+        if (C.R === 3) { C.bDef += 1; C.notes.push('Mokré útočiště +1 obrana'); L.push('🌧️ Mokré útočiště: Pršanka se kryje za hradbami.'); } } },
+    b56: { pre: (F, C, L) => {
+        if (C.R === 1) { C.bAtk += 1; C.notes.push('Cval lesem +1 útok'); L.push('🐎 Cval lesem: Květa vyráží s kopím!'); }
+        if (C.R === 2) { C.bDef += 1; C.notes.push('Úskok mezi stromy +1 obrana'); L.push('🌲 Úskok mezi stromy: Květa uskočila.'); } } },
+    b57: { pre: (F, C, L) => {
+        if (C.R === 1) { C.bDef += 1; C.notes.push('Schovat se za most +1 obrana'); L.push('🛡️ Schovat se za most: Pepík se krčí za zábradlím.'); }
+        if (C.R === 2 && C.ad <= 2) { C.bAtk -= 1; C.notes.push('Okousaná rukavice −1 útok'); L.push('🧤 Okousaná rukavice: Pepík se strachy třese.'); } } },
+    b58: { pre: (F, C, L) => {
+        if (C.R === 2 && C.ad <= 2) { C.raw.push([2, 'Horská lavina']); L.push('⛰️ Horská lavina: Balvan strhl kamení!'); } },
+      heroHit: (F, C, d, L) => { if (d > 0) { L.push('🪨 Skalní kůže: Balvan tlumí 1 zranění.'); return d - 1; } return d; } },
+    b59: { pre: (F, C, L) => {
+        if (C.R === 1) { C.heroAtk -= 2; C.notes.push('Runová pavučina −2 útok hrdiny'); L.push('🕸️ Runová pavučina: Arcimágův pavouk tě sevřel!'); }
+        if (C.R === 2) { const o = F.boss.sh; F.boss.sh = Math.min(F.boss.maxSh, Math.max(0, o) + 4); L.push('✨ Arkánní vlákna: pavouk obnovil ' + (F.boss.sh - o) + ' štíty.'); }
+        if (C.R === 3 && C.ad <= 2) { C.raw.push([2, 'Výboj osmi očí']); L.push('🔵 Výboj osmi očí: pavouk vypustil arkánní energii!'); } } },
+    b60: { pre: (F, C, L) => {
+        if (C.R === 2) { C.heroDef -= 2; C.notes.push('Hrobové kořeny −2 obrana hrdiny'); L.push('🦴 Hrobové kořeny: Strom smrti ti svázal nohy!'); }
+        if (C.R === 3 && C.ad <= 2) { C.raw.push([2, 'Poslední podzim']); L.push('🍂 Poslední podzim: mrtvé listí tě zasáhlo!'); } },
+      post: (F, C, L) => { if (C.R === 1 && C.ad <= 2) { L.push('💀 Šepot lebek:'); addSt(F, 'curse', L); } } },
+    b61: { pre: (F, C, L) => {
+        if (C.R === 2 && C.ad <= 2) { C.raw.push([1, 'Přisátí']); L.push('🪱 Přisátí: Cucák se na tebe přisál!'); }
+        if (C.R === 3) { C.heroDef -= 1; C.notes.push('Háková hůl −1 obrana hrdiny'); L.push('🪝 Háková hůl: Cucák ti zahákl nohu.'); } } },
+    b62: { pre: (F, C, L) => {
+        if (C.R === 1 && C.ad >= 5) { C.noAtk = 'Trpaslík Růžička ti podává růži a neútočí.'; L.push('🌹 Růžička pro tebe: trpaslík ti podává růži.'); }
+        if (C.R === 2) { C.heroAtk -= 1; C.notes.push('Ostrá poezie −1 útok hrdiny'); L.push('💘 Ostrá poezie: Růžička recituje milostnou báseň!'); }
+        if (C.R === 3) { C.bAtk += 1; C.notes.push('Vášeň jako kovadlina +1 útok'); L.push('❤️ Vášeň jako kovadlina: Růžička se rozpálil!'); } } },
+    b63: { start: (F, L) => { if (F.force) { F.m.bossDef += 2; L.push('🛡️ Osobní garda: stráže se postavily před vévodu – obrana bosse +2.'); } },
+      pre: (F, C, L) => {
+        if (C.R === 1 && F.hero.approach === 'charisma') { C.heroAtk += 1; C.notes.push('Pochvala kníru +1 útok hrdiny'); L.push('💬 Pochvala kníru: vévoda si potěšeně nakrucuje knír.'); }
+        if (C.R === 2 && C.ad <= 2) { C.heroDef -= 2; C.notes.push('Smlouva o sedmi pečetích −2 obrana hrdiny'); L.push('📜 Smlouva o sedmi pečetích: vévoda tě zamotal do drobného písma.'); }
+        if (C.R === 3 && C.ad >= 5) { C.noAtk = 'Vévoda si připíjí na vlastní zdraví a neútočí.'; L.push('🍷 Přípitek na sebe: vévoda zvedá pohár.'); } } },
     // v25 Trojhlavý vlk z močálů (Boj + Magie, stupeň III)
     b39: { pre: (F, C, L) => { if (C.R === 1 && C.ad <= 2) { L.push(`👁️ Zelené oči (osud ${C.ad}):`); addSt(F, 'fear', L); }
         if (F.boss.hp <= 15) { C.bAtk += 2; C.notes.push('Vytí v dešti +2'); }

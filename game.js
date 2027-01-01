@@ -241,7 +241,7 @@ const isMountStep = p => (hasMount(p) || pulBull(p)) && S.steps > baseSteps(); /
 // pokud jednu cestou vynechal. Bez mounta beze změny (2 pochody = nejvýš 2 akce). Počítadlo S.usedN je ve stavu hry (uložení i online).
 const MOUNT_USES = 2;
 const mountTurn = () => MAXST() > baseSteps();
-const usesCap = () => { const c = S && S.charm ? CHARM_USES : isGrumpy(cur()) ? 1 : Math.max(0, (isFrozen() ? FZ_USES : MOUNT_USES) + (luckyFor(cur()) ? 1 : 0) + (S.bonusUses || 0) + (orcFx('spal_jako_dudek') ? 1 : 0) + karmaEvUseBonus() - karmaEvUsePen()); return S && S.wolfTurn ? Math.max(2, c) : c; }; // v67 karma events + v70 Hargan wolf
+const usesCap = () => { const c = S && S.charm ? CHARM_USES : isGrumpy(cur()) ? 1 : Math.max(0, (isFrozen() ? FZ_USES : MOUNT_USES) + (luckyFor(cur()) ? 1 : 0) + (S.bonusUses || 0) + (orcFx('spal_jako_dudek') ? 1 : 0) + karmaEvUseBonus() - karmaEvUsePen() + (korBoost() ? 1 : 0)); return S && S.wolfTurn ? Math.max(2, c) : c; }; // v67 karma events + v70 Hargan wolf
 const usesLeft = () => Math.max(0, usesCap() - (S.usedN || 0));
 const XP_PER_LEVEL = 10, MAX_LEVEL = 10; // v11: zkušenosti na level zdvojnásobeny (dřív 5·L), strop level 10
 
@@ -425,7 +425,7 @@ const roleOf = p => ROLE[p.hero] || 'hybrid';
 const isMain = (p, s) => TRAIN_ALLOW[roleOf(p)].includes(s);
 // Vedlejší vlastnosti rostou samy: +1 za každé 2 levely (L3, L5, L7…), jen celá čísla.
 const autoBonus = (p, s) => (s === 'spec' || isMain(p, s)) ? 0 : Math.floor(((p.level || 1) - 1) / 2);
-function stat(p, s) { const base = s === 'spec' ? 0 : (HSTAT[p.hero] || [1, 1, 1, 1])[STAT_IDX[s]]; const golemDef = (s === 'obr' && p && !isCloud() && p.creature === 'lesni_golem') ? Math.floor(stat(p, 'int') / 2) : 0; return base + ((p.train && p.train[s]) || 0) + autoBonus(p, s) + (p.equip ? itemBonus(p)[s] : 0) + (s === 'int' ? (p.evInt || 0) : 0) + tankBuff(p, s) + knightBonus(p, s) + wheelStat(p, s) + golemDef + (isCloud() ? clItemStat(p, s) : 0) + (s === 'obr' && pulBull(p) ? 1 : 0); } // v52 + v67 Lesní golem // v87 Půlroh býk: Obrana +1
+function stat(p, s) { const base = s === 'spec' ? 0 : (HSTAT[p.hero] || [1, 1, 1, 1])[STAT_IDX[s]]; const golemDef = (s === 'obr' && p && !isCloud() && p.creature === 'lesni_golem') ? Math.floor(stat(p, 'int') / 2) : 0; return base + ((p.train && p.train[s]) || 0) + autoBonus(p, s) + (p.equip ? itemBonus(p)[s] : 0) + (s === 'int' ? (p.evInt || 0) : 0) + tankBuff(p, s) + (s === 'int' && p && p.creature === 'korinus' && korActive(p) ? 2 : 0) + knightBonus(p, s) + wheelStat(p, s) + golemDef + (isCloud() ? clItemStat(p, s) : 0) + (s === 'obr' && pulBull(p) ? 1 : 0); } // v52 + v67 Lesní golem // v87 Půlroh býk: Obrana +1
 // v31 karta osudu Těžkooděnci: tankové +1 Síla (Boj) a +1 Obrana jen v kole karty – bonus mizí sám s koncem kola (curEvent hlídá kolo)
 function tankBuff(p, s) { if (s !== 'boj' && s !== 'obr') return 0; const f = roleOf(p) === 'tank' && eventFx('tank_buff'); return f ? (f.v || 1) : 0; }
 function baseStat(p, s) { return (HSTAT[p.hero] || [1, 1, 1, 1])[STAT_IDX[s]] + ((p.train && p.train[s]) || 0) + autoBonus(p, s) + (s === 'int' ? (p.evInt || 0) : 0); }
@@ -1897,7 +1897,7 @@ function migrateGear(p) {
 
 // ---------- BOJ (v9): bossové na mapě, souboj se 3 kartami, PvP s 1 kartou ----------
 const CB = window.GS_COMBAT || { cards: {}, bosses: [] };
-// ---------- v67: 7 MAGICKÝCH BYTOSTÍ PRO MÁGY (Klasika + Zmrzlej kraj, NIKDY Oblačné město) ----------
+// ---------- v67: 7 MAGICKÝCH BYTOSTÍ + v90 Kořínus PRO MÁGY (Klasika + Zmrzlej kraj, NIKDY Oblačné město) ----------
 const CREATURE_MAGES = new Set(['zara', 'igiorio', 'josepho', 'varkhon', 'vodicka', 'houbik', 'thani', 'pulroh']); // v85 + Thani // v87 + Půlroh // v73 + Velebníček Vodička; v83 + Houbík (Kája pt1391u)
 const CREATURE_MAX_MAP = 2, CREATURE_START_ROUND = 2;
 const MAGICAL_CREATURES = [
@@ -1909,6 +1909,10 @@ const MAGICAL_CREATURES = [
   { id: 'lesni_golem', bossId: 'mc_lesni_golem', name: 'Lesní golem', img: 'assets/creatures/lesni_golem.webp', short: 'Obrana z Inteligence (+⌊INT/2⌋ k Obraně)', desc: 'Dává mágovi bonus k Obraně rovný polovině jeho Inteligence (např. Inteligence 6 → +3 Obrana).' },
   { id: 'vodni_elemental', bossId: 'mc_vodni_elemental', name: 'Vodní Elementál', img: 'assets/creatures/vodni_elemental.webp', short: 'Dvojnásobný počet nasazených předmětů (4 → 8)', desc: 'Dává mágovi možnost nosit dvojnásobný počet předmětů na sobě.' }
 ];
+MAGICAL_CREATURES.push({ id: 'korinus', bossId: 'mc_korinus', name: 'Kořínus Modroklobouk', img: 'assets/creatures/korinus.webp', token: 'assets/creatures/korinus_t.webp',
+  short: '+2 Inteligence; 1× za 3 kola teleport kamkoliv na mapě a 3 akce lokace místo 2',
+  desc: 'Jen pro mágy, kteří mohou svazovat magické bytosti: +2 Inteligence. Každé 3. kolo (poprvé hned po svázání) může mága zdarma teleportovat kamkoliv na mapě. V kole teleportu má mág o 1 akci lokace navíc (obvykle 3 místo 2) a zbývající akce může postupně vyhodnotit v cílové lokaci.',
+  lore: 'Kořínus vystudoval tři kouzelnické fakulty, ale vyhodili ho, když zkusil teleportovat celou menzu. V modré kouli nosí recepty na houbovou polévku a tvrdí, že je to velmi starý grimoár. Když na něj prší, otevře klobouk a vybírá od veverek vstupné.' });
 const CREATURE_BY_ID = Object.fromEntries(MAGICAL_CREATURES.map(c => [c.id, c]));
 const CREATURE_BOSSES = MAGICAL_CREATURES.map(c => ({
   id: c.bossId, isCreature: true, creatureId: c.id, name: c.name, desc: '✨ Magická bytost (2. stupeň) · ' + c.short,
@@ -1918,6 +1922,11 @@ const CREATURE_BOSSES = MAGICAL_CREATURES.map(c => ({
   specials: [{ n: 'Kouzlo poslušnosti', t: 'Oprávněný mág (Zara, Igiorio, Josepho, Varkhon, Velebníček Vodička, Houbík; Anchelus Papa při INT > Boj; Olgrich při INT > Charisma a bez žoldáka – buď žoldák, nebo bytost) ji po vítězství sváže a získá její schopnost (max 1 bytost). Ostatní ji mohou zabít jako bosse 2. stupně.' }],
   chaOnly: false, reward: { gp: 2, g: 3, xp: 3, item: 'mid' }, token: c.img, figurine: c.img, image: c.img
 }));
+{ const b = CREATURE_BOSSES.find(x => x.creatureId === 'korinus'), c = CREATURE_BY_ID.korinus;
+  Object.assign(b, { sh: 9, hp: 21, focus: ['magic', 'combat'], deff: [3, 3, 2], atk: [5, 6, 7],
+    rows: { magic: { deff: [3, 3, 2], atk: [5, 6, 7] }, combat: { deff: [2, 2, 2], atk: [4, 5, 6] } },
+    token: c.token, lore: c.lore,
+    specials: [{ n: 'Modrá koule', t: 'Ve 2. kole vystřelí modrou kouli: útok +2.' }, ...b.specials] }); }
 const creatureOf = p => (p && p.creature && !isCloud()) ? (CREATURE_BY_ID[p.creature] || null) : null;
 function canBindCreature(p) {
   if (!p || isCloud()) return false;
@@ -2002,6 +2011,97 @@ function catTeleportTo(id) {
   lastResult = '<div class="ev-free">🐈‍⬛ <b>Magický kocour – teleport:</b> ' + from.name + ' → <b>' + BY_ID[id].name + '</b> (zdarma, bez pochodu).</div>' + (vx ? '<div class="ev-free">' + vx + '</div>' : '') + (qd || '');
   renderPanel(); if (qd) toast('✅ Úkol splněn!'); maybeEvq();
 }
+// ---------- v90 Kořínus Modroklobouk: svázaná magická bytost, teleport 1× za 3 kola ----------
+const KOR_CD = 3;
+function korActive(p) {
+  if (!p || p.creature !== 'korinus' || isCloud()) return false;
+  if (CREATURE_MAGES.has(p.hero)) return true;
+  if (p.hero === 'olgrich' || p.hero === 'anchelus') return canBindCreature(Object.assign({}, p, { creature: null }));
+  return false;
+}
+const korLeft = p => (!p || p.korR == null || !S) ? 0 : Math.max(0, p.korR + KOR_CD - S.round);
+const korBoost = () => { if (!S || !S.players || !S.players.length) return false; const p = cur(); return korActive(p) && p.korR === S.round; };
+const korRounds = n => n === 1 ? '1 kolo' : n >= 2 && n <= 4 ? n + ' kola' : n + ' kol';
+function korLabel(p) {
+  const n = korLeft(p);
+  if (p.korR === S.round) return '🍄 Kořínus: teleport využit · znovu za ' + korRounds(n) + ' (akce ' + (S.usedN || 0) + '/' + usesCap() + ')';
+  return n ? '🍄 Kořínus: teleport za ' + korRounds(n) : '🍄 Kořínus: teleport připraven';
+}
+function korWhy(p, to) {
+  if (!korActive(p)) return 'Teleportovat s Kořínusem může jen mág, který ho svázal.';
+  if (S.over) return 'Hra skončila.';
+  if (S.finalePending) return '🏁 Ve Finální výzvě se teleport nepoužívá.';
+  if (inBed(p)) return '🛏️ Ležíš v peřinách – Kořínus toto kolo spí.';
+  if (korLeft(p)) return '🍄 Kořínus odpočívá – další teleport za ' + korRounds(korLeft(p)) + ', v kole ' + (p.korR + KOR_CD) + '.';
+  if (S.combat || S.pending || S.evq || S.npc) return 'Nejdřív dokonči rozehranou akci.';
+  if (to && to === p.loc) return 'Tady už stojíš.';
+  if (to && fzVillageBlock(to)) return '🧊 Guldarin zuří: toto kolo nelze cestovat do vesnic.';
+  if (to && wheelRoadBlock(p, to)) return '🎡 Zasněžené cesty: nezaplatil jsi 3 🪙 – toto kolo do vesnic nesmíš.';
+  if (to && taxWhy(p, to)) return taxWhy(p, to);
+  if (S.dayStay || S.hitched || S.bedTurn) return 'V tomto tahu už se nehýbe.';
+  if (shipOf(p)) return 'Na palubě lodi se teleportovat nedá – počkej do přístavu.';
+  return null;
+}
+function korTeleportTo(id) {
+  if (finaleBlock()) return false;
+  const p = cur();
+  if (!BY_ID[id]) return false;
+  const why = korWhy(p, id); if (why) { toast(why); return false; }
+  const from = BY_ID[p.loc];
+  if (window.Juice) { Juice._move = Juice._move || {}; Juice._move[pidx(p)] = { from: from.id, to: id, kind: 'fly' }; }
+  p.korR = S.round; p.korLoc = id; p.loc = id; lastResult = null;
+  S.canUse = usesLeft() > 0; S.lock = S.canUse ? null : 'cap';
+  addLog('🍄 Kořínus Modroklobouk teleportoval mága ' + p.name + ': ' + from.name + ' → ' + BY_ID[id].name + ' (zdarma; akce lokací toto kolo: ' + usesCap() + ', další teleport v kole ' + (S.round + KOR_CD) + ').', true);
+  const vx = [visitEvent(p, BY_ID[id]), titleIncome(p, BY_ID[id]), rumorVisit(p, BY_ID[id]), claimVisit(p, BY_ID[id]), orcVisit(p, id), wheelQuestVisit(p, id), gruptaVisit(p, id), lawsuitVisit(p, BY_ID[id])].filter(Boolean).join('<br>');
+  keeperBonus(); const qd = completeQuests(p); renderAll(); save(); openPanel(p.loc);
+  lastResult = '<div class="ev-free">🍄 <b>Kořínus Modroklobouk – teleport:</b> ' + from.name + ' → <b>' + BY_ID[id].name + '</b> (zdarma). Zbývá ' + usesLeft() + ' z ' + usesCap() + ' akcí lokací.</div>' + (vx ? '<div class="ev-free">' + vx + '</div>' : '') + (qd || '');
+  renderPanel(); if (qd) toast('✅ Úkol splněn!'); maybeEvq();
+  return true;
+}
+function openKorModal() {
+  const p = cur(); const old = $('kor-modal'); if (old) old.remove();
+  const why = korWhy(p);
+  if (why) { toast(why); return; }
+  const m = el('div', 'mount-modal'); m.id = 'kor-modal';
+  m.innerHTML = '<div class="mount-sheet"><div class="mount-h">🍄 Kořínus Modroklobouk – vyber cíl teleportu</div>' +
+    '<div class="fin-sub">1× za 3 kola tě zdarma přenese kamkoliv na mapě. V tomto kole získáš o 1 akci lokace navíc (obvykle 3 místo 2) a zbývající akce můžeš vyhodnotit v cílové lokaci.</div>' +
+    '<div class="v70-target-list" id="kor-list"></div>' +
+    '<div class="mount-act"><button class="btn btn-dark" id="kor-cancel">Zavřít</button></div></div>';
+  document.body.appendChild(m);
+  [...PLACES].sort((a, b) => a.name.localeCompare(b.name, 'cs')).forEach(l => {
+    if (l.id === p.loc) return;
+    const w = korWhy(p, l.id), b = el('button', 'v70-target-row'), d = el('div'), n = el('b'), sub = el('small');
+    b.dataset.loc = l.id; b.disabled = !!w;
+    const bs = bossAt(l.id);
+    n.textContent = l.name; sub.textContent = w || (bs ? '👹 ' + bs.name : (l.desc || ''));
+    d.append(n, document.createElement('br'), sub); b.appendChild(d);
+    b.onclick = () => { if (!myTurnNet()) { toast('⏳ Teď hraje ' + cur().name + '.'); return; } m.remove(); korTeleportTo(l.id); };
+    $('kor-list').appendChild(b);
+  });
+  $('kor-cancel').onclick = () => m.remove();
+}
+function korRenderButton(p) {
+  let b = $('btn-kor');
+  const show = korActive(p) && !p.ai;
+  if (show && !b) { b = el('button', 'btn btn-v70 btn-sm'); b.id = 'btn-kor'; b.onclick = () => openKorModal(); $('btn-stay').before(b); }
+  if (!b) return;
+  b.classList.toggle('hidden', !show);
+  if (!show) return;
+  const why = korWhy(p);
+  b.textContent = korLabel(p);
+  b.disabled = !!why || !myTurnNet();
+  b.title = why || CREATURE_BY_ID.korinus.desc;
+}
+function korPanelButton(loc, p, isHere) {
+  if (!korActive(p) || S.combat || p.ai || !myTurnNet()) return null;
+  const why = korWhy(p, isHere ? null : loc.id), n = korLeft(p);
+  const label = isHere ? korLabel(p) : n ? '🍄 Kořínus: teleport za ' + korRounds(n) : '🍄 Teleport sem (Kořínus Modroklobouk · zdarma)';
+  const b = el('button', 'btn btn-cat' + (why ? ' off' : ''), label);
+  b.id = 'btn-kor-panel'; b.disabled = !!why; b.title = why || CREATURE_BY_ID.korinus.desc;
+  b.onclick = () => isHere ? openKorModal() : korTeleportTo(loc.id);
+  return b;
+}
+
 function bindCreatureChoice(accept) {
   const C = S.combat; if (!C || !C.bindOffer) return;
   const p = cur(), cid = C.bindOffer, nc = CREATURE_BY_ID[cid], oc = creatureOf(p); C.bindOffer = null;
@@ -2113,7 +2213,7 @@ const SEA_PORTS = ['cernovod', 'sedy_pristav', 'palmova_zatoka', 'rybarska_osada
 const bossRow = (b, ap) => (b.rows && (b.rows[ap] || b.rows.combat || b.rows[focusList(b)[0]])) || { deff: b.deff, atk: b.atk };
 function rewardLine(b) { const r = b.reward || {}, x = [`${r.gp} 🔷 GB`, `${r.g} 🪙`, `${r.xp} zk.`];
   if (r.item) x.push(`1/3 šance na předmět (${TIER[r.item].n.toLowerCase()})`); if (r.trophy) x.push(`trofej ${r.trophy.n} (${r.trophy.v} 🪙)`);
-  if (r.potion) x.push('léčivý lektvar'); if (r.heal) x.push('plné vyléčení'); if (r.uncurse) x.push('sejme kletby'); if (r.karma) x.push(`+${r.karma} karma`);
+  if (r.potion) x.push('léčivý lektvar'); if (r.heal) x.push('plné vyléčení'); if (r.uncurse) x.push('sejme kletby');  if (r.karma) x.push(r.karma > 0 ? '+' + r.karma + ' karma' : '−' + Math.abs(r.karma) + ' karma' + ((b.id === 'b53' || b.id === 'b57') ? ' za zabití strážného' : (b.id === 'b55' || b.id === 'b56') ? ' za zabití ochránkyně' : b.id === 'b62' ? ' za zabití Trpaslíka Růžičky' : ''));
   if (r.cha_karma) x.push('+1 karma za vítězství Charismatem'); if (r.magic_karma) x.push('+1 karma za vítězství magií');
   if (r.win_combat === 'potion') x.push('lektvar za vítězství Bojem'); if (r.win_combat === 'gold1') x.push('+1 🪙 za vítězství Bojem'); if (r.win_magic === 'heal1') x.push('+1 ❤️ za vítězství magií');
   [r.cha_text, r.win_magic_text, r.extra].filter(Boolean).forEach(t => x.push(t)); return x.join(' · '); }
@@ -2337,7 +2437,7 @@ function finishBossFight() {
     if (r.heal) { p.hp = MAX_HP; sm.push('Plně vyléčen.'); }
     if (r.uncurse) { p.status = (p.status || []).filter(x => x.id !== 'curse'); sm.push('Kletby sňaty.'); }
     let k = (r.karma || 0) + (r.cha_karma && ap === 'charisma' ? 1 : 0) + (r.magic_karma && ap === 'magic' ? 1 : 0);
-    if (k) { p.karma = (p.karma || 0) + k; sm.push(`+${k} karma.`); }
+    if (k) { p.karma = (p.karma || 0) + k; sm.push(k > 0 ? '+' + k + ' karma.' : '−' + Math.abs(k) + ' karma (teď ' + p.karma + ').'); }
     if (b.id === 'b27' && !F.potionUsed) { sm.push(`Bez lektvaru: +1 zk.${addXp(p, 1)}`); }
     [ap === 'charisma' && r.cha_text, ap === 'magic' && r.win_magic_text, r.extra].filter(Boolean).forEach(t => sm.push(`📝 ${t}`));
     if (b.isCreature) {
@@ -2501,6 +2601,7 @@ function show(id) { document.querySelectorAll('.screen').forEach(s => s.classLis
 // Video se už nespouští automaticky po „Začít hru“, ale dobrovolně pod kulatými tlačítky „Pravidla k herním módům“ v hlavním menu.
 const INTRO_CLASSIC_SRC = 'assets/intro.mp4';
 const INTRO_CLOUD_SRC = 'assets/intro_cloud.mp4';
+const INTRO_FROZEN_SRC = 'assets/intro_frozen.mp4'; // v90
 const INTRO_SRC = INTRO_CLASSIC_SRC;
 let introOpen = false;
 let introOnDone = null;
@@ -2703,14 +2804,14 @@ function renderSetup() {
   { const gt = $('game-type'); if (gt) { gt.innerHTML = ''; Object.entries(GMODES).forEach(([k, m]) => { const b = el('button', 'gtile' + ((setup.gmode || 'classic') === k ? ' on' : ''), `<img src="${m.img}" alt=""><span><b>${m.n}</b><small>${m.d}</small></span>`); b.dataset.gmode = k; b.disabled = isGuest(); b.onclick = () => setGType(k); gt.appendChild(b); }); }
     const mr = $('mode-rules-btns'); if (mr && !mr.childElementCount) {
       [['classic', 'Klasická hra', 'Přehrát krátký film a zobrazit pravidla klasického Grumpstone'],
-       ['frozen', 'Zmrzlej kraj', 'Zobrazit textová pravidla pro Zmrzlej kraj, zmrzlej mrav!'],
+       ['frozen', 'Zmrzlej kraj', 'Přehrát film ke Zmrzlému kraji a zobrazit pravidla pro Zmrzlej kraj, zmrzlej mrav!'],
        ['cloud', 'Oblačné město', 'Přehrát film k Oblačnému městu a zobrazit pravidla']].forEach(([k, lbl, tip]) => {
         const b = el('button', 'rule-medallion', `<img src="${MENU_IMG['rules_' + k]}" alt="${lbl}"><span>${lbl}</span>`);
         b.type = 'button'; b.dataset.rmode = k; b.title = tip;
         b.onclick = () => {
           if (k === 'classic') playModeVideo(INTRO_CLASSIC_SRC, () => openModeRules('classic'));
           else if (k === 'cloud') playModeVideo(INTRO_CLOUD_SRC, () => openModeRules('cloud'));
-          else openModeRules('frozen');
+          else playModeVideo(INTRO_FROZEN_SRC, () => openModeRules('frozen'));
         };
         mr.appendChild(b);
       });
@@ -3452,6 +3553,7 @@ function renderTop() {
     }
     habRenderButtons(p); // v82 nové schopnosti 6 hrdinů
     podRenderButton(p); // v83 Houbík Podhoubí
+    korRenderButton(p); // v90 Kořínus
     runeRenderButtons(p); // v85 Thani
     pulRenderButton(p); // v87 Půlroh
   }
@@ -3795,6 +3897,10 @@ function spendUse(aid) { // po využití schopnosti lokace: obvykle konec, při 
   if (S.dayStay) { S.dayDone = S.dayDone || []; S.dayDone.push(aid); S.dayLeft = Math.max(0, (S.dayLeft || 0) - 1);
     if (S.dayLeft > 0) { S.canUse = true; S.lock = null; return; } }
   S.canUse = false; S.lock = 'used';
+  { const p = cur();
+    if (korBoost() && p.korLoc === p.loc && p.hp > 0 && !S.bedTurn && !S.dayStay && usesLeft() > 0
+        && !(S.claimBan || []).includes(p.loc) && S.guardBan !== p.loc) { S.canUse = true; S.lock = null; }
+  }
   keeperBonus();
 }
 // Strážce pořádku: kladná postava, která končí tah ve vesnici (pochody vyčerpány a akci už využila), dostane tu jedno vyhodnocení navíc (1× za kolo)
@@ -5668,7 +5774,8 @@ function renderPanel() {
     const b = el('button', 'btn btn-fly' + (fw ? ' off' : ''), label); b.id = 'btn-fly'; b.disabled = !!fw;
     b.title = fw || 'Teleport připraven: kamkoli na mapě, bez pochodu i bez akce lokace.';
     b.onclick = () => flyTo(loc.id); act.appendChild(b); }
-  { const pb83 = podPanelButton(loc, p, isHere); if (pb83) act.appendChild(pb83); } // v83 Houbík Podhoubí
+  { const pb83 = podPanelButton(loc, p, isHere); if (pb83) act.appendChild(pb83); }
+  { const kb = korPanelButton(loc, p, isHere); if (kb) act.appendChild(kb); } // v83 Houbík Podhoubí
   if (!isHere && !isCloud() && p.creature === 'magicky_kocour' && !S.combat) { const cw = catWhy(p, loc.id);
     const b = el('button', 'btn btn-cat' + (cw ? ' off' : ''), catReady(p) ? '🐈‍⬛ Teleport sem (Magický kocour · zdarma)' : '🐈‍⬛ Kocour už toto kolo teleportoval');
     b.id = 'btn-cat-tp'; b.disabled = !!cw; b.title = cw || 'Magický kocour tě 1× každé kolo zdarma teleportuje kamkoliv na mapě.';
@@ -5949,6 +6056,7 @@ function aiMarch(p) {
   const D = aiDist(p, goal), here = D[p.loc] == null ? 99 : D[p.loc];
   if (isPod(p) && aiPodhoubi(p)) return true; // v83 Houbík Podhoubí
   if (isFlyer(p) && here >= 2 && goal !== p.loc && flyReady(p) && !flyWhy(p, goal)) { aiLog(`${p.name} se zdarma teleportuje k cíli (${BY_ID[goal].name}, ${here} ${here===1?"pochod":"pochody"}).`); flyTo(goal); return true; }
+  if (korActive(p) && here >= 2 && goal !== p.loc && !korWhy(p, goal)) { aiLog(p.name + ' se teleportuje s Kořínusem do ' + BY_ID[goal].name); korTeleportTo(goal); return true; }
   if (!isCloud() && p.creature === 'magicky_kocour' && here >= 2 && goal !== p.loc && catReady(p) && !catWhy(p, goal)) { aiLog(p.name + ' se teleportuje Magickým kocourem do ' + BY_ID[goal].name); catTeleportTo(goal); return true; } // v34 Anchelus: zdarma, když je cíl 2+ pochody daleko
   if (isDrainer(p) && drainReady(p) && p.hp <= 6 && !shipOf(p)) { // v27 Varkhon: zraněný jde k oběti, aby mohl vysávat
     const near = id => S.players.some(q => q !== p && q.hp >= 4 && (q.loc === id || (ADJ[id] && ADJ[id].has(q.loc))));
@@ -7244,7 +7352,7 @@ combatRoll = netWrap('combatRoll', combatRoll); combatChoose = netWrap('combatCh
 closeCombat = netWrap('closeCombat', closeCombat); pvpRoll = netWrap('pvpRoll', pvpRoll); startFinale = netWrap('startFinale', startFinale);
 npcPick = netWrap('npcPick', npcPick); npcRoll = netWrap('npcRoll', npcRoll); npcDecide = netWrap('npcDecide', npcDecide); npcQuest = netWrap('npcQuest', npcQuest); finishNpc = netWrap('finishNpc', finishNpc);
 boardShip = netWrap('boardShip', boardShip); overflowSell = netWrap('overflowSell', overflowSell); itemAct = netWrap('itemAct', itemAct);
-tradePropose = netWrap('tradePropose', tradePropose); giveGift = netWrap('giveGift', giveGift); tradeAnswer = netWrap('tradeAnswer', tradeAnswer); useAbility = netWrap('useAbility', useAbility); evqAct = netWrap('evqAct', evqAct); buyTitle = netWrap('buyTitle', buyTitle); deliverMsg = netWrap('deliverMsg', deliverMsg); flyTo = runeBorrowWrap('fly', flyTo); flyTo = netWrap('flyTo', flyTo); catTeleportTo = netWrap('catTeleportTo', catTeleportTo); npcSnakeRetry = netWrap('npcSnakeRetry', npcSnakeRetry); bindCreatureChoice = netWrap('bindCreatureChoice', bindCreatureChoice); orcAct = netWrap('orcAct', orcAct); wheelAct = netWrap('wheelAct', wheelAct); drainSoul = runeBorrowWrap('drain', drainSoul); drainSoul = netWrap('drainSoul', drainSoul); fleeAnswer = netWrap('fleeAnswer', fleeAnswer); startFinaleBoss = netWrap('startFinaleBoss', startFinaleBoss); setNpcOn = netWrap('setNpcOn', setNpcOn);
+tradePropose = netWrap('tradePropose', tradePropose); giveGift = netWrap('giveGift', giveGift); tradeAnswer = netWrap('tradeAnswer', tradeAnswer); useAbility = netWrap('useAbility', useAbility); evqAct = netWrap('evqAct', evqAct); buyTitle = netWrap('buyTitle', buyTitle); deliverMsg = netWrap('deliverMsg', deliverMsg); flyTo = runeBorrowWrap('fly', flyTo); flyTo = netWrap('flyTo', flyTo); catTeleportTo = netWrap('catTeleportTo', catTeleportTo); korTeleportTo = netWrap('korTeleportTo', korTeleportTo); npcSnakeRetry = netWrap('npcSnakeRetry', npcSnakeRetry); bindCreatureChoice = netWrap('bindCreatureChoice', bindCreatureChoice); orcAct = netWrap('orcAct', orcAct); wheelAct = netWrap('wheelAct', wheelAct); drainSoul = runeBorrowWrap('drain', drainSoul); drainSoul = netWrap('drainSoul', drainSoul); fleeAnswer = netWrap('fleeAnswer', fleeAnswer); startFinaleBoss = netWrap('startFinaleBoss', startFinaleBoss); setNpcOn = netWrap('setNpcOn', setNpcOn);
 { const real = startPvp; NET_REAL.startPvp = qi => real(cur(), S.players[qi]); startPvp = (p, q) => (isGuest() && !netAsyncLocal()) ? netSendAct('startPvp', [S.players.indexOf(q)]) : real(p, q); }
 { const real = confirmAbility; confirmAbility = function () {
     if (!isGuest() || netAsyncLocal()) return real();
@@ -8892,7 +9000,7 @@ window.GS = { get NET() { return NET; }, fzTune, fzScale, fzBossGb, iceSummon, i
 Object.assign(window.GS, { fzVote, fzTieRoll, fzVoteCheck, fzVoteReset, fzTally, colorImg, setupImg, fzIsleSail, FZ_ISLE_PRICE, WHEEL, WHEEL_ANG, wheelStart, wheelSpin, wheelAct: (...a) => wheelAct(...a), wheelSeatOk, wheelActor, wheelForce, wheelRoundStart, wheelQuestVisit, wheelRoadBlock, wheelNoFire, wheelCold, wheelSkip, wheelCut, wheelStat, mainStatOf, wheelQuestCut, wheelOn, wheelAnimating, renderWheel, forceWheel: k => { FORCE_WHEEL = k; }, setWheelAnim: ms => { WHEEL_ANIM = ms; }, aiWheel, WHEEL_HUNT_CUT, WHEEL_HUNT_GB }); // v40
 Object.assign(window.GS, { MAP_TOKENS, MAP_TOKEN_BY_ID, mapTokenOf, CL59, clXpNeed, charmStart, clRenderOffer, CL58, clExchange: (...a) => clExchange(...a), clShopAt, clTeamClaimed, clUntowered, clDuelBlockers, clDuelWhy, clPvpBlock, clMarketOpts, clBuyWhy, clTextSwap, CL_NO_SEARCH, pvpBlock, startPvp, CL54, CL_UT, CL_UPOR, CL_US, CL_TS, clTerr, clTeamCount, clTeamOf, clStation: (...a) => clStation(...a), clStartAttack, clTerrWin, clComp, clMakeUnit, clDefNext, clGbWhy, clMine, clDefended, clRoundIncome, clItemFits, clAt, CL_MOUNT_SKIN, isCloud, maxPl, CL_ISLES, CL_BRIDGES, CL_NAMED, CL_NPC, CL_NPC_BY, CL_NPC_CARDS, CL_ITEMS, CL_ITEM_BY, CL_TIER, CL_RULES, CL_UNIQ, CL_UNAME, CL_START, clBuyWhy, clLevel, clItemStat, clItems, clQuestTargets, clUniqAt, clUniqOf, applyMap, ensureMap, COLORS, PLACES, NPC_BY_ID, get mapMode() { return mapMode; } }); Object.defineProperty(window.GS, 'MAP_W', { get: () => MAP_W }); Object.defineProperty(window.GS, 'MAP_H', { get: () => MAP_H }); // v52 Oblačné město na klasickém enginu
 Object.assign(window.GS, { CL61, CL60, CL60_OC, CL60_OC_BY, CL60_SEARCH, clCounts, clFights, clUSt, clUMax, clCardPrice, clKonklaveWhy, clShopItems, clMarketOpts, clMarketReq, clCardModal, clItemCardHTML, clOcCardHTML, clPickSearch, clSearchW, clSearchItems, clNeedGuard, clNotCounting, clAiRecruit, clAiFree, clAiShop, clAiSwap, clAiLocValue, clGenericDone, STATUS, startTurnStatus, addStatus }); // v60
-Object.assign(window.GS, { randomizeAllHeroes, setupStartWhy, openModeRules, playModeVideo, INTRO_CLASSIC_SRC, INTRO_CLOUD_SRC, poisonArrowTargets, usePoisonArrow, wolfReady, wolfTargets, wolfPower, sendHarganWolf, gruptaVisit, MENU_IMG, setSetupAlign, HERO_FRAME_SLOTS, aiSavingForMerc, aiWantsCreature, MAGICAL_CREATURES, CREATURE_BY_ID, CREATURE_BOSSES, CREATURE_MAX_MAP, canBindCreature, creatureOf, activeCreatures, spawnCreature, creatureRoundStart, frogRevive, snakeReady, npcSnakeRetry, catReady, catWhy, catTeleportTo, bindCreatureChoice, ASSETS, equipMaxOf, isMordraga, mordTired, KASARNA_COST, MERCENARIES, MERC_BY_ID, mercOf, canHireMerc, kasarnaLock, openKasarnaModal, isMole, sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
+Object.assign(window.GS, { korActive, korLeft, korWhy, korTeleportTo, openKorModal, usesCap: () => usesCap(), usesLeft: () => usesLeft(), v90stat: (p, s) => stat(p, s), v90loc: l => ({ abilities: abilitiesOf(l), abilitiesData: abilitiesOf(l).map(id => ABILITIES[id] && ({ id, name: ABILITIES[id].name, dice: !!ABILITIES[id].dice, combat: !!ABILITIES[id].combat, special: !!(ABILITIES[id].cost || ABILITIES[id].options || ABILITIES[id].mountPick || ABILITIES[id].mercPick || ABILITIES[id].classLock || ABILITIES[id].req || ABILITIES[id].recruit || ABILITIES[id].clCombat) })) }), randomizeAllHeroes, setupStartWhy, openModeRules, playModeVideo, INTRO_CLASSIC_SRC, INTRO_CLOUD_SRC, INTRO_FROZEN_SRC, poisonArrowTargets, usePoisonArrow, wolfReady, wolfTargets, wolfPower, sendHarganWolf, gruptaVisit, MENU_IMG, setSetupAlign, HERO_FRAME_SLOTS, aiSavingForMerc, aiWantsCreature, MAGICAL_CREATURES, CREATURE_BY_ID, CREATURE_BOSSES, CREATURE_MAX_MAP, canBindCreature, creatureOf, activeCreatures, spawnCreature, creatureRoundStart, frogRevive, snakeReady, npcSnakeRetry, catReady, catWhy, catTeleportTo, bindCreatureChoice, ASSETS, equipMaxOf, isMordraga, mordTired, KASARNA_COST, MERCENARIES, MERC_BY_ID, mercOf, canHireMerc, kasarnaLock, openKasarnaModal, isMole, sanitizeItems, stealReady, stealOpts, STEAL_CD, isThief, isShell, fatigueAt, fatigueLeft, fatigueTick, startTurnStatus, FATIGUE_EVERY, FATIGUE_HP, finishBossFight, isZyr, stoneReady, eggOf, eggAge, eggLate, eggPen, eggSpots, eggBadge, STONE_CD, EGG_EVERY, EGG_PEN, npcHide, combatReroll, combatKeep, npcFailDmg, TRAIN_ALLOW, ROLE, aiLocValue, isDipl, combatSfxRole, combatSfxKey, playCombatRoleSfx, pvpRoll }); // v22/v23/v37 – pro testy
 Object.assign(window.GS, { canGruptaKnife, gruptaKnifeThrow, sellPrice, hasBlackMarketHere }); // v74
 Object.assign(window.GS, { LAWSUIT_HEROES, lawsuitOn, lawsuitReady, lawsuitTargets, useLawsuit, openLawsuitModal, lawsuitVisit, combatCycleCard }); // v77
 Object.assign(window.GS, { netNotifyCfg, netNotifySave, netNotifyOn, netMyNotifyTopic, netSyncMyNotify, netPushNotify, netCloudSave, netCloudLoad, netCloudCheck, netCloudResume, netHostResume, netTurnHandoff, netAsyncLocal, netHostLive, openNotifyModal, netNtfyBase }); // v79
@@ -9251,7 +9359,7 @@ Object.assign(window.GS, { POD_HEROES, POD_CD, isPod, podReady, podWhy, podSpots
 (function () {
   const GAL = {
     finn: [['finn_1', 'Finn jako harfeník v barevném svetru']],
-    conrad: [['conrad_1', 'Conrad odpočívá pod stromem'], ['conrad_2', 'Conrad se svým koněm ve stáji']],
+    conrad: [['conrad_1', 'Conrad odpočívá pod stromem'], ['conrad_2', 'Conrad se svým koněm ve stáji'], ['conrad_3', 'Conrad prochází tržištěm']],
     hargan: [['hargan_1', 'Hargan připíjí pivem v krčmě'], ['hargan_2', 'Hargan s vlkem Krvavý Dráp ukazuje palec nahoru'], ['hargan_3', 'Hargan Grimaxe se svým vlkem v noci']],
     thorne: [['thorne_1', 'Thorne s kuší mezi lektvary'], ['thorne_2', 'Thorne se plazí tunelem']],
     chadimpetro: [['chadimpetro_1', 'Chadimpetro se vyhrabává ze země']],
@@ -9385,12 +9493,15 @@ Object.assign(window.GS, { POD_HEROES, POD_CD, isPod, podReady, podWhy, podSpots
     const parts = (c.fx || []).map(f => { const fn = FX[f.t]; let t = fn ? fn(f) : ''; if (t && f.town) t += ' (jen ve městě nebo vesnici)'; return t; }).filter(Boolean);
     return parts.join('; ');
   }
+  const GAL_DUPES = {"anchelus":["portrait"],"chadimpetro":["portrait"],"everett":["portrait"],"houbik":["portrait"],"mordraga":["portrait"],"pulroh":["portrait"],"rhina":["portrait"],"rubio":["portrait"],"snekryt":["portrait"],"thani":["portrait"],"varkhon":["portrait"],"vodicka":["portrait"],"olgrich":["portrait","art","fig"]};
   function galleryOf(h) {
     const g = [];
-    if (ASSETS[h.img]) g.push({ src: ASSETS[h.img], thumb: ASSETS[h.img], cap: h.name + ' – portrét' });
-    if (ASSETS['art_' + h.id]) g.push({ src: ASSETS['art_' + h.id], thumb: ASSETS['art_' + h.id], cap: h.name + ' – obrázek' });
-    if (ASSETS['fig_' + h.id]) g.push({ src: ASSETS['fig_' + h.id], thumb: ASSETS['fig_' + h.id], cap: h.name + ' – figurka' });
-    const GAL_FILES = { 'zara_3': 'assets/heroes/gallery/zara_3.webp', 'zara_3_t': 'assets/heroes/gallery/zara_3_t.webp', 'pulroh_half': 'assets/heroes/gallery/pulroh_half.webp', 'pulroh_half_t': 'assets/heroes/gallery/pulroh_half_t.webp', 'pulroh_rock': 'assets/heroes/gallery/pulroh_rock.webp', 'pulroh_rock_t': 'assets/heroes/gallery/pulroh_rock_t.webp', 'thorne_2': 'assets/heroes/gallery/thorne_2.webp', 'thorne_2_t': 'assets/heroes/gallery/thorne_2_t.webp', 'hargan_3': 'assets/heroes/gallery/hargan_3.webp', 'hargan_3_t': 'assets/heroes/gallery/hargan_3_t.webp', 'piddlewick_2': 'assets/heroes/gallery/piddlewick_2.webp', 'piddlewick_2_t': 'assets/heroes/gallery/piddlewick_2_t.webp', 'goro_3': 'assets/heroes/gallery/goro_3.webp', 'goro_3_t': 'assets/heroes/gallery/goro_3_t.webp', 'finn_1': 'assets/heroes/gallery/finn_1.webp', 'finn_1_t': 'assets/heroes/gallery/finn_1_t.webp', 'conrad_1': 'assets/heroes/gallery/conrad_1.webp', 'conrad_1_t': 'assets/heroes/gallery/conrad_1_t.webp', 'conrad_2': 'assets/heroes/gallery/conrad_2.webp', 'conrad_2_t': 'assets/heroes/gallery/conrad_2_t.webp', 'pulroh_bull': 'assets/heroes/gallery/pulroh_bull.webp', 'pulroh_bull_t': 'assets/heroes/gallery/pulroh_bull_t.webp', 'pulroh_cards': 'assets/heroes/gallery/pulroh_cards.webp', 'pulroh_cards_t': 'assets/heroes/gallery/pulroh_cards_t.webp', 'anchelus_1': 'assets/heroes/gallery/anchelus_1.webp', 'anchelus_1_t': 'assets/heroes/gallery/anchelus_1_t.webp', 'chadimpetro_1': 'assets/heroes/gallery/chadimpetro_1.webp', 'chadimpetro_1_t': 'assets/heroes/gallery/chadimpetro_1_t.webp', 'elara_1': 'assets/heroes/gallery/elara_1.webp', 'elara_1_t': 'assets/heroes/gallery/elara_1_t.webp', 'erazmino_1': 'assets/heroes/gallery/erazmino_1.webp', 'erazmino_1_t': 'assets/heroes/gallery/erazmino_1_t.webp', 'everett_1': 'assets/heroes/gallery/everett_1.webp', 'everett_1_t': 'assets/heroes/gallery/everett_1_t.webp', 'everett_2': 'assets/heroes/gallery/everett_2.webp', 'everett_2_t': 'assets/heroes/gallery/everett_2_t.webp', 'goro_1': 'assets/heroes/gallery/goro_1.webp', 'goro_1_t': 'assets/heroes/gallery/goro_1_t.webp', 'goro_2': 'assets/heroes/gallery/goro_2.webp', 'goro_2_t': 'assets/heroes/gallery/goro_2_t.webp', 'hargan_1': 'assets/heroes/gallery/hargan_1.webp', 'hargan_1_t': 'assets/heroes/gallery/hargan_1_t.webp', 'hargan_2': 'assets/heroes/gallery/hargan_2.webp', 'hargan_2_t': 'assets/heroes/gallery/hargan_2_t.webp', 'houbik_1': 'assets/heroes/gallery/houbik_1.webp', 'houbik_1_t': 'assets/heroes/gallery/houbik_1_t.webp', 'igiorio_1': 'assets/heroes/gallery/igiorio_1.webp', 'igiorio_1_t': 'assets/heroes/gallery/igiorio_1_t.webp', 'kragthar_1': 'assets/heroes/gallery/kragthar_1.webp', 'kragthar_1_t': 'assets/heroes/gallery/kragthar_1_t.webp', 'laurencio_1': 'assets/heroes/gallery/laurencio_1.webp', 'laurencio_1_t': 'assets/heroes/gallery/laurencio_1_t.webp', 'mordraga_1': 'assets/heroes/gallery/mordraga_1.webp', 'mordraga_1_t': 'assets/heroes/gallery/mordraga_1_t.webp', 'mordraga_2': 'assets/heroes/gallery/mordraga_2.webp', 'mordraga_2_t': 'assets/heroes/gallery/mordraga_2_t.webp', 'olgrich_1': 'assets/heroes/gallery/olgrich_1.webp', 'olgrich_1_t': 'assets/heroes/gallery/olgrich_1_t.webp', 'olgrich_2': 'assets/heroes/gallery/olgrich_2.webp', 'olgrich_2_t': 'assets/heroes/gallery/olgrich_2_t.webp', 'olgrich_3': 'assets/heroes/gallery/olgrich_3.webp', 'olgrich_3_t': 'assets/heroes/gallery/olgrich_3_t.webp', 'olgrich_4': 'assets/heroes/gallery/olgrich_4.webp', 'olgrich_4_t': 'assets/heroes/gallery/olgrich_4_t.webp', 'piddlewick_1': 'assets/heroes/gallery/piddlewick_1.webp', 'piddlewick_1_t': 'assets/heroes/gallery/piddlewick_1_t.webp', 'rhina_1': 'assets/heroes/gallery/rhina_1.webp', 'rhina_1_t': 'assets/heroes/gallery/rhina_1_t.webp', 'rhina_2': 'assets/heroes/gallery/rhina_2.webp', 'rhina_2_t': 'assets/heroes/gallery/rhina_2_t.webp', 'rhina_3': 'assets/heroes/gallery/rhina_3.webp', 'rhina_3_t': 'assets/heroes/gallery/rhina_3_t.webp', 'rubio_1': 'assets/heroes/gallery/rubio_1.webp', 'rubio_1_t': 'assets/heroes/gallery/rubio_1_t.webp', 'silvia_1': 'assets/heroes/gallery/silvia_1.webp', 'silvia_1_t': 'assets/heroes/gallery/silvia_1_t.webp', 'snekryt_1': 'assets/heroes/gallery/snekryt_1.webp', 'snekryt_1_t': 'assets/heroes/gallery/snekryt_1_t.webp', 'thorne_1': 'assets/heroes/gallery/thorne_1.webp', 'thorne_1_t': 'assets/heroes/gallery/thorne_1_t.webp', 'varkhon_1': 'assets/heroes/gallery/varkhon_1.webp', 'varkhon_1_t': 'assets/heroes/gallery/varkhon_1_t.webp', 'varkhon_2': 'assets/heroes/gallery/varkhon_2.webp', 'varkhon_2_t': 'assets/heroes/gallery/varkhon_2_t.webp', 'vodicka_1': 'assets/heroes/gallery/vodicka_1.webp', 'vodicka_1_t': 'assets/heroes/gallery/vodicka_1_t.webp', 'zara_1': 'assets/heroes/gallery/zara_1.webp', 'zara_1_t': 'assets/heroes/gallery/zara_1_t.webp', 'zara_2': 'assets/heroes/gallery/zara_2.webp', 'zara_2_t': 'assets/heroes/gallery/zara_2_t.webp', 'zyrasha_1': 'assets/heroes/gallery/zyrasha_1.webp', 'zyrasha_1_t': 'assets/heroes/gallery/zyrasha_1_t.webp' }; // v87: klíče vypsané natvrdo, aby galerie fungovala i v jednosouborové verzi (cesty se tam mění na data: URI)
+    // v90: duplicitní výřezy se v galerii nezobrazují; zůstává větší a kvalitnější kopie. Obrázky ve hře se nemění.
+    const hidden = new Set(GAL_DUPES[h.id] || []);
+    if (!hidden.has('portrait') && ASSETS[h.img]) g.push({ src: ASSETS[h.img], thumb: ASSETS[h.img], cap: h.name + ' – portrét' });
+    if (!hidden.has('art') && ASSETS['art_' + h.id]) g.push({ src: ASSETS['art_' + h.id], thumb: ASSETS['art_' + h.id], cap: h.name + ' – obrázek' });
+    if (!hidden.has('fig') && ASSETS['fig_' + h.id]) g.push({ src: ASSETS['fig_' + h.id], thumb: ASSETS['fig_' + h.id], cap: h.name + ' – figurka' });
+    const GAL_FILES = { 'conrad_3': 'assets/heroes/gallery/conrad_3.webp', 'conrad_3_t': 'assets/heroes/gallery/conrad_3_t.webp', 'zara_3': 'assets/heroes/gallery/zara_3.webp', 'zara_3_t': 'assets/heroes/gallery/zara_3_t.webp', 'pulroh_half': 'assets/heroes/gallery/pulroh_half.webp', 'pulroh_half_t': 'assets/heroes/gallery/pulroh_half_t.webp', 'pulroh_rock': 'assets/heroes/gallery/pulroh_rock.webp', 'pulroh_rock_t': 'assets/heroes/gallery/pulroh_rock_t.webp', 'thorne_2': 'assets/heroes/gallery/thorne_2.webp', 'thorne_2_t': 'assets/heroes/gallery/thorne_2_t.webp', 'hargan_3': 'assets/heroes/gallery/hargan_3.webp', 'hargan_3_t': 'assets/heroes/gallery/hargan_3_t.webp', 'piddlewick_2': 'assets/heroes/gallery/piddlewick_2.webp', 'piddlewick_2_t': 'assets/heroes/gallery/piddlewick_2_t.webp', 'goro_3': 'assets/heroes/gallery/goro_3.webp', 'goro_3_t': 'assets/heroes/gallery/goro_3_t.webp', 'finn_1': 'assets/heroes/gallery/finn_1.webp', 'finn_1_t': 'assets/heroes/gallery/finn_1_t.webp', 'conrad_1': 'assets/heroes/gallery/conrad_1.webp', 'conrad_1_t': 'assets/heroes/gallery/conrad_1_t.webp', 'conrad_2': 'assets/heroes/gallery/conrad_2.webp', 'conrad_2_t': 'assets/heroes/gallery/conrad_2_t.webp', 'pulroh_bull': 'assets/heroes/gallery/pulroh_bull.webp', 'pulroh_bull_t': 'assets/heroes/gallery/pulroh_bull_t.webp', 'pulroh_cards': 'assets/heroes/gallery/pulroh_cards.webp', 'pulroh_cards_t': 'assets/heroes/gallery/pulroh_cards_t.webp', 'anchelus_1': 'assets/heroes/gallery/anchelus_1.webp', 'anchelus_1_t': 'assets/heroes/gallery/anchelus_1_t.webp', 'chadimpetro_1': 'assets/heroes/gallery/chadimpetro_1.webp', 'chadimpetro_1_t': 'assets/heroes/gallery/chadimpetro_1_t.webp', 'elara_1': 'assets/heroes/gallery/elara_1.webp', 'elara_1_t': 'assets/heroes/gallery/elara_1_t.webp', 'erazmino_1': 'assets/heroes/gallery/erazmino_1.webp', 'erazmino_1_t': 'assets/heroes/gallery/erazmino_1_t.webp', 'everett_1': 'assets/heroes/gallery/everett_1.webp', 'everett_1_t': 'assets/heroes/gallery/everett_1_t.webp', 'everett_2': 'assets/heroes/gallery/everett_2.webp', 'everett_2_t': 'assets/heroes/gallery/everett_2_t.webp', 'goro_1': 'assets/heroes/gallery/goro_1.webp', 'goro_1_t': 'assets/heroes/gallery/goro_1_t.webp', 'goro_2': 'assets/heroes/gallery/goro_2.webp', 'goro_2_t': 'assets/heroes/gallery/goro_2_t.webp', 'hargan_1': 'assets/heroes/gallery/hargan_1.webp', 'hargan_1_t': 'assets/heroes/gallery/hargan_1_t.webp', 'hargan_2': 'assets/heroes/gallery/hargan_2.webp', 'hargan_2_t': 'assets/heroes/gallery/hargan_2_t.webp', 'houbik_1': 'assets/heroes/gallery/houbik_1.webp', 'houbik_1_t': 'assets/heroes/gallery/houbik_1_t.webp', 'igiorio_1': 'assets/heroes/gallery/igiorio_1.webp', 'igiorio_1_t': 'assets/heroes/gallery/igiorio_1_t.webp', 'kragthar_1': 'assets/heroes/gallery/kragthar_1.webp', 'kragthar_1_t': 'assets/heroes/gallery/kragthar_1_t.webp', 'laurencio_1': 'assets/heroes/gallery/laurencio_1.webp', 'laurencio_1_t': 'assets/heroes/gallery/laurencio_1_t.webp', 'mordraga_1': 'assets/heroes/gallery/mordraga_1.webp', 'mordraga_1_t': 'assets/heroes/gallery/mordraga_1_t.webp', 'mordraga_2': 'assets/heroes/gallery/mordraga_2.webp', 'mordraga_2_t': 'assets/heroes/gallery/mordraga_2_t.webp', 'olgrich_1': 'assets/heroes/gallery/olgrich_1.webp', 'olgrich_1_t': 'assets/heroes/gallery/olgrich_1_t.webp', 'olgrich_2': 'assets/heroes/gallery/olgrich_2.webp', 'olgrich_2_t': 'assets/heroes/gallery/olgrich_2_t.webp', 'olgrich_3': 'assets/heroes/gallery/olgrich_3.webp', 'olgrich_3_t': 'assets/heroes/gallery/olgrich_3_t.webp', 'olgrich_4': 'assets/heroes/gallery/olgrich_4.webp', 'olgrich_4_t': 'assets/heroes/gallery/olgrich_4_t.webp', 'piddlewick_1': 'assets/heroes/gallery/piddlewick_1.webp', 'piddlewick_1_t': 'assets/heroes/gallery/piddlewick_1_t.webp', 'rhina_1': 'assets/heroes/gallery/rhina_1.webp', 'rhina_1_t': 'assets/heroes/gallery/rhina_1_t.webp', 'rhina_2': 'assets/heroes/gallery/rhina_2.webp', 'rhina_2_t': 'assets/heroes/gallery/rhina_2_t.webp', 'rhina_3': 'assets/heroes/gallery/rhina_3.webp', 'rhina_3_t': 'assets/heroes/gallery/rhina_3_t.webp', 'rubio_1': 'assets/heroes/gallery/rubio_1.webp', 'rubio_1_t': 'assets/heroes/gallery/rubio_1_t.webp', 'silvia_1': 'assets/heroes/gallery/silvia_1.webp', 'silvia_1_t': 'assets/heroes/gallery/silvia_1_t.webp', 'snekryt_1': 'assets/heroes/gallery/snekryt_1.webp', 'snekryt_1_t': 'assets/heroes/gallery/snekryt_1_t.webp', 'thorne_1': 'assets/heroes/gallery/thorne_1.webp', 'thorne_1_t': 'assets/heroes/gallery/thorne_1_t.webp', 'varkhon_1': 'assets/heroes/gallery/varkhon_1.webp', 'varkhon_1_t': 'assets/heroes/gallery/varkhon_1_t.webp', 'varkhon_2': 'assets/heroes/gallery/varkhon_2.webp', 'varkhon_2_t': 'assets/heroes/gallery/varkhon_2_t.webp', 'vodicka_1': 'assets/heroes/gallery/vodicka_1.webp', 'vodicka_1_t': 'assets/heroes/gallery/vodicka_1_t.webp', 'zara_1': 'assets/heroes/gallery/zara_1.webp', 'zara_1_t': 'assets/heroes/gallery/zara_1_t.webp', 'zara_2': 'assets/heroes/gallery/zara_2.webp', 'zara_2_t': 'assets/heroes/gallery/zara_2_t.webp', 'zyrasha_1': 'assets/heroes/gallery/zyrasha_1.webp', 'zyrasha_1_t': 'assets/heroes/gallery/zyrasha_1_t.webp' }; // v87: klíče vypsané natvrdo, aby galerie fungovala i v jednosouborové verzi (cesty se tam mění na data: URI)
     (GAL[h.id] || []).forEach(([n, cap]) => { g.push({ src: GAL_FILES[n], thumb: GAL_FILES[n + '_t'], cap }); });
     return g;
   }
