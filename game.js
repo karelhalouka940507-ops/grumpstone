@@ -2662,7 +2662,7 @@ function openModeRules(mode) {
       + `<p>🔥 <b>Ohniště:</b> Na přírodních lokacích (ne na moři) můžeš rozdělat ohniště za akci lokace a vyléčit <b>+${FZ_FIRE_HP} ❤️</b>.</p>`
       + `<p>⛵ <b>Zamrzlé lodě:</b> Lodě mezi pevninou a ostrovy plují jen v <b>lichých kolech</b> (${shipTxt}). V sudých kolech lze za ${FZ_ISLE_PRICE} 🪙 plout loďkou jen mezi ostrovy.</p>`
       + `<p>🧊 <b>${GUL.name}:</b> Objeví se na konci 1. kola a každé kolo se náhodně přesune o 1–2 lokace. Jeho lokace i předchozí zastávka <b>zamrznou</b> (žádné akce, krb nehřeje). Do kola ${FZ_FINAL_ROUND} s ním bojovat nelze.</p>`
-      + `<p>⚔️ <b>Finální boj po ${FZ_FINAL_ROUND}. kole:</b> Společný útok všech hrdinů na Guldarina (síla škáluje podle počtu hráčů, před odečtem za GB a ledové bosse). Každý 🔷 GB týmu ubere Guldarinovi ${FZ_GB_CUT} 🛡️ štítů; v 6 městech funguje <b>Cech bratrstva dobrodruhů</b> (rytíři za ${GUILD_COST} 🪙).</p>`
+      + `<p>⚔️ <b>Finální boj po ${FZ_FINAL_ROUND}. kole:</b> Společný útok všech hrdinů na Guldarina (síla škáluje podle počtu hráčů, před odečtem za GB a ledové bosse): ${[1, 2, 3, 4].map(n => n + (n === 1 ? ' hráč' : ' hráči') + ' – ❤️ <b>' + gulStats(n).hp + '</b> · 🛡️ <b>' + gulStats(n).sh + '</b>').join('; ')}. Každý 🔷 GB týmu ubere Guldarinovi ${FZ_GB_CUT} 🛡️ štítů; v 6 městech funguje <b>Cech bratrstva dobrodruhů</b> (rytíři za ${GUILD_COST} 🪙).</p>`
       + `<p>🎁 <b>Týmová pomoc:</b> Žádné PvP ani obchodování – na stejné lokaci si hrdinové mohou <b>Darovat</b> zlaťáky a předměty. Žádní orkové, Zabrat území, Pomluvy ani Uhranutí.</p>`;
   } else {
     title = '☁️ Oblačné město (Kor’Merinlas) – Pravidla';
@@ -4640,7 +4640,7 @@ function advanceTurn() {
 // Ohniště (akce na přírodních lokacích) +4 ❤️; lodě jen v lichých kolech (led praská); žádní orkové; žádné obchodování – jen Darovat;
 // v39: Grumpstone body podle stupně bosse a levelu (fzBossGb) (ve finále oslabí Guldarinovy štíty); Ledový Goblin Guldarin se objeví na konci 1. kola,
 // každé kolo se náhodně přesune, kde zastaví, tam zamrzne (+ jeho předchozí zastávka); kdo stojí na jeho lokaci nebo vedle, ztrácí ❤️ navíc.
-// Po 30. kole společný boj všech hrdinů s Guldarinem (35 ❤️ a 39 🛡️ × počet hráčů) – vyhrají všichni, nebo prohrají všichni.
+// Po 30. kole společný boj všech hrdinů s Guldarinem (49 ❤️ a 57 🛡️ × škála podle počtu hráčů + 10 ❤️ a 10 🛡️ za každého hráče) – vyhrají všichni, nebo prohrají všichni.
 const FZ_STEPS = 3, FZ_FIRE_HP = 4, FZ_GB_CUT = 2, FZ_SPAWN_ROUND = 1; let FZ_FINAL_ROUND = 30;
 const GUL = { id: 'guldarin', name: 'Ledový Goblin Guldarin', tier: 4, hp: 49, sh: 57, deff: [4, 4, 5], atk: [9, 10, 11],
   img: 'assets/bosses/guldarin.webp', token: 'assets/bosses/guldarin_t.webp' };
@@ -4777,12 +4777,15 @@ function aiGive(p) {
   return false;
 }
 // ---- finální boj: všichni hrdinové proti Guldarinovi (sdílená mechanika orčí invaze) ----
+// v91: posílení Guldarina navrch k dosavadnímu škálování; fzScale zůstává beze změny (používá ho i kolo osudu)
+const GUL_BONUS_HP = 10, GUL_BONUS_SH = 10;
+const gulStats = n => ({ hp: Math.round(GUL.hp * fzScale(n)) + GUL_BONUS_HP * n, sh: Math.round(GUL.sh * fzScale(n)) + GUL_BONUS_SH * n });
 function gulFinalStart() {
-  const n = S.players.length, gb = fzTeamGb(), sc = fzScale(n), sh0 = Math.round(GUL.sh * sc), ice = (S.fz.iceKills || 0) * ICE_CUT, wcut = wheelCut(), cut = Math.min(sh0, gb * FZ_GB_CUT + ice + wcut), sh = sh0 - cut, hp = Math.round(GUL.hp * sc);
+  const n = S.players.length, gb = fzTeamGb(), sc = fzScale(n), sh0 = gulStats(n).sh, ice = (S.fz.iceKills || 0) * ICE_CUT, wcut = wheelCut(), cut = Math.min(sh0, gb * FZ_GB_CUT + ice + wcut), sh = sh0 - cut, hp = gulStats(n).hp;
   const mil = milLocs(), milP = S.players.map((p, i) => isChaFz(p) && mil.includes(p.loc) ? i : -1).filter(i => i >= 0);
   S.players.forEach(p => { p.hp = MAX_HP; p.restPending = false; });
   S.orc = { round: S.round, by: Math.max(0, S.players.findIndex(q => !isAI(q))), stage: 'inv', spin: { n: -1, idx: 0, v: 0 }, card: null, ask: null, res: '', gul: true,
-    inv: { t: 4, n, avgL: 0, one: { sh: GUL.sh, hp: GUL.hp, deff: GUL.deff, atk: GUL.atk }, maxSh: sh, maxHp: hp, sh, hp, deff: GUL.deff.slice(), atk: GUL.atk.slice(), sh0, gb, ice,
+    inv: { t: 4, n, avgL: 0, one: { sh: GUL.sh, hp: GUL.hp, deff: GUL.deff, atk: GUL.atk }, maxSh: sh, maxHp: hp, sh, hp, deff: GUL.deff.slice(), atk: GUL.atk.slice(), sh0, bonus: { hp: GUL_BONUS_HP * n, sh: GUL_BONUS_SH * n }, gb, ice,
       started: false, k: -1, pass: 0, used: {}, out: {}, dmg: {}, fight: null, res: null, cut, wcut, gul: true, mil, milP, kn: {}, sd: {}, shield: {}, max: FZ_FIN_MAX } };
   addLog(`🧊⚔️ Po ${S.round}. kole přichází poslední bitva! Všichni hrdinové (plně ohřátí a vyléčení) se spojují proti ${GUL.name}ovi: 🛡️ ${sh} štítů${cut ? ` (${sh0} − ${cut}: ${gb} GB týmu × ${FZ_GB_CUT}${ice ? ` + ${S.fz.iceKills} ledových bossů × ${ICE_CUT}` : ''}${wcut ? ` + ${wcut} z kola osudu` : ''})` : ''}, ❤️ ${hp} životů. Domobrana: ${mil.map(id => BY_ID[id].name).join(', ') || '–'}${milP.length ? ` (${milP.map(i => S.players[i].name).join(', ')} útočí Charismou)` : ''}.`, true);
   save(); renderAll();
@@ -4817,7 +4820,7 @@ function gulArmyHTML(I) {
   return `<div class="inv-card gul-card"><img src="${GUL.img}" alt="${GUL.name}"><div class="inv-badges"><span class="ib sh" title="Štíty">🛡️ ${I.maxSh}</span><span class="ib hp" title="Životy">❤️ ${I.maxHp}</span><span class="ib sw" title="Útok po kolech">⚔️ ${I.atk.join('/')}</span></div>
     <div class="inv-cap">🧊 ${GUL.name} · ${TIER_NAME[4] || '4. stupeň'} × ${I.n} ${I.n === 1 ? 'hráč' : I.n >= 5 ? 'hráčů' : 'hráči'}</div></div>
     <div class="cb-bars"><div class="cb-bar sh" data-juice="inv-sh" data-v="${I.sh}" data-max="${I.maxSh}"><i style="width:${pct(I.sh, I.maxSh)}%"></i><span>🛡️ Štíty ${I.sh}/${I.maxSh}</span></div><div class="cb-bar hp" data-juice="inv-hp" data-v="${I.hp}" data-max="${I.maxHp}"><i style="width:${pct(I.hp, I.maxHp)}%"></i><span>❤️ Životy ${I.hp}/${I.maxHp}</span></div></div>
-    <div class="cb-stats inv-stats">Obrana po kolech <b>${I.deff.join(' / ')}</b> · Útok <b>${I.atk.join(' / ')}</b> + 🎲<br><small>1 hráč: 🛡️ ${GUL.sh} · ❤️ ${GUL.hp} → × ${String(+fzScale(I.n).toFixed(2)).replace('.', ',')} (${I.n} ${I.n === 1 ? 'hráč' : I.n >= 5 ? 'hráčů' : 'hráči'})${I.cut ? ` · 🔷 ${I.gb} GB týmu${I.ice ? ` + 🧊 ${I.ice / ICE_CUT} ledoví bossové` : ''} = −${I.cut} štítů` : ''}${FZ_DEF_CAP != null ? ` · 🥶 Obrana max. ${FZ_DEF_CAP}` : ''}</small></div>`;
+    <div class="cb-stats inv-stats">Obrana po kolech <b>${I.deff.join(' / ')}</b> · Útok <b>${I.atk.join(' / ')}</b> + 🎲<br><small>Síla Guldarina před odečtem (${I.n} ${I.n === 1 ? 'hráč' : I.n >= 5 ? 'hráčů' : 'hráči'}): 🛡️ ${I.sh0} · ❤️ ${I.maxHp}${I.bonus ? ' (včetně posílení +' + I.bonus.sh + ' 🛡️ a +' + I.bonus.hp + ' ❤️)' : ''}${I.cut ? ` · 🔷 ${I.gb} GB týmu${I.ice ? ` + 🧊 ${I.ice / ICE_CUT} ledoví bossové` : ''} = −${I.cut} štítů` : ''}${FZ_DEF_CAP != null ? ` · 🥶 Obrana max. ${FZ_DEF_CAP}` : ''}</small></div>`;
 }
 const GUL_RULES = () => `<div class="inv-rules">⚔️ Bojují <b>všichni hrdinové</b>: v každém kole finále má každý <b>jeden útok</b> (1 bojová karta + kostka) a Guldarin mu jednou odpoví; zranění se sčítá do společných štítů a životů. Max. ${FZ_FIN_MAX} kol.<br>💬 <b>Charismatičtí</b> (diplomati, Olgrich) útočí Charismou, jen když skončili ${FZ_FINAL_ROUND}. kolo v sídle nejblíž Guldarinovi (domobrana); jinak diplomat Bojem a Olgrich Inteligencí.<br>🛡️ Charismatický hrdina s rytíři: za 1 GB je povolá (+${FZ_KNIGHT_HELP} útok za útočného, +${FZ_KNIGHT_HELP} obrana za obranného rytíře).<br>🔮 Mágové, Olgrich a Anchelus: za 1 GB nabijí ochranný štít (pohltí ${FZ_SHIELD_ABS} zranění) sobě nebo spojenci.<br>🔷 GB týmu (za bosse 3. stupně) ubraly na začátku ${FZ_GB_CUT} štíty za bod, každý poražený ledový boss ${ICE_CUT} štíty. 🚫 Žádné lektvary.${FZ_DEF_CAP != null ? `<br>🥶 <b>Mrazivý dech</b>: Obrana hrdiny se proti Guldarinovi počítá nejvýš ${FZ_DEF_CAP} (rytíři a magické štíty pomáhají navíc).` : ''}<br>🏆 Padne-li Guldarin, <b>vyhrávají všichni</b>. Přežije-li, <b>prohrávají všichni</b>.</div>`;
 function gulIntroHTML(O, wait) { const I = O.inv, by = S.players[O.by];
